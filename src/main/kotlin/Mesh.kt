@@ -2,10 +2,12 @@ import org.lwjgl.opengl.GL30.*
 
 class Mesh(
     positions: FloatArray,
+    textCoords: FloatArray,
     indices: IntArray,
 ) {
     private val vaoId: Int
-    private val vboId: Int
+    private val posVboId: Int
+    private val texVboId: Int
     private val eboId: Int
     private val vertexCount: Int = indices.size
 
@@ -14,11 +16,21 @@ class Mesh(
         glBindVertexArray(vaoId)
 
         // 1. Position Buffer (VBO)
-        vboId = glGenBuffers()
-        glBindBuffer(GL_ARRAY_BUFFER, vboId)
+        posVboId = glGenBuffers()
+        glBindBuffer(GL_ARRAY_BUFFER, posVboId)
         glBufferData(GL_ARRAY_BUFFER, positions, GL_STATIC_DRAW)
+        glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
+        glEnableVertexAttribArray(0)
 
-        // 2. Index Buffer (EBO) <--- New Section
+        // 2. Texture VBO (Location 1)  <--- NEW SECTION
+        texVboId = glGenBuffers()
+        glBindBuffer(GL_ARRAY_BUFFER, texVboId)
+        glBufferData(GL_ARRAY_BUFFER, textCoords, GL_STATIC_DRAW)
+        // Size is "2" (u, v), not 3
+        glVertexAttribPointer(1, 2, GL_FLOAT, false, 0, 0)
+        glEnableVertexAttribArray(1)
+
+        // EBO
         eboId = glGenBuffers()
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, eboId)
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices, GL_STATIC_DRAW)
@@ -40,8 +52,9 @@ class Mesh(
     }
 
     fun cleanup() {
-        glDeleteBuffers(vboId)
-        glDeleteBuffers(eboId) // <--- Cleanup
+        glDeleteBuffers(posVboId)
+        glDeleteBuffers(eboId)
+        glDeleteBuffers(texVboId)
         glDeleteVertexArrays(vaoId)
     }
 }

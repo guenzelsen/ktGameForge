@@ -25,11 +25,13 @@ dependencies {
     implementation("org.lwjgl", "lwjgl")
     implementation("org.lwjgl", "lwjgl-glfw")   // Window management
     implementation("org.lwjgl", "lwjgl-opengl") // The Graphics API
+    implementation("org.lwjgl", "lwjgl-stb")
 
     // 3. The Native Binaries (Crucial!)
     runtimeOnly("org.lwjgl", "lwjgl", classifier = "natives-windows")
     runtimeOnly("org.lwjgl", "lwjgl-glfw", classifier = "natives-windows")
     runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = "natives-windows")
+    runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = "natives-windows")
 
     // 4. Math Library (Vectors, Matrices)
     implementation("org.joml:joml:$jomlVersion")

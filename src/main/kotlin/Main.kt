@@ -7,72 +7,108 @@ fun main() {
 
     // --- DATA SETUP ---
     val vertices = floatArrayOf(
-        // Front Face
-        -0.5f,  0.5f,  0.5f, // 0 Top Left Front
-        -0.5f, -0.5f,  0.5f, // 1 Bottom Left Front
-        0.5f, -0.5f,  0.5f, // 2 Bottom Right Front
-        0.5f,  0.5f,  0.5f, // 3 Top Right Front
-        // Back Face
-        -0.5f,  0.5f, -0.5f, // 4 Top Left Back
-        -0.5f, -0.5f, -0.5f, // 5 Bottom Left Back
-        0.5f, -0.5f, -0.5f, // 6 Bottom Right Back
-        0.5f,  0.5f, -0.5f  // 7 Top Right Back
+        // Front Face (Z+)
+        -0.5f,  0.5f,  0.5f, // 0. Top-Left
+        -0.5f, -0.5f,  0.5f, // 1. Bottom-Left
+        0.5f, -0.5f,  0.5f, // 2. Bottom-Right
+        0.5f,  0.5f,  0.5f, // 3. Top-Right
+
+        // Back Face (Z-)
+        0.5f,  0.5f, -0.5f, // 4. Top-Left (as seen from back)
+        0.5f, -0.5f, -0.5f, // 5. Bottom-Left
+        -0.5f, -0.5f, -0.5f, // 6. Bottom-Right
+        -0.5f,  0.5f, -0.5f, // 7. Top-Right
+
+        // Top Face (Y+)
+        -0.5f,  0.5f, -0.5f, // 8. Top-Left
+        -0.5f,  0.5f,  0.5f, // 9. Bottom-Left
+        0.5f,  0.5f,  0.5f, // 10. Bottom-Right
+        0.5f,  0.5f, -0.5f, // 11. Top-Right
+
+        // Bottom Face (Y-)
+        -0.5f, -0.5f,  0.5f, // 12. Top-Left
+        -0.5f, -0.5f, -0.5f, // 13. Bottom-Left
+        0.5f, -0.5f, -0.5f, // 14. Bottom-Right
+        0.5f, -0.5f,  0.5f, // 15. Top-Right
+
+        // Right Face (X+)
+        0.5f,  0.5f, -0.5f, // 16. Top-Left
+        0.5f, -0.5f, -0.5f, // 17. Bottom-Left
+        0.5f, -0.5f,  0.5f, // 18. Bottom-Right
+        0.5f,  0.5f,  0.5f, // 19. Top-Right
+
+        // Left Face (X-)
+        -0.5f,  0.5f,  0.5f, // 20. Top-Left
+        -0.5f, -0.5f,  0.5f, // 21. Bottom-Left
+        -0.5f, -0.5f, -0.5f, // 22. Bottom-Right
+        -0.5f,  0.5f, -0.5f  // 23. Top-Right
     )
 
-// Connect the dots (Counter-Clockwise order)
+    // --- 2. TEXTURE COORDS (Matches the TL, BL, BR, TR pattern) ---
+    val txtCoords = floatArrayOf(
+        // We repeat this block 6 times (once per face)
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Front
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Back
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Top
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Bottom
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Right
+        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f  // Left
+    )
+
+    // --- 3. INDICES (Standard Quad Logic) ---
+    // Connects 0->1->2 (First Triangle) and 0->2->3 (Second Triangle)
+    // Offset by +4 for every new face
     val indices = intArrayOf(
-        // Front Face
-        0, 1, 3, 3, 1, 2,
-        // Top Face
-        4, 0, 3, 3, 7, 4, // Note: Indices might need tweaking depending on winding order
-        // Bottom Face
-        1, 5, 2, 2, 5, 6,
-        // Left Face
-        4, 5, 0, 0, 5, 1,
-        // Right Face
-        3, 2, 6, 6, 7, 3,
-        // Back Face
-        7, 6, 5, 5, 4, 7
+        0, 1, 2, 0, 2, 3,       // Front
+        4, 5, 6, 4, 6, 7,       // Back
+        8, 9, 10, 8, 10, 11,    // Top
+        12, 13, 14, 12, 14, 15, // Bottom
+        16, 17, 18, 16, 18, 19, // Right
+        20, 21, 22, 20, 22, 23  // Left
     )
 
-    val quad = Mesh(vertices, indices)
+    val cube = Mesh(vertices, txtCoords, indices)
 
     // Create Shaders
     val vertexSrc =
         """
-        #version 330 core
-        layout (location = 0) in vec3 aPos;
+            #version 330 core
+            layout (location = 0) in vec3 aPos;
+            layout (location = 1) in vec2 aTexCoord;
+            
+            uniform mat4 uModel;
+            uniform mat4 uView;      
+            uniform mat4 uProjection;
+            
+            out vec2 vTexCoord; // Output to Fragment Shader
         
-        uniform mat4 uModel;
-        uniform mat4 uView;      
-        uniform mat4 uProjection;
-        
-        out vec3 vColor; // Output to Fragment Shader
-    
-        void main() {
-            gl_Position = uProjection * uView * uModel * vec4(aPos, 1.0);
-            // Map position (-0.5 to 0.5) to color (0.0 to 1.0)
-            vColor = aPos + 0.5; 
-        }
+            void main() {
+                gl_Position = uProjection * uView * uModel * vec4(aPos, 1.0);
+                vTexCoord = aTexCoord;
+            }
         """.trimIndent()
 
     val fragSrc =
         """
-        #version 330 core
-        in vec3 vColor; // Input from Vertex Shader
-        out vec4 FragColor;
-        
-        void main() {
-            FragColor = vec4(vColor, 1.0); 
-        }
+            #version 330 core
+            in vec2 vTexCoord;
+            out vec4 FragColor;
+            
+            uniform sampler2D texture1; // <--- Represents our Image
+            
+            void main() {
+                FragColor = texture(texture1, vTexCoord);
+            }
         """.trimIndent()
 
     val shader = ShaderProgram(vertexSrc, fragSrc)
+    val texture = Texture("src\\main\\resources\\texture.png")
 
     // 1. Register the uniform
     shader.createUniform("uModel")
     shader.createUniform("uView")
     shader.createUniform("uProjection")
+    shader.createUniform("texture1")
     // 2. Create a Matrix to handle the math
     val modelMatrix = Matrix4f()
     val viewMatrix = Matrix4f()
@@ -92,7 +128,7 @@ fun main() {
 
         // Render
         shader.bind()
-
+        texture.bind()
         // 1. VIEW MATRIX (The Camera)
         // "Move the camera back 3 units".
         // In 3D math, moving camera BACK = moving world FORWARD (negative Z becomes positive translation).
@@ -115,7 +151,7 @@ fun main() {
         shader.setUniform("uView", viewMatrix)
         shader.setUniform("uProjection", projectionMatrix)
 
-        quad.render()
+        cube.render()
         shader.unbind()
 
         window.update()
@@ -123,6 +159,6 @@ fun main() {
 
     // 4. Cleanup
     shader.cleanup()
-    quad.cleanup()
+    cube.cleanup()
     window.cleanup()
 }
