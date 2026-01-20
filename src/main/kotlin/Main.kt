@@ -160,5 +160,6 @@ fun main() {
     // 4. Cleanup
     shader.cleanup()
     cube.cleanup()
+    texture.cleanup()
     window.cleanup()
 }
