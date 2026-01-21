@@ -22,7 +22,7 @@ class Window(
 
         handle = glfwCreateWindow(width, height, title, NULL, NULL)
         if (handle == NULL) throw RuntimeException("Failed to create the GLFW window")
-        glfwSetFramebufferSizeCallback(handle) { window, w, h ->
+        glfwSetFramebufferSizeCallback(handle) { _, w, h ->
             // 1. Update OpenGL Viewport
             glViewport(0, 0, w, h)
 

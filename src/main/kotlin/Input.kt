@@ -17,10 +17,10 @@ object Input {
             }
         }
         // Mouse
-        glfwSetCursorPosCallback(windowHandle) { _, xpos, ypos ->
+        glfwSetCursorPosCallback(windowHandle) { _, xPosition, yPosition ->
             if (firstMouse) {
-                lastMouseX = xpos
-                lastMouseY = ypos
+                lastMouseX = xPosition
+                lastMouseY = yPosition
                 firstMouse = false
             }
         }
