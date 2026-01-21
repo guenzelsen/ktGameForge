@@ -38,6 +38,9 @@ class Window(
         GL.createCapabilities()
 
         glEnable(GL_DEPTH_TEST)
+
+        // Hide and Lock the Cursor
+        glfwSetInputMode(handle, GLFW_CURSOR, GLFW_CURSOR_DISABLED)
     }
 
     fun shouldClose(): Boolean = glfwWindowShouldClose(handle)

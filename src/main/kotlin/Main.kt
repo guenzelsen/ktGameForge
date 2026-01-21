@@ -154,17 +154,17 @@ fun main() {
         // --- 1. HANDLE INPUT ---
         val speed = 0.05f
 
-        // Move Forward/Back
         if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
         if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
 
-        // Strafe Left/Right
         if (Input.isKeyPressed(GLFW_KEY_A)) camera.move(-speed, 0f, 0f)
         if (Input.isKeyPressed(GLFW_KEY_D)) camera.move(speed, 0f, 0f)
 
-        // Fly Up/Down (Space/Shift)
         if (Input.isKeyPressed(GLFW_KEY_SPACE)) camera.move(0f, speed, 0f)
         if (Input.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) camera.move(0f, -speed, 0f)
+
+        // Update Mouse Look
+        Input.updateMouse(window.handle, camera)
 
         // --- 2. RENDER ---
         shader.bind()

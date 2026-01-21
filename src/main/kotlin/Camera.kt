@@ -6,6 +6,16 @@ import kotlin.math.sin
 class Camera {
     val position = Vector3f(0f, 0f, 3f) // Start back 3 units
     val rotation = Vector3f(0f, 0f, 0f) // Pitch, Yaw, Roll
+    val sensitivity = 0.1f // Sensitivity: How fast the camera turns
+
+    fun rotate(xOffset: Float, yOffset: Float) {
+        rotation.y += xOffset * sensitivity // Yaw (Left/Right)
+        rotation.x += yOffset * sensitivity // Pitch (Up/Down)
+
+        // Constraint: Don't let the player break their neck (look too far up/down)
+        if (rotation.x > 89.0f) rotation.x = 89.0f
+        if (rotation.x < -89.0f) rotation.x = -89.0f
+    }
 
     fun move (offsetX: Float, offsetY: Float, offsetZ: Float) {
         // In a real engine, we'd use math to move "forward" relative to rotation.
