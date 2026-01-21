@@ -47,6 +47,10 @@ class ShaderProgram(
         }
     }
 
+    fun setUniform(uniformName: String, value: Int) {
+        glUniform1i(uniforms[uniformName]!!, value)
+    }
+
     fun bind() = glUseProgram(programId)
 
     fun unbind() = glUseProgram(0)

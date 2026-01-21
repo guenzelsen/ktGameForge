@@ -6,68 +6,91 @@ fun main() {
     window.init()
 
     // --- DATA SETUP ---
+    // Cube Vertices (x, y, z)
     val vertices = floatArrayOf(
-        // Front Face (Z+)
-        -0.5f,  0.5f,  0.5f, // 0. Top-Left
-        -0.5f, -0.5f,  0.5f, // 1. Bottom-Left
-        0.5f, -0.5f,  0.5f, // 2. Bottom-Right
-        0.5f,  0.5f,  0.5f, // 3. Top-Right
-
-        // Back Face (Z-)
-        0.5f,  0.5f, -0.5f, // 4. Top-Left (as seen from back)
-        0.5f, -0.5f, -0.5f, // 5. Bottom-Left
-        -0.5f, -0.5f, -0.5f, // 6. Bottom-Right
-        -0.5f,  0.5f, -0.5f, // 7. Top-Right
-
-        // Top Face (Y+)
-        -0.5f,  0.5f, -0.5f, // 8. Top-Left
-        -0.5f,  0.5f,  0.5f, // 9. Bottom-Left
-        0.5f,  0.5f,  0.5f, // 10. Bottom-Right
-        0.5f,  0.5f, -0.5f, // 11. Top-Right
-
-        // Bottom Face (Y-)
-        -0.5f, -0.5f,  0.5f, // 12. Top-Left
-        -0.5f, -0.5f, -0.5f, // 13. Bottom-Left
-        0.5f, -0.5f, -0.5f, // 14. Bottom-Right
-        0.5f, -0.5f,  0.5f, // 15. Top-Right
-
-        // Right Face (X+)
-        0.5f,  0.5f, -0.5f, // 16. Top-Left
-        0.5f, -0.5f, -0.5f, // 17. Bottom-Left
-        0.5f, -0.5f,  0.5f, // 18. Bottom-Right
-        0.5f,  0.5f,  0.5f, // 19. Top-Right
-
-        // Left Face (X-)
-        -0.5f,  0.5f,  0.5f, // 20. Top-Left
-        -0.5f, -0.5f,  0.5f, // 21. Bottom-Left
-        -0.5f, -0.5f, -0.5f, // 22. Bottom-Right
-        -0.5f,  0.5f, -0.5f  // 23. Top-Right
+        // Front Face
+        -0.5f,  0.5f,  0.5f, // 0 TL
+        -0.5f, -0.5f,  0.5f, // 1 BL
+         0.5f, -0.5f,  0.5f, // 2 BR
+         0.5f,  0.5f,  0.5f, // 3 TR
+        // Back Face
+         0.5f,  0.5f, -0.5f, // 4 TL
+         0.5f, -0.5f, -0.5f, // 5 BL
+        -0.5f, -0.5f, -0.5f, // 6 BR
+        -0.5f,  0.5f, -0.5f, // 7 TR
+        // Top Face
+        -0.5f,  0.5f, -0.5f, // 8 TL
+        -0.5f,  0.5f,  0.5f, // 9 BL
+         0.5f,  0.5f,  0.5f, // 10 BR
+         0.5f,  0.5f, -0.5f, // 11 TR
+        // Bottom Face
+        -0.5f, -0.5f,  0.5f, // 12 TL
+        -0.5f, -0.5f, -0.5f, // 13 BL
+         0.5f, -0.5f, -0.5f, // 14 BR
+         0.5f, -0.5f,  0.5f, // 15 TR
+        // Right Face
+         0.5f,  0.5f,  0.5f, // 16 TL
+         0.5f, -0.5f,  0.5f, // 17 BL
+         0.5f, -0.5f, -0.5f, // 18 BR
+         0.5f,  0.5f, -0.5f, // 19 TR
+        // Left Face
+        -0.5f,  0.5f, -0.5f, // 20 TL
+        -0.5f, -0.5f, -0.5f, // 21 BL
+        -0.5f, -0.5f,  0.5f, // 22 BR
+        -0.5f,  0.5f,  0.5f  // 23 TR
     )
 
-    // --- 2. TEXTURE COORDS (Matches the TL, BL, BR, TR pattern) ---
-    val txtCoords = floatArrayOf(
-        // We repeat this block 6 times (once per face)
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Front
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Back
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Top
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Bottom
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f, // Right
-        0.0f, 0.0f,  0.0f, 1.0f,  1.0f, 1.0f,  1.0f, 0.0f  // Left
+    // Texture Coordinates (u, v)
+    val textCoords = floatArrayOf(
+        // Front
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f,
+        // Back
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f,
+        // Top
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f,
+        // Bottom
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f,
+        // Right
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f,
+        // Left
+        0.0f, 1.0f,
+        0.0f, 0.0f,
+        1.0f, 0.0f,
+        1.0f, 1.0f
     )
 
-    // --- 3. INDICES (Standard Quad Logic) ---
-    // Connects 0->1->2 (First Triangle) and 0->2->3 (Second Triangle)
-    // Offset by +4 for every new face
+    // Indices
     val indices = intArrayOf(
-        0, 1, 2, 0, 2, 3,       // Front
-        4, 5, 6, 4, 6, 7,       // Back
-        8, 9, 10, 8, 10, 11,    // Top
-        12, 13, 14, 12, 14, 15, // Bottom
-        16, 17, 18, 16, 18, 19, // Right
-        20, 21, 22, 20, 22, 23  // Left
+        // Front
+        0, 1, 2, 0, 2, 3,
+        // Back
+        4, 5, 6, 4, 6, 7,
+        // Top
+        8, 9, 10, 8, 10, 11,
+        // Bottom
+        12, 13, 14, 12, 14, 15,
+        // Right
+        16, 17, 18, 16, 18, 19,
+        // Left
+        20, 21, 22, 20, 22, 23
     )
 
-    val cube = Mesh(vertices, txtCoords, indices)
+    val cube = Mesh(vertices, textCoords, indices)
 
     // Create Shaders
     val vertexSrc =
@@ -94,7 +117,7 @@ fun main() {
             in vec2 vTexCoord;
             out vec4 FragColor;
             
-            uniform sampler2D texture1; // <--- Represents our Image
+            uniform sampler2D texture1;
             
             void main() {
                 FragColor = texture(texture1, vTexCoord);
@@ -120,7 +143,7 @@ fun main() {
     // Game Loop
     while (!window.shouldClose()) {
         // Toggle Wireframe Mode (Optional: helps you see the 2 triangles!)
-        //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
 
         // Clear screen
         glClearColor(0.1f, 0.1f, 0.2f, 1.0f)
@@ -128,6 +151,10 @@ fun main() {
 
         // Render
         shader.bind()
+        
+        // Set texture unit 0
+        shader.setUniform("texture1", 0)
+
         texture.bind()
         // 1. VIEW MATRIX (The Camera)
         // "Move the camera back 3 units".
