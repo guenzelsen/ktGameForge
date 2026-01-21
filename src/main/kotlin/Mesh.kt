@@ -22,7 +22,7 @@ class Mesh(
         glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
         glEnableVertexAttribArray(0)
 
-        // 2. Texture VBO (Location 1)  <--- NEW SECTION
+        // 2. Texture VBO (Location 1)
         texVboId = glGenBuffers()
         glBindBuffer(GL_ARRAY_BUFFER, texVboId)
         glBufferData(GL_ARRAY_BUFFER, textCoords, GL_STATIC_DRAW)
@@ -34,10 +34,6 @@ class Mesh(
         eboId = glGenBuffers()
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, eboId)
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices, GL_STATIC_DRAW)
-
-        // 3. Attributes
-        glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
-        glEnableVertexAttribArray(0)
 
         // Unbind VBO/VAO (Do NOT unbind EBO while VAO is active!)
         glBindBuffer(GL_ARRAY_BUFFER, 0)

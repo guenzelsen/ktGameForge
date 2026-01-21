@@ -143,7 +143,7 @@ fun main() {
     // Game Loop
     while (!window.shouldClose()) {
         // Toggle Wireframe Mode (Optional: helps you see the 2 triangles!)
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
+        // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
 
         // Clear screen
         glClearColor(0.1f, 0.1f, 0.2f, 1.0f)
