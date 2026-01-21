@@ -1,9 +1,12 @@
 import org.joml.Matrix4f
+import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
     window.init()
+    Input.init(window.handle)
+    val camera = Camera()
 
     // --- DATA SETUP ---
     // Cube Vertices (x, y, z)
@@ -134,7 +137,6 @@ fun main() {
     shader.createUniform("texture1")
     // 2. Create a Matrix to handle the math
     val modelMatrix = Matrix4f()
-    val viewMatrix = Matrix4f()
     val projectionMatrix = Matrix4f()
 
     // Variable to track rotation
@@ -149,18 +151,28 @@ fun main() {
         glClearColor(0.1f, 0.1f, 0.2f, 1.0f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
 
-        // Render
+        // --- 1. HANDLE INPUT ---
+        val speed = 0.05f
+
+        // Move Forward/Back
+        if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
+        if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
+
+        // Strafe Left/Right
+        if (Input.isKeyPressed(GLFW_KEY_A)) camera.move(-speed, 0f, 0f)
+        if (Input.isKeyPressed(GLFW_KEY_D)) camera.move(speed, 0f, 0f)
+
+        // Fly Up/Down (Space/Shift)
+        if (Input.isKeyPressed(GLFW_KEY_SPACE)) camera.move(0f, speed, 0f)
+        if (Input.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) camera.move(0f, -speed, 0f)
+
+        // --- 2. RENDER ---
         shader.bind()
         
         // Set texture unit 0
         shader.setUniform("texture1", 0)
 
         texture.bind()
-        // 1. VIEW MATRIX (The Camera)
-        // "Move the camera back 3 units".
-        // In 3D math, moving camera BACK = moving world FORWARD (negative Z becomes positive translation).
-        // But JOML's helper makes this easy:
-        viewMatrix.identity().translate(0.0f, 0.0f, -3.0f)
 
         // 2. PROJECTION MATRIX (The Lens)
         // Fovy: Field of View (60 degrees converted to radians)
@@ -175,7 +187,7 @@ fun main() {
 
         // 4. Send the updated matrix to the GPU
         shader.setUniform("uModel", modelMatrix)
-        shader.setUniform("uView", viewMatrix)
+        shader.setUniform("uView", camera.getViewMatrix())
         shader.setUniform("uProjection", projectionMatrix)
 
         cube.render()
