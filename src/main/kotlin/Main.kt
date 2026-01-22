@@ -160,9 +160,6 @@ fun main() {
         skyboxShader.bind()
         skyboxShader.setUniform("uProjection", camera.getProjectionMatrix())
 
-        // Pass View (Camera Rotation Only)
-        // We create a fresh View Matrix to be safe
-        val viewNoTranslation = camera.getViewMatrix()
         // Stripping translation is handled in Shader logic "mat4(mat3(uView))"
         // So just passing the normal view matrix is fine with that shader code!
         skyboxShader.setUniform("uView", camera.getViewMatrix())
