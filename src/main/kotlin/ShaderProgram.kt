@@ -1,4 +1,5 @@
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.lwjgl.opengl.GL30.*
 import org.lwjgl.system.MemoryUtil
 import java.nio.FloatBuffer
@@ -37,16 +38,22 @@ class ShaderProgram(
         uniforms[uniformName] = uniformLocation
     }
 
+    fun setUniform(uniformName: String, value: Int) {
+        val location = uniforms[uniformName] ?: return
+        glUniform1i(location, value)
+    }
+
+    fun setUniform(uniformName: String, value: Vector3f) {
+        val location = uniforms[uniformName] ?: return
+        glUniform3f(location, value.x, value.y, value.z)
+    }
+
     fun setUniform(uniformName: String, value: Matrix4f) {
         val location = uniforms[uniformName] ?: return
         value.get(matrixBuffer)
 
         // Send to OpenGL
         glUniformMatrix4fv(location, false, matrixBuffer)
-    }
-
-    fun setUniform(uniformName: String, value: Int) {
-        glUniform1i(uniforms[uniformName]!!, value)
     }
 
     fun bind() = glUseProgram(programId)

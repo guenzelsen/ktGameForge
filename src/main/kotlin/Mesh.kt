@@ -3,11 +3,13 @@ import org.lwjgl.opengl.GL30.*
 class Mesh(
     positions: FloatArray,
     textCoords: FloatArray,
+    normals: FloatArray,
     indices: IntArray,
 ) {
     private val vaoId: Int
     private val posVboId: Int
     private val texVboId: Int
+    private val normVboId: Int
     private val eboId: Int
     private val vertexCount: Int = indices.size
 
@@ -29,6 +31,12 @@ class Mesh(
         // Size is "2" (u, v), not 3
         glVertexAttribPointer(1, 2, GL_FLOAT, false, 0, 0)
         glEnableVertexAttribArray(1)
+
+        normVboId = glGenBuffers()
+        glBindBuffer(GL_ARRAY_BUFFER, normVboId)
+        glBufferData(GL_ARRAY_BUFFER, normals, GL_STATIC_DRAW)
+        glVertexAttribPointer(2, 3, GL_FLOAT, false, 0, 0) // Size 3 (x,y,z)
+        glEnableVertexAttribArray(2)
 
         // EBO
         eboId = glGenBuffers()

@@ -1,4 +1,5 @@
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
 import java.io.File
@@ -85,6 +86,21 @@ fun main() {
         1.0f, 1.0f
     )
 
+    val normals = floatArrayOf(
+        // Front Face (Normal points Z+)
+        0.0f, 0.0f, 1.0f,  0.0f, 0.0f, 1.0f,  0.0f, 0.0f, 1.0f,  0.0f, 0.0f, 1.0f,
+        // Back Face (Normal points Z-)
+        0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f,
+        // Top Face (Normal points Y+)
+        0.0f, 1.0f, 0.0f,  0.0f, 1.0f, 0.0f,  0.0f, 1.0f, 0.0f,  0.0f, 1.0f, 0.0f,
+        // Bottom Face (Normal points Y-)
+        0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f,
+        // Right Face (Normal points X+)
+        1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,  1.0f, 0.0f, 0.0f,
+        // Left Face (Normal points X-)
+        -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f
+    )
+
     // Indices
     val indices = intArrayOf(
         // Front
@@ -101,7 +117,7 @@ fun main() {
         20, 21, 22, 20, 22, 23
     )
 
-    val cube = Mesh(vertices, textCoords, indices)
+    val cube = Mesh(vertices, textCoords, normals, indices)
 
     // Skybox Shaders
     val skyboxVertexSrc = File("src/main/resources/shaders/skyVertex.glsl").readText()
@@ -133,11 +149,17 @@ fun main() {
     shader.createUniform("uView")
     shader.createUniform("uProjection")
     shader.createUniform("texture1")
+    shader.createUniform("uLightPos")
+    shader.createUniform("uViewPos")
+
     // 2. Create a Matrix to handle the math
     val modelMatrix = Matrix4f()
 
     // Variable to track rotation
     var angle = 0.0f
+
+    // Define a light source position (e.g., 2 meters up and to the right)
+    val lightPos = Vector3f(1.2f, 1.0f, 2.0f)
 
     // Game Loop
     while (!window.shouldClose()) {
@@ -175,10 +197,6 @@ fun main() {
         // --- RENDER SKYBOX END ---
 
         shader.bind()
-        
-        // Set texture unit 0
-        shader.setUniform("texture1", 0)
-
         texture.bind()
 
         // Update the Math
@@ -190,6 +208,9 @@ fun main() {
         shader.setUniform("uModel", modelMatrix)
         shader.setUniform("uView", camera.getViewMatrix())
         shader.setUniform("uProjection", camera.getProjectionMatrix())
+        shader.setUniform("texture1", 0)
+        shader.setUniform("uLightPos", lightPos)
+        shader.setUniform("uViewPos", camera.position)
 
         cube.render()
         shader.unbind()
