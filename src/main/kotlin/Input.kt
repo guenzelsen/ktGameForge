@@ -1,13 +1,12 @@
 import org.lwjgl.glfw.GLFW.*
+import org.lwjgl.system.MemoryStack
 
 object Input {
     private val keys = BooleanArray(GLFW_KEY_LAST + 1)
-
     // Mouse
-    var lastMouseX = 0.0
-    var lastMouseY = 0.0
-    var firstMouse = true
-
+    private var lastMouseX = 0.0
+    private var lastMouseY = 0.0
+    private var firstMouse = true
 
     fun init(windowHandle: Long) {
         // Register the callback with GLFW
@@ -31,28 +30,30 @@ object Input {
     }
 
     fun updateMouse(windowHandle: Long, camera: Camera) {
-        // We poll the mouse position manually for smooth movement
-        val xBuffer = org.lwjgl.system.MemoryStack.stackPush().mallocDouble(1)
-        val yBuffer = org.lwjgl.system.MemoryStack.stackPush().mallocDouble(1)
+        MemoryStack.stackPush().use { stack ->
+            // We poll the mouse position manually for smooth movement
+            val xBuffer = stack.mallocDouble(1)
+            val yBuffer = stack.mallocDouble(1)
 
-        glfwGetCursorPos(windowHandle, xBuffer, yBuffer)
-        val xpos = xBuffer.get(0)
-        val ypos = yBuffer.get(0)
+            glfwGetCursorPos(windowHandle, xBuffer, yBuffer)
+            val xpos = xBuffer.get(0)
+            val ypos = yBuffer.get(0)
 
-        if (firstMouse) {
+            if (firstMouse) {
+                lastMouseX = xpos
+                lastMouseY = ypos
+                firstMouse = false
+            }
+
+            // Calculate offset
+            val xOffset = xpos - lastMouseX
+            val yOffset = ypos - lastMouseY
+
             lastMouseX = xpos
             lastMouseY = ypos
-            firstMouse = false
+
+            // Send to Camera
+            camera.rotate(xOffset.toFloat(), yOffset.toFloat())
         }
-
-        // Calculate offset
-        val xOffset = xpos - lastMouseX
-        val yOffset = ypos - lastMouseY
-
-        lastMouseX = xpos
-        lastMouseY = ypos
-
-        // Send to Camera
-        camera.rotate(xOffset.toFloat(), yOffset.toFloat())
     }
 }

@@ -1,6 +1,7 @@
 import org.joml.Matrix4f
 import org.lwjgl.opengl.GL30.*
-import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.MemoryUtil
+import java.nio.FloatBuffer
 
 class ShaderProgram(
     vertexSource: String,
@@ -8,6 +9,7 @@ class ShaderProgram(
 ) {
     val programId: Int
     private val uniforms = HashMap<String, Int>()
+    private val matrixBuffer: FloatBuffer = MemoryUtil.memAllocFloat(16)
 
     init {
         val vertexId = compileShader(GL_VERTEX_SHADER, vertexSource)
@@ -36,15 +38,11 @@ class ShaderProgram(
     }
 
     fun setUniform(uniformName: String, value: Matrix4f) {
-        // Use a "Stack" to safely push the matrix floats to native memory
-        MemoryStack.stackPush().use { stack ->
-            // Dump the matrix into a FloatBuffer
-            val fb = stack.mallocFloat(16)
-            value.get(fb)
+        val location = uniforms[uniformName] ?: return
+        value.get(matrixBuffer)
 
-            // Send to OpenGL
-            glUniformMatrix4fv(uniforms[uniformName]!!, false, fb)
-        }
+        // Send to OpenGL
+        glUniformMatrix4fv(location, false, matrixBuffer)
     }
 
     fun setUniform(uniformName: String, value: Int) {
@@ -58,6 +56,7 @@ class ShaderProgram(
     fun cleanup() {
         unbind()
         if (programId != 0) glDeleteProgram(programId)
+        MemoryUtil.memFree(matrixBuffer)
     }
 
     private fun compileShader(
