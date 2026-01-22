@@ -62,7 +62,20 @@ fun main() {
     val lightPos = Vector3f(1.2f, 1.0f, 2.0f)
 
     // Game Loop
+    var frameCount = 0
+    var lastTime = glfwGetTime()
+    var timer = lastTime
+    var deltaTime: Float
     while (!window.shouldClose()) {
+        val currentTime = glfwGetTime()
+        frameCount++
+        if (currentTime - timer >= 1.0) {
+            glfwSetWindowTitle(window.handle, "Kotlin Engine - FPS: $frameCount")
+            frameCount = 0
+            timer = currentTime
+        }
+        deltaTime = (currentTime - lastTime).toFloat()
+        lastTime = currentTime
         // Toggle Wireframe Mode (Optional: helps you see the 2 triangles!)
         // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
 
@@ -71,7 +84,7 @@ fun main() {
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
 
         // --- 1. HANDLE INPUT ---
-        val speed = 0.05f
+        val speed = 2.5f * deltaTime
 
         if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
         if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
@@ -112,7 +125,8 @@ fun main() {
         texture.bind()
 
         // Update the Math
-        angle += 0.01f // Speed of rotation
+        val rotationSpeed = 1.0f
+        angle += rotationSpeed * deltaTime
         // Reset matrix to identity (0,0,0), then rotate around Z axis
         modelMatrix.identity().rotateX(angle).rotateY(angle)
 
