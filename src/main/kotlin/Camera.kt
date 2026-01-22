@@ -3,10 +3,20 @@ import org.joml.Vector3f
 import kotlin.math.cos
 import kotlin.math.sin
 
-class Camera {
+class Camera(width: Int, height: Int) {
     val position = Vector3f(0f, 0f, 3f) // Start back 3 units
     val rotation = Vector3f(0f, 0f, 0f) // Pitch, Yaw, Roll
     val sensitivity = 0.1f // Sensitivity: How fast the camera turns
+
+    private val projectionMatrix = Matrix4f()
+
+    var fov: Float = 60.0f      // Field of View (Degrees)
+    var zNear: Float = 0.01f    // Objects closer than this disappear
+    var zFar: Float = 1000.0f   // Objects further than this disappear
+
+    init {
+        updateProjection(width, height)
+    }
 
     fun rotate(xOffset: Float, yOffset: Float) {
         rotation.y += xOffset * sensitivity // Yaw (Left/Right)
@@ -29,6 +39,23 @@ class Camera {
             position.z += (cos(Math.toRadians((rotation.y - 90).toDouble())) * offsetX).toFloat()
         }
         position.y += offsetY
+    }
+
+    fun updateProjection(width: Int, height: Int) {
+        // Avoid division by zero if window is minimized
+        val aspect = if (height > 0) width.toFloat() / height.toFloat() else 1.0f
+
+        projectionMatrix.identity()
+        projectionMatrix.setPerspective(
+            Math.toRadians(fov.toDouble()).toFloat(), // Convert degrees to radians
+            aspect,
+            zNear,
+            zFar
+        )
+    }
+
+    fun getProjectionMatrix(): Matrix4f {
+        return projectionMatrix
     }
 
     fun getViewMatrix(): Matrix4f {

@@ -7,7 +7,14 @@ fun main() {
     val window = Window("Kotlin Engine", 800, 600)
     window.init()
     Input.init(window.handle)
-    val camera = Camera()
+    val camera = Camera(800, 600)
+    glfwSetFramebufferSizeCallback(window.handle) { _, w, h ->
+        // 1. Update OpenGL Viewport
+        glViewport(0, 0, w, h)
+
+        // 2. Tell the Camera to recalculate the aspect ratio
+        camera.updateProjection(w, h)
+    }
 
     // --- DATA SETUP ---
     // Cube Vertices (x, y, z)
@@ -96,12 +103,30 @@ fun main() {
 
     val cube = Mesh(vertices, textCoords, indices)
 
+    // Skybox Shaders
+    val skyboxVertexSrc = File("src/main/resources/shaders/skyVertex.glsl").readText()
+    val skyboxFragmentSrc = File("src/main/resources/shaders/skyFragment.glsl").readText()
+    val skyboxPaths = listOf(
+        "src/main/resources/textures/right.png",
+        "src/main/resources/textures/left.png",
+        "src/main/resources/textures/top.png",
+        "src/main/resources/textures/bottom.png",
+        "src/main/resources/textures/back.png",
+        "src/main/resources/textures/front.png",
+    )
+    val skyboxTexture = SkyboxTexture(skyboxPaths)
+
+    val skyboxShader = ShaderProgram(skyboxVertexSrc, skyboxFragmentSrc)
+    skyboxShader.createUniform("uView")
+    skyboxShader.createUniform("uProjection")
+    skyboxShader.createUniform("skybox")
+
     // Create Shaders
     val vertexSrc = File("src/main/resources/shaders/vertex.glsl").readText()
     val fragSrc = File("src/main/resources/shaders/fragment.glsl").readText()
 
     val shader = ShaderProgram(vertexSrc, fragSrc)
-    val texture = Texture("src\\main\\resources\\texture.png")
+    val texture = Texture("src/main/resources/textures/texture.png")
 
     // 1. Register the uniform
     shader.createUniform("uModel")
@@ -110,7 +135,6 @@ fun main() {
     shader.createUniform("texture1")
     // 2. Create a Matrix to handle the math
     val modelMatrix = Matrix4f()
-    val projectionMatrix = Matrix4f()
 
     // Variable to track rotation
     var angle = 0.0f
@@ -140,6 +164,29 @@ fun main() {
         Input.updateMouse(window.handle, camera)
 
         // --- 2. RENDER ---
+        // --- RENDER SKYBOX START ---
+        glDepthMask(false)
+        glDepthFunc(GL_LEQUAL)
+        glDisable(GL_CULL_FACE)
+
+        skyboxShader.bind()
+        skyboxShader.setUniform("uProjection", camera.getProjectionMatrix())
+
+        // Pass View (Camera Rotation Only)
+        // We create a fresh View Matrix to be safe
+        val viewNoTranslation = camera.getViewMatrix()
+        // Stripping translation is handled in Shader logic "mat4(mat3(uView))"
+        // So just passing the normal view matrix is fine with that shader code!
+        skyboxShader.setUniform("uView", camera.getViewMatrix())
+
+        skyboxTexture.bind()
+        cube.render()
+
+        skyboxShader.unbind()
+
+        glDepthMask(true)
+        // --- RENDER SKYBOX END ---
+
         shader.bind()
         
         // Set texture unit 0
@@ -147,12 +194,6 @@ fun main() {
 
         texture.bind()
 
-        // 2. PROJECTION MATRIX (The Lens)
-        // Fovy: Field of View (60 degrees converted to radians)
-        // Aspect: Width / Height (800/600) - fixes the "squashed" look
-        // ZNear: 0.01f (Don't draw things closer than this)
-        // ZFar: 1000.0f (Don't draw things further than this)
-        projectionMatrix.identity().setPerspective(Math.toRadians(60.0).toFloat(), 800f/600f, 0.01f, 1000.0f)
         // Update the Math
         angle += 0.01f // Speed of rotation
         // Reset matrix to identity (0,0,0), then rotate around Z axis
@@ -161,7 +202,7 @@ fun main() {
         // 4. Send the updated matrix to the GPU
         shader.setUniform("uModel", modelMatrix)
         shader.setUniform("uView", camera.getViewMatrix())
-        shader.setUniform("uProjection", projectionMatrix)
+        shader.setUniform("uProjection", camera.getProjectionMatrix())
 
         cube.render()
         shader.unbind()
