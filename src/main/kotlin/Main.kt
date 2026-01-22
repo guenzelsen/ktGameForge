@@ -1,6 +1,7 @@
 import org.joml.Matrix4f
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
+import java.io.File
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
@@ -96,36 +97,8 @@ fun main() {
     val cube = Mesh(vertices, textCoords, indices)
 
     // Create Shaders
-    val vertexSrc =
-        """
-            #version 330 core
-            layout (location = 0) in vec3 aPos;
-            layout (location = 1) in vec2 aTexCoord;
-            
-            uniform mat4 uModel;
-            uniform mat4 uView;      
-            uniform mat4 uProjection;
-            
-            out vec2 vTexCoord; // Output to Fragment Shader
-        
-            void main() {
-                gl_Position = uProjection * uView * uModel * vec4(aPos, 1.0);
-                vTexCoord = aTexCoord;
-            }
-        """.trimIndent()
-
-    val fragSrc =
-        """
-            #version 330 core
-            in vec2 vTexCoord;
-            out vec4 FragColor;
-            
-            uniform sampler2D texture1;
-            
-            void main() {
-                FragColor = texture(texture1, vTexCoord);
-            }
-        """.trimIndent()
+    val vertexSrc = File("src/main/resources/shaders/vertex.glsl").readText()
+    val fragSrc = File("src/main/resources/shaders/fragment.glsl").readText()
 
     val shader = ShaderProgram(vertexSrc, fragSrc)
     val texture = Texture("src\\main\\resources\\texture.png")
