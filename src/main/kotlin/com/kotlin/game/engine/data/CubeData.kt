@@ -1,4 +1,4 @@
-package com.kotlin.game.engine
+package com.kotlin.game.engine.data
 
 object CubeData {
     // Cube Vertices (x, y, z)
@@ -35,7 +35,7 @@ object CubeData {
         -0.5f,  0.5f,  0.5f  // 23 TR
     )
 
-    // com.kotlin.game.engine.Texture Coordinates (u, v)
+    // com.kotlin.game.engine.graphics.Texture Coordinates (u, v)
     val textCoords = floatArrayOf(
         // Front
         0.0f, 1.0f,

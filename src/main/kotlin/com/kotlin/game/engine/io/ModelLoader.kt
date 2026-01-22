@@ -1,10 +1,11 @@
-package com.kotlin.game.engine
+package com.kotlin.game.engine.io
 
+import com.kotlin.game.engine.graphics.Mesh
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
-import org.lwjgl.assimp.Assimp.*
 import org.lwjgl.assimp.AIMesh
+import org.lwjgl.assimp.Assimp
 import java.io.File
 
 object ModelLoader {
@@ -20,15 +21,16 @@ object ModelLoader {
         // - Triangulate: Turn squares/polygons into triangles (GPU needs this)
         // - FlipUVs: Fix texture upside-down issue
         // - GenNormals: If the file has no normals, calculate them for lighting
-        val scene = aiImportFile(filePath,
-            aiProcess_Triangulate or
-                    aiProcess_FlipUVs or
-                    aiProcess_GenNormals or
-                    aiProcess_JoinIdenticalVertices
+        val scene = Assimp.aiImportFile(
+            filePath,
+            Assimp.aiProcess_Triangulate or
+                    Assimp.aiProcess_FlipUVs or
+                    Assimp.aiProcess_GenNormals or
+                    Assimp.aiProcess_JoinIdenticalVertices
         )
 
         if (scene == null || scene.mRootNode() == null) {
-            throw RuntimeException("Assimp Error: ${aiGetErrorString()}")
+            throw RuntimeException("Assimp Error: ${Assimp.aiGetErrorString()}")
         }
         val materials = ArrayList<Vector3f>()
         val materialCount = scene.mNumMaterials()
@@ -41,7 +43,13 @@ object ModelLoader {
             val colorWrapper = AIColor4D.create()
 
             // "Get Material Color" - looking for Diffuse Color (Target, 0, 0, Output)
-            val result = aiGetMaterialColor(material, AI_MATKEY_COLOR_DIFFUSE, aiTextureType_NONE, 0, colorWrapper)
+            val result = Assimp.aiGetMaterialColor(
+                material,
+                Assimp.AI_MATKEY_COLOR_DIFFUSE,
+                Assimp.aiTextureType_NONE,
+                0,
+                colorWrapper
+            )
 
             if (result == 0) { // 0 means Success in Assimp
                 materials.add(Vector3f(colorWrapper.r(), colorWrapper.g(), colorWrapper.b()))
@@ -116,7 +124,7 @@ object ModelLoader {
             Vector3f(1.0f, 1.0f, 1.0f) // Default White
         }
 
-        // Convert lists to primitive arrays for our com.kotlin.game.engine.Mesh class
+        // Convert lists to primitive arrays for our com.kotlin.game.engine.graphics.Mesh class
         return Mesh(
             vertices.toFloatArray(),
             textures.toFloatArray(),

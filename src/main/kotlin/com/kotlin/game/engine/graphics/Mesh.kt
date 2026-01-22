@@ -1,0 +1,71 @@
+package com.kotlin.game.engine.graphics
+
+import org.joml.Vector3f
+import org.lwjgl.opengl.GL11
+import org.lwjgl.opengl.GL15
+import org.lwjgl.opengl.GL20
+import org.lwjgl.opengl.GL30
+
+class Mesh(
+    positions: FloatArray,
+    textCoords: FloatArray,
+    normals: FloatArray,
+    indices: IntArray,
+    val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f)
+) {
+    private val vaoId: Int
+    private val posVboId: Int
+    private val texVboId: Int
+    private val normVboId: Int
+    private val eboId: Int
+    private val vertexCount: Int = indices.size
+
+    init {
+        vaoId = GL30.glGenVertexArrays()
+        GL30.glBindVertexArray(vaoId)
+
+        // 1. Position Buffer (VBO)
+        posVboId = GL15.glGenBuffers()
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, posVboId)
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, positions, GL15.GL_STATIC_DRAW)
+        GL20.glVertexAttribPointer(0, 3, GL11.GL_FLOAT, false, 0, 0)
+        GL20.glEnableVertexAttribArray(0)
+
+        // 2. com.kotlin.game.engine.graphics.Texture VBO (Location 1)
+        texVboId = GL15.glGenBuffers()
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, texVboId)
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, textCoords, GL15.GL_STATIC_DRAW)
+        // Size is "2" (u, v), not 3
+        GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, 0, 0)
+        GL20.glEnableVertexAttribArray(1)
+
+        normVboId = GL15.glGenBuffers()
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, normVboId)
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, normals, GL15.GL_STATIC_DRAW)
+        GL20.glVertexAttribPointer(2, 3, GL11.GL_FLOAT, false, 0, 0) // Size 3 (x,y,z)
+        GL20.glEnableVertexAttribArray(2)
+
+        // EBO
+        eboId = GL15.glGenBuffers()
+        GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, eboId)
+        GL15.glBufferData(GL15.GL_ELEMENT_ARRAY_BUFFER, indices, GL15.GL_STATIC_DRAW)
+
+        // Unbind VBO/VAO (Do NOT unbind EBO while VAO is active!)
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0)
+        GL30.glBindVertexArray(0)
+    }
+
+    fun render() {
+        GL30.glBindVertexArray(vaoId)
+        // New Draw Command: Uses indices to draw triangles
+        GL11.glDrawElements(GL11.GL_TRIANGLES, vertexCount, GL11.GL_UNSIGNED_INT, 0)
+        GL30.glBindVertexArray(0)
+    }
+
+    fun cleanup() {
+        GL15.glDeleteBuffers(posVboId)
+        GL15.glDeleteBuffers(eboId)
+        GL15.glDeleteBuffers(texVboId)
+        GL30.glDeleteVertexArrays(vaoId)
+    }
+}

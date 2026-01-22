@@ -1,5 +1,13 @@
-package com.kotlin.game.engine
+package com.kotlin.game.engine.core
 
+import com.kotlin.game.engine.data.CubeData
+import com.kotlin.game.engine.graphics.Camera
+import com.kotlin.game.engine.graphics.Mesh
+import com.kotlin.game.engine.graphics.ShaderProgram
+import com.kotlin.game.engine.graphics.SkyboxTexture
+import com.kotlin.game.engine.graphics.Texture
+import com.kotlin.game.engine.graphics.loadShader
+import com.kotlin.game.engine.io.ModelLoader
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
@@ -15,7 +23,7 @@ fun main() {
         // 1. Update OpenGL Viewport
         glViewport(0, 0, w, h)
 
-        // 2. Tell the com.kotlin.game.engine.Camera to recalculate the aspect ratio
+        // 2. Tell the com.kotlin.game.engine.graphics.Camera to recalculate the aspect ratio
         camera.updateProjection(w, h)
     }
 
@@ -23,8 +31,6 @@ fun main() {
     val modelMeshes = ModelLoader.loadModel("src/main/resources/models/cactus_tall.obj")
 
     // Skybox Shaders
-    val skyboxVertexSrc = File("src/main/resources/shaders/skyVertex.glsl").readText()
-    val skyboxFragmentSrc = File("src/main/resources/shaders/skyFragment.glsl").readText()
     val skyboxPaths = listOf(
         "src/main/resources/textures/right.png",
         "src/main/resources/textures/left.png",
@@ -35,16 +41,19 @@ fun main() {
     )
     val skyboxTexture = SkyboxTexture(skyboxPaths)
 
-    val skyboxShader = ShaderProgram(skyboxVertexSrc, skyboxFragmentSrc)
+    val skyboxShader = ShaderProgram(
+        loadShader("skyVertex.vert"),
+        loadShader("skyFragment.frag")
+    )
     skyboxShader.createUniform("uView")
     skyboxShader.createUniform("uProjection")
     skyboxShader.createUniform("skybox")
 
     // Create Shaders
-    val vertexSrc = File("src/main/resources/shaders/vertex.glsl").readText()
-    val fragSrc = File("src/main/resources/shaders/fragment.glsl").readText()
-
-    val shader = ShaderProgram(vertexSrc, fragSrc)
+    val shader = ShaderProgram(
+        loadShader("vertex.vert"),
+        loadShader("fragment.frag")
+    )
     val whiteTexture = Texture("src/main/resources/textures/white.png")
     val texture = Texture("src/main/resources/textures/texture.png")
 
