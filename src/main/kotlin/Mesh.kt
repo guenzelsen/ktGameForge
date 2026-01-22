@@ -1,3 +1,4 @@
+import org.joml.Vector3f
 import org.lwjgl.opengl.GL30.*
 
 class Mesh(
@@ -5,6 +6,7 @@ class Mesh(
     textCoords: FloatArray,
     normals: FloatArray,
     indices: IntArray,
+    val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f)
 ) {
     private val vaoId: Int
     private val posVboId: Int

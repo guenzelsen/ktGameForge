@@ -6,6 +6,7 @@ in vec3 vFragPos;
 out vec4 FragColor;
 
 uniform sampler2D texture1;
+uniform vec3 uColor;
 uniform vec3 uLightPos;
 uniform vec3 uViewPos;
 
@@ -28,8 +29,11 @@ void main() {
     vec3 specular = specularStrength * spec * vec3(1.0, 1.0, 1.0);
 
     // Combine
-    vec4 textColor = texture(texture1, vTexCoord);
-    vec3 result = (ambient + diffuse + specular) * textColor.rgb;
+    vec3 lightingResult = (ambient + diffuse + specular);
 
-    FragColor = vec4(result, 1.0);
+    vec4 texData = texture(texture1, vTexCoord);
+
+    vec3 finalColor = lightingResult * texData.rgb * uColor;
+
+    FragColor = vec4(finalColor, 1.0);
 }

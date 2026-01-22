@@ -18,6 +18,7 @@ fun main() {
     }
 
     val cube = Mesh(CubeData.vertices, CubeData.textCoords, CubeData.normals, CubeData.indices)
+    val modelMeshes = ModelLoader.loadModel("src/main/resources/models/cactus_tall.obj")
 
     // Skybox Shaders
     val skyboxVertexSrc = File("src/main/resources/shaders/skyVertex.glsl").readText()
@@ -42,6 +43,7 @@ fun main() {
     val fragSrc = File("src/main/resources/shaders/fragment.glsl").readText()
 
     val shader = ShaderProgram(vertexSrc, fragSrc)
+    val whiteTexture = Texture("src/main/resources/textures/white.png")
     val texture = Texture("src/main/resources/textures/texture.png")
 
     // 1. Register the uniform
@@ -51,6 +53,7 @@ fun main() {
     shader.createUniform("texture1")
     shader.createUniform("uLightPos")
     shader.createUniform("uViewPos")
+    shader.createUniform("uColor")
 
     // 2. Create a Matrix to handle the math
     val modelMatrix = Matrix4f()
@@ -122,7 +125,6 @@ fun main() {
         // --- RENDER SKYBOX END ---
 
         shader.bind()
-        texture.bind()
 
         // Update the Math
         val rotationSpeed = 1.0f
@@ -134,11 +136,15 @@ fun main() {
         shader.setUniform("uModel", modelMatrix)
         shader.setUniform("uView", camera.getViewMatrix())
         shader.setUniform("uProjection", camera.getProjectionMatrix())
-        shader.setUniform("texture1", 0)
+        // shader.setUniform("texture1", 0)
         shader.setUniform("uLightPos", lightPos)
         shader.setUniform("uViewPos", camera.position)
 
-        cube.render()
+        modelMeshes.forEach { mesh ->
+            shader.setUniform("uColor", mesh.color)
+            whiteTexture.bind()
+            mesh.render()
+        }
         shader.unbind()
 
         window.update()
@@ -148,6 +154,8 @@ fun main() {
     shader.cleanup()
     skyboxShader.cleanup()
     cube.cleanup()
+    modelMeshes.forEach { it.cleanup() }
     texture.cleanup()
+    whiteTexture.cleanup()
     window.cleanup()
 }
