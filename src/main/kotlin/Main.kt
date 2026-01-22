@@ -184,6 +184,8 @@ fun main() {
 
         skyboxShader.unbind()
 
+        glEnable(GL_CULL_FACE)
+        glDepthFunc(GL_LESS)
         glDepthMask(true)
         // --- RENDER SKYBOX END ---
 
