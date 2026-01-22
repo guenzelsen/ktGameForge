@@ -214,6 +214,7 @@ fun main() {
 
     // 4. Cleanup
     shader.cleanup()
+    skyboxShader.cleanup()
     cube.cleanup()
     texture.cleanup()
     window.cleanup()

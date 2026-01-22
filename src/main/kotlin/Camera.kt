@@ -9,6 +9,7 @@ class Camera(width: Int, height: Int) {
     val sensitivity = 0.1f // Sensitivity: How fast the camera turns
 
     private val projectionMatrix = Matrix4f()
+    private val viewMatrix = Matrix4f() // Reusable view matrix
 
     var fov: Float = 60.0f      // Field of View (Degrees)
     var zNear: Float = 0.01f    // Objects closer than this disappear
@@ -59,7 +60,6 @@ class Camera(width: Int, height: Int) {
     }
 
     fun getViewMatrix(): Matrix4f {
-        val viewMatrix = Matrix4f()
         viewMatrix.identity()
         // 1. Rotate the world opposite to camera rotation
         viewMatrix.rotate(Math.toRadians(rotation.x.toDouble()).toFloat(), 1f, 0f, 0f)
