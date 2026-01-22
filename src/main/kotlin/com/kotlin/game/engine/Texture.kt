@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.lwjgl.opengl.GL30.*
 import org.lwjgl.stb.STBImage.*
 import org.lwjgl.system.MemoryStack
@@ -26,7 +28,7 @@ class Texture(filePath: String) {
             // Important: OpenGL expects 0,0 to be Bottom-Left. Images are Top-Left.
             stbi_set_flip_vertically_on_load(true)
 
-            // If "src/main/resources/texture.png" exists
+            // If "src/com.kotlin.game.engine.main/resources/texture.png" exists
             val imageBuffer: ByteBuffer? = stbi_load(filePath, w, h, channels, 4) // 4 = RGBA
 
             if (imageBuffer != null) {

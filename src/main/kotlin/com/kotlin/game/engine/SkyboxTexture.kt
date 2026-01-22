@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE
 import org.lwjgl.opengl.GL13.*
@@ -33,7 +35,7 @@ class SkyboxTexture(filePaths: List<String>) {
 
                 stbi_image_free(image)
 
-                // Texture Parameters (Essential for Cubemaps to look smooth at edges)
+                // com.kotlin.game.engine.Texture Parameters (Essential for Cubemaps to look smooth at edges)
                 glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
                 glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
                 glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)

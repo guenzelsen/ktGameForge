@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
@@ -13,7 +15,7 @@ fun main() {
         // 1. Update OpenGL Viewport
         glViewport(0, 0, w, h)
 
-        // 2. Tell the Camera to recalculate the aspect ratio
+        // 2. Tell the com.kotlin.game.engine.Camera to recalculate the aspect ratio
         camera.updateProjection(w, h)
     }
 

@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11.GL_DEPTH_TEST

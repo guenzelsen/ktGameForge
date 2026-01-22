@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.system.MemoryStack
 
@@ -52,7 +54,7 @@ object Input {
             lastMouseX = xpos
             lastMouseY = ypos
 
-            // Send to Camera
+            // Send to com.kotlin.game.engine.Camera
             camera.rotate(xOffset.toFloat(), yOffset.toFloat())
         }
     }

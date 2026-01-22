@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
@@ -114,7 +116,7 @@ object ModelLoader {
             Vector3f(1.0f, 1.0f, 1.0f) // Default White
         }
 
-        // Convert lists to primitive arrays for our Mesh class
+        // Convert lists to primitive arrays for our com.kotlin.game.engine.Mesh class
         return Mesh(
             vertices.toFloatArray(),
             textures.toFloatArray(),

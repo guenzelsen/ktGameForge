@@ -1,3 +1,5 @@
+package com.kotlin.game.engine
+
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL30.*
 
@@ -26,7 +28,7 @@ class Mesh(
         glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
         glEnableVertexAttribArray(0)
 
-        // 2. Texture VBO (Location 1)
+        // 2. com.kotlin.game.engine.Texture VBO (Location 1)
         texVboId = glGenBuffers()
         glBindBuffer(GL_ARRAY_BUFFER, texVboId)
         glBufferData(GL_ARRAY_BUFFER, textCoords, GL_STATIC_DRAW)
