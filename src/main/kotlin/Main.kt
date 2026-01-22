@@ -149,19 +149,7 @@ fun main() {
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
 
         // --- 1. HANDLE INPUT ---
-        val speed = 0.05f
-
-        if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
-        if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
-
-        if (Input.isKeyPressed(GLFW_KEY_A)) camera.move(-speed, 0f, 0f)
-        if (Input.isKeyPressed(GLFW_KEY_D)) camera.move(speed, 0f, 0f)
-
-        if (Input.isKeyPressed(GLFW_KEY_SPACE)) camera.move(0f, speed, 0f)
-        if (Input.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) camera.move(0f, -speed, 0f)
-
-        // Update Mouse Look
-        Input.updateMouse(window.handle, camera)
+        handleInput(window, camera)
 
         // --- 2. RENDER ---
         // --- RENDER SKYBOX START ---
@@ -218,4 +206,20 @@ fun main() {
     cube.cleanup()
     texture.cleanup()
     window.cleanup()
+}
+
+private fun handleInput(window: Window, camera: Camera) {
+    val speed = 0.05f
+
+    if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
+    if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
+
+    if (Input.isKeyPressed(GLFW_KEY_A)) camera.move(-speed, 0f, 0f)
+    if (Input.isKeyPressed(GLFW_KEY_D)) camera.move(speed, 0f, 0f)
+
+    if (Input.isKeyPressed(GLFW_KEY_SPACE)) camera.move(0f, speed, 0f)
+    if (Input.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) camera.move(0f, -speed, 0f)
+
+    // Update Mouse Look
+    Input.updateMouse(window.handle, camera)
 }
