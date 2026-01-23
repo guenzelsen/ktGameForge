@@ -8,8 +8,7 @@ import com.kotlin.game.engine.scene.createGameObjectFromModel
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
-    window.init()
-    Input.init(window.handle)
+    val input = Input(window.handle)
     val camera = Camera(800, 600)
     val controller = CameraController(camera)
     val renderer = MasterRenderer(window)
@@ -35,7 +34,7 @@ fun main() {
         window.updateTitleWithFPS()
 
         // --- 1. INPUT ---
-        controller.update(window.handle)
+        controller.update(input)
 
         // --- 2. RENDER ---
         renderer.render(scene, camera)

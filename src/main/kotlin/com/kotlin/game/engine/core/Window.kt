@@ -9,14 +9,13 @@ import org.lwjgl.opengl.GL11.glViewport
 import org.lwjgl.system.MemoryUtil
 
 class Window(
-    val title: String,
-    val width: Int,
-    val height: Int,
+    private val title: String,
+    width: Int,
+    height: Int,
 ) {
-    var handle: Long = MemoryUtil.NULL
-        private set
+    val handle: Long
 
-    fun init() {
+    init {
         if (!GLFW.glfwInit()) throw IllegalStateException("Unable to initialize GLFW")
 
         GLFW.glfwDefaultWindowHints()

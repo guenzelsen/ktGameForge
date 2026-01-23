@@ -4,14 +4,14 @@ import com.kotlin.game.engine.graphics.Camera
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.system.MemoryStack
 
-object Input {
+class Input(private val windowHandle: Long) {
     private val keys = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
     // Mouse
     private var lastMouseX = 0.0
     private var lastMouseY = 0.0
     private var firstMouse = true
 
-    fun init(windowHandle: Long) {
+    init {
         // Register the callback with GLFW
         GLFW.glfwSetKeyCallback(windowHandle) { _, key, _, action, _ ->
             if (key in keys.indices) {
@@ -32,7 +32,7 @@ object Input {
         return if (key in keys.indices) keys[key] else false
     }
 
-    fun updateMouse(windowHandle: Long, camera: Camera) {
+    fun updateMouse(camera: Camera) {
         MemoryStack.stackPush().use { stack ->
             // We poll the mouse position manually for smooth movement
             val xBuffer = stack.mallocDouble(1)
