@@ -1,145 +1,52 @@
 package com.kotlin.game.engine.core
 
-import com.kotlin.game.engine.data.CubeData
 import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.input.CameraController
+import com.kotlin.game.engine.input.Input
+import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
-import org.joml.Vector3f
-import org.lwjgl.glfw.GLFW.*
-import org.lwjgl.opengl.GL11.*
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
     window.init()
     Input.init(window.handle)
     val camera = Camera(800, 600)
-    glfwSetFramebufferSizeCallback(window.handle) { _, w, h ->
-        // 1. Update OpenGL Viewport
-        glViewport(0, 0, w, h)
+    val controller = CameraController(camera)
+    val renderer = MasterRenderer(window)
+    val scene = Scene()
 
-        // 2. Tell the com.kotlin.game.engine.graphics.Camera to recalculate the aspect ratio
-        camera.updateProjection(w, h)
-    }
+    window.onResize { width, height -> camera.updateProjection(width, height) }
 
-    val cube = Mesh(CubeData.vertices, CubeData.textCoords, CubeData.normals, CubeData.indices)
     val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj")
-
+    scene.add(cactus)
     // Skybox Shaders
     val skyboxPaths = listOf(
-        "src/main/resources/textures/right.png",
-        "src/main/resources/textures/left.png",
-        "src/main/resources/textures/top.png",
-        "src/main/resources/textures/bottom.png",
-        "src/main/resources/textures/back.png",
-        "src/main/resources/textures/front.png",
-    )
-    val skyboxTexture = SkyboxTexture(skyboxPaths)
-
-    val skyboxShader = ShaderProgram(
-        loadShader("skyVertex.vert"),
-        loadShader("skyFragment.frag")
-    )
-    skyboxShader.createUniform("uView")
-    skyboxShader.createUniform("uProjection")
-    skyboxShader.createUniform("skybox")
-
-    // Create Shaders
-    val shader = ShaderProgram(
-        loadShader("vertex.vert"),
-        loadShader("fragment.frag")
+        "src/main/resources/textures/right.png", "src/main/resources/textures/left.png", "src/main/resources/textures/top.png",
+        "src/main/resources/textures/bottom.png", "src/main/resources/textures/back.png", "src/main/resources/textures/front.png",
     )
 
-    // 1. Register the uniform
-    shader.createUniform("uModel")
-    shader.createUniform("uView")
-    shader.createUniform("uProjection")
-    shader.createUniform("texture1")
-    shader.createUniform("uLightPos")
-    shader.createUniform("uViewPos")
-    shader.createUniform("uColor")
-
-    // Define a light source position (e.g., 2 meters up and to the right)
-    val lightPos = Vector3f(1.2f, 1.0f, 2.0f)
+    scene.skybox = Skybox(skyboxPaths)
 
     // Game Loop
-    var frameCount = 0
-    var timer = glfwGetTime()
+
     Time.init()
     while (!window.shouldClose()) {
         Time.update()
-        val currentTime = glfwGetTime()
-        frameCount++
-        if (currentTime - timer >= 1.0) {
-            glfwSetWindowTitle(window.handle, "Kotlin Engine - FPS: $frameCount")
-            frameCount = 0
-            timer = currentTime
-        }
+        window.updateTitleWithFPS()
 
-        // Toggle Wireframe Mode (Optional: helps you see the 2 triangles!)
-        // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
-
-        // Clear screen
-        glClearColor(0.1f, 0.1f, 0.2f, 1.0f)
-        glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
-
-        // --- 1. HANDLE INPUT ---
-        val speed = 2.5f * Time.deltaTime
-
-        if (Input.isKeyPressed(GLFW_KEY_W)) camera.move(0f, 0f, -speed)
-        if (Input.isKeyPressed(GLFW_KEY_S)) camera.move(0f, 0f, speed)
-
-        if (Input.isKeyPressed(GLFW_KEY_A)) camera.move(-speed, 0f, 0f)
-        if (Input.isKeyPressed(GLFW_KEY_D)) camera.move(speed, 0f, 0f)
-
-        if (Input.isKeyPressed(GLFW_KEY_SPACE)) camera.move(0f, speed, 0f)
-        if (Input.isKeyPressed(GLFW_KEY_LEFT_SHIFT)) camera.move(0f, -speed, 0f)
-
-        // Update Mouse Look
-        Input.updateMouse(window.handle, camera)
+        // --- 1. INPUT ---
+        controller.update(window.handle)
 
         // --- 2. RENDER ---
-        // --- RENDER SKYBOX START ---
-        glDepthMask(false)
-        glDepthFunc(GL_LEQUAL)
-        glDisable(GL_CULL_FACE)
-
-        skyboxShader.bind()
-        skyboxShader.setUniform("uProjection", camera.getProjectionMatrix())
-
-        // Stripping translation is handled in Shader logic "mat4(mat3(uView))"
-        // So just passing the normal view matrix is fine with that shader code!
-        skyboxShader.setUniform("uView", camera.getViewMatrix())
-
-        skyboxTexture.bind()
-        cube.render()
-
-        skyboxShader.unbind()
-
-        glEnable(GL_CULL_FACE)
-        glDepthFunc(GL_LESS)
-        glDepthMask(true)
-        // --- RENDER SKYBOX END ---
-
-        shader.bind()
-
-        // 4. Send the updated matrix to the GPU
-        shader.setUniform("uView", camera.getViewMatrix())
-        shader.setUniform("uProjection", camera.getProjectionMatrix())
-        // shader.setUniform("texture1", 0)
-        shader.setUniform("uLightPos", lightPos)
-        shader.setUniform("uViewPos", camera.position)
-
-        cactus.render(shader)
-
-        shader.unbind()
+        renderer.render(scene, camera)
 
         window.update()
     }
 
     // 4. Cleanup
-    shader.cleanup()
-    skyboxShader.cleanup()
-    cube.cleanup()
-    Texture.WHITE.cleanup()
+    Texture.cleanup()
     cactus.cleanup()
     window.cleanup()
+    renderer.cleanup()
+    scene.cleanup()
 }

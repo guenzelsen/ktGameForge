@@ -65,10 +65,10 @@ class Texture{
             if (imageBuffer != null) {
                 // Upload to GPU
                 GL11.glTexImage2D(
-                    GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, w.get(0), h.get(0),
-                    0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, imageBuffer
+                    GL_TEXTURE_2D, 0, GL_RGBA, w.get(0), h.get(0),
+                    0, GL_RGBA, GL_UNSIGNED_BYTE, imageBuffer
                 )
-                GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D)
+                GL30.glGenerateMipmap(GL_TEXTURE_2D)
 
                 // Free CPU memory (GPU has it now)
                 STBImage.stbi_image_free(imageBuffer)
@@ -80,7 +80,7 @@ class Texture{
 
     constructor(r: Int, g: Int, b: Int, a: Int = 255) {
         id = GL30.glGenTextures()
-        GL30.glBindTexture(GL30.GL_TEXTURE_2D, id)
+        GL30.glBindTexture(GL_TEXTURE_2D, id)
 
         // Generate 1 pixel of data
         val buffer = MemoryUtil.memAlloc(4) // 4 bytes (RGBA)
@@ -101,7 +101,7 @@ class Texture{
     fun bind() {
         // Activate "Slot 0" and put this texture there
         GL13.glActiveTexture(GL13.GL_TEXTURE0)
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id)
+        GL11.glBindTexture(GL_TEXTURE_2D, id)
     }
 
     fun cleanup() = GL11.glDeleteTextures(id)

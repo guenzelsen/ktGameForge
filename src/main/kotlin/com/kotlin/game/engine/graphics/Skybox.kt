@@ -7,7 +7,7 @@ import org.lwjgl.stb.STBImage
 import org.lwjgl.system.MemoryStack
 import java.nio.ByteBuffer
 
-class SkyboxTexture(filePaths: List<String>) {
+class Skybox(filePaths: List<String>) {
     val id: Int
 
     init {

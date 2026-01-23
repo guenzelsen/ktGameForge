@@ -1,4 +1,4 @@
-package com.kotlin.game.engine.core
+package com.kotlin.game.engine.input
 
 import com.kotlin.game.engine.graphics.Camera
 import org.lwjgl.glfw.GLFW
