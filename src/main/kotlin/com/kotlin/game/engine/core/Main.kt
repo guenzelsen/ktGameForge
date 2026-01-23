@@ -1,14 +1,8 @@
 package com.kotlin.game.engine.core
 
 import com.kotlin.game.engine.data.CubeData
-import com.kotlin.game.engine.graphics.Camera
-import com.kotlin.game.engine.graphics.Mesh
-import com.kotlin.game.engine.graphics.ShaderProgram
-import com.kotlin.game.engine.graphics.SkyboxTexture
-import com.kotlin.game.engine.graphics.Texture
-import com.kotlin.game.engine.graphics.loadShader
-import com.kotlin.game.engine.io.ModelLoader
-import org.joml.Matrix4f
+import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.scene.createGameObjectFromModel
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
@@ -27,7 +21,7 @@ fun main() {
     }
 
     val cube = Mesh(CubeData.vertices, CubeData.textCoords, CubeData.normals, CubeData.indices)
-    val modelMeshes = ModelLoader.loadModel("src/main/resources/models/cactus_tall.obj")
+    val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj")
 
     // Skybox Shaders
     val skyboxPaths = listOf(
@@ -53,8 +47,6 @@ fun main() {
         loadShader("vertex.vert"),
         loadShader("fragment.frag")
     )
-    val whiteTexture = Texture("src/main/resources/textures/white.png")
-    val texture = Texture("src/main/resources/textures/texture.png")
 
     // 1. Register the uniform
     shader.createUniform("uModel")
@@ -64,12 +56,6 @@ fun main() {
     shader.createUniform("uLightPos")
     shader.createUniform("uViewPos")
     shader.createUniform("uColor")
-
-    // 2. Create a Matrix to handle the math
-    val modelMatrix = Matrix4f()
-
-    // Variable to track rotation
-    var angle = 0.0f
 
     // Define a light source position (e.g., 2 meters up and to the right)
     val lightPos = Vector3f(1.2f, 1.0f, 2.0f)
@@ -135,25 +121,15 @@ fun main() {
 
         shader.bind()
 
-        // Update the Math
-        val rotationSpeed = 1.0f
-        angle += rotationSpeed * Time.deltaTime
-        // Reset matrix to identity (0,0,0), then rotate around Z axis
-        modelMatrix.identity().rotateX(angle).rotateY(angle)
-
         // 4. Send the updated matrix to the GPU
-        shader.setUniform("uModel", modelMatrix)
         shader.setUniform("uView", camera.getViewMatrix())
         shader.setUniform("uProjection", camera.getProjectionMatrix())
         // shader.setUniform("texture1", 0)
         shader.setUniform("uLightPos", lightPos)
         shader.setUniform("uViewPos", camera.position)
 
-        modelMeshes.forEach { mesh ->
-            shader.setUniform("uColor", mesh.color)
-            whiteTexture.bind()
-            mesh.render()
-        }
+        cactus.render(shader)
+
         shader.unbind()
 
         window.update()
@@ -163,8 +139,7 @@ fun main() {
     shader.cleanup()
     skyboxShader.cleanup()
     cube.cleanup()
-    modelMeshes.forEach { it.cleanup() }
-    texture.cleanup()
-    whiteTexture.cleanup()
+    Texture.WHITE.cleanup()
+    cactus.cleanup()
     window.cleanup()
 }

@@ -1,25 +1,54 @@
 package com.kotlin.game.engine.graphics
 
 import org.lwjgl.opengl.GL11
+import org.lwjgl.opengl.GL11.GL_NEAREST
+import org.lwjgl.opengl.GL11.GL_REPEAT
+import org.lwjgl.opengl.GL11.GL_RGBA
+import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
+import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
+import org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER
+import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S
+import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
+import org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE
 import org.lwjgl.opengl.GL13
 import org.lwjgl.opengl.GL30
 import org.lwjgl.stb.STBImage
 import org.lwjgl.system.MemoryStack
+import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 
-class Texture(filePath: String) {
+class Texture{
+    companion object {
+        // We can't initialize this immediately because OpenGL isn't ready at startup.
+        // We will initialize it lazily or manually.
+        private var _WHITE: Texture? = null
+
+        val WHITE: Texture
+            get() {
+                if (_WHITE == null) {
+                    _WHITE = Texture(255, 255, 255) // Generate White
+                }
+                return _WHITE!!
+            }
+
+        // Call this when the game closes to clean up the static texture
+        fun cleanup() {
+            _WHITE?.cleanup()
+        }
+    }
+
     val id: Int
 
-    init {
+    constructor(filePath: String) {
         id = GL11.glGenTextures()
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id)
+        GL11.glBindTexture(GL_TEXTURE_2D, id)
 
         // Set texture wrapping (Repeat image if UV > 1.0)
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT)
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT)
+        GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
+        GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT)
         // Set texture filtering (Pixelated vs Blurry when resizing)
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST)
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST)
+        GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+        GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
 
         // Load the Image
         MemoryStack.stackPush().use { stack ->
@@ -47,6 +76,26 @@ class Texture(filePath: String) {
                 throw RuntimeException("Failed to load texture file: $filePath")
             }
         }
+    }
+
+    constructor(r: Int, g: Int, b: Int, a: Int = 255) {
+        id = GL30.glGenTextures()
+        GL30.glBindTexture(GL30.GL_TEXTURE_2D, id)
+
+        // Generate 1 pixel of data
+        val buffer = MemoryUtil.memAlloc(4) // 4 bytes (RGBA)
+        buffer.put(r.toByte()).put(g.toByte()).put(b.toByte()).put(a.toByte())
+        buffer.flip()
+
+        GL30.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer)
+
+        // Important: 1x1 textures don't need mipmaps, but need parameters
+        GL30.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
+        GL30.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT)
+        GL30.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+        GL30.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+
+        MemoryUtil.memFree(buffer)
     }
 
     fun bind() {
