@@ -3,8 +3,10 @@ package com.kotlin.game.engine.core
 import com.kotlin.game.engine.graphics.*
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
+import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
+import org.joml.Vector3f
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
@@ -35,6 +37,17 @@ fun main() {
 
         // --- 1. INPUT ---
         controller.update(input)
+
+        val playerSize = 0.5f
+        val playerMin = Vector3f(camera.position.x - playerSize, camera.position.y - 1.5f, camera.position.z - playerSize)
+        val playerMax = Vector3f(camera.position.x + playerSize, camera.position.y + 0.5f, camera.position.z + playerSize)
+        val playerBox = AABB(playerMin, playerMax)
+
+        val cactusBox = cactus.getAABB()
+
+        if (cactusBox != null && playerBox.intersects(cactusBox)) {
+            println("BONK! Colision detected")
+        }
 
         // --- 2. RENDER ---
         renderer.render(scene, camera)

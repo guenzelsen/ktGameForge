@@ -19,6 +19,9 @@ class Mesh(
     private val normVboId: Int
     private val eboId: Int
     private val vertexCount: Int = indices.size
+    val min = Vector3f()
+    val max = Vector3f()
+
 
     init {
         vaoId = GL30.glGenVertexArrays()
@@ -53,6 +56,25 @@ class Mesh(
         // Unbind VBO/VAO (Do NOT unbind EBO while VAO is active!)
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0)
         GL30.glBindVertexArray(0)
+
+        min.set(Float.POSITIVE_INFINITY)
+        max.set(Float.NEGATIVE_INFINITY)
+
+        // Loop through the positions array (stride of 3: x, y, z)
+        for (i in positions.indices step 3) {
+            val x = positions[i]
+            val y = positions[i+1]
+            val z = positions[i+2]
+
+            if (x < min.x) min.x = x
+            if (x > max.x) max.x = x
+
+            if (y < min.y) min.y = y
+            if (y > max.y) max.y = y
+
+            if (z < min.z) min.z = z
+            if (z > max.z) max.z = z
+        }
     }
 
     fun render() {
