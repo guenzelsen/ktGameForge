@@ -30,18 +30,15 @@ class Camera(width: Int, height: Int) {
         if (rotation.x < -89.0f) rotation.x = -89.0f
     }
 
-    fun move (offsetX: Float, offsetY: Float, offsetZ: Float) {
-        // In a real engine, we'd use math to move "forward" relative to rotation.
-        // For now, let's just move along global axes for simplicity.
-        if (offsetZ != 0f) {
-            position.x += (sin(Math.toRadians(rotation.y.toDouble())) * -1.0f * offsetZ).toFloat()
-            position.z += (cos(Math.toRadians(rotation.y.toDouble())) * offsetZ).toFloat()
-        }
-        if (offsetX != 0f) {
-            position.x += (sin(Math.toRadians((rotation.y - 90).toDouble())) * -1.0f * offsetX).toFloat()
-            position.z += (cos(Math.toRadians((rotation.y - 90).toDouble())) * offsetX).toFloat()
-        }
-        position.y += offsetY
+    fun getForward(): Vector3f {
+        val yaw = Math.toRadians(rotation.y.toDouble())
+        return Vector3f(sin(yaw).toFloat(), 0f, -cos(yaw).toFloat()).normalize()
+    }
+
+    fun getRight(): Vector3f {
+        val yaw = Math.toRadians(rotation.y.toDouble())
+        // Right is 90 degrees offset from forward
+        return Vector3f(cos(yaw).toFloat(), 0f, sin(yaw).toFloat()).normalize()
     }
 
     fun updateProjection(width: Int, height: Int) {
