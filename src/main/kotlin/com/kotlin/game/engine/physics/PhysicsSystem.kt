@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.physics
 
+import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Scene
 import org.joml.Vector3f
 
@@ -36,6 +37,21 @@ object PhysicsSystem {
         if (checkCollisionAt(position, colliderSize, scene)) {
             position.y = startPos.y
         }
+    }
+
+    fun raycast(ray: Ray, scene: Scene): GameObject? {
+        var closestObject: GameObject? = null
+        var minDistance = Float.MAX_VALUE
+
+        scene.gameObjects.forEach { obj ->
+            val box = obj.getAABB() ?: return@forEach
+            val distance = box.intersectRay(ray) ?: return@forEach
+            if (distance < minDistance && distance >= 0) {
+                minDistance = distance
+                closestObject = obj
+            }
+        }
+        return closestObject
     }
 
     private fun checkCollisionAt(pos: Vector3f, size: Vector3f, scene: Scene): Boolean {

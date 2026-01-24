@@ -3,8 +3,11 @@ package com.kotlin.game.engine.core
 import com.kotlin.game.engine.graphics.*
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
+import com.kotlin.game.engine.physics.PhysicsSystem
+import com.kotlin.game.engine.physics.Ray
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
+import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_1
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
@@ -35,6 +38,33 @@ fun main() {
 
         // --- 1. INPUT ---
         controller.update()
+
+        // --- RAYCASTING LOGIC ---
+        // Check for click (Button 0 is Left Click)
+        if (input.isMouseButtonPressed(GLFW_MOUSE_BUTTON_1)) {
+
+            // 1. Create Ray from Camera
+            // Origin: Camera Position
+            // Direction: Camera Forward Vector (Using the helper we added earlier)
+            val ray = Ray(camera.position, camera.getForward())
+
+            // 2. Fire!
+            val hitObject = PhysicsSystem.raycast(ray, scene)
+
+            if (hitObject != null) {
+                println("HIT! Deleting object.")
+
+                // Remove from scene
+                scene.gameObjects.remove(hitObject)
+                hitObject.cleanup()
+
+                // Optional: Simple "debounce" so we don't delete 60 objects per second
+                // A real Input system would have "isMouseButtonJustPressed"
+                Thread.sleep(200)
+            } else {
+                println("Missed.")
+            }
+        }
 
         // --- 2. RENDER ---
         renderer.render(scene, camera)

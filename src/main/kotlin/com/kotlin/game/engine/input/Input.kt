@@ -6,18 +6,26 @@ import org.lwjgl.system.MemoryStack
 
 class Input(private val windowHandle: Long) {
     private val keys = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
+    private val buttons = BooleanArray(GLFW.GLFW_MOUSE_BUTTON_LAST + 1)
     // Mouse
     private var lastMouseX = 0.0
     private var lastMouseY = 0.0
     private var firstMouse = true
 
     init {
-        // Register the callback with GLFW
+        // Keyboard Callback
         GLFW.glfwSetKeyCallback(windowHandle) { _, key, _, action, _ ->
             if (key in keys.indices) {
                 keys[key] = (action != GLFW.GLFW_RELEASE)
             }
         }
+        // MouseButtonCallback
+        GLFW.glfwSetMouseButtonCallback(windowHandle) { _, button, action, _ ->
+            if (button in buttons.indices) {
+                buttons[button] = (action != GLFW.GLFW_RELEASE)
+            }
+        }
+
         // Mouse
         GLFW.glfwSetCursorPosCallback(windowHandle) { _, xPosition, yPosition ->
             if (firstMouse) {
@@ -28,9 +36,12 @@ class Input(private val windowHandle: Long) {
         }
     }
 
-    fun isKeyPressed(key: Int): Boolean {
-        return if (key in keys.indices) keys[key] else false
-    }
+    fun isKeyPressed(key: Int): Boolean =
+        if (key in keys.indices) keys[key] else false
+
+
+    fun isMouseButtonPressed(button: Int): Boolean =
+        if (button in buttons.indices) buttons[button] else false
 
     fun updateMouse(camera: Camera) {
         MemoryStack.stackPush().use { stack ->

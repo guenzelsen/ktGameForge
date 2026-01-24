@@ -16,7 +16,7 @@ class CameraController(
     private val colliderSize = Vector3f(0.5f, 1.8f, 0.5f)
 
     fun update() {
-// 1. Calculate INTENDED Velocity (Input)
+        // 1. Calculate INTENDED Velocity (Input)
         // Note: We are NOT moving camera.position here anymore!
         // We are just calculating "How much do I WANT to move?"
         val velocity = Vector3f(0f, 0f, 0f)
