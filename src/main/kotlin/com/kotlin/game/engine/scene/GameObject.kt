@@ -33,44 +33,50 @@ class GameObject(
     }
 
     fun getAABB(): AABB? {
-        // 1. Initialize 'min' to Infinity and 'max' to -Infinity
-        // This ensures the first valid object we find will set the initial size.
+        return getAABBRecursive(Vector3f(0f, 0f, 0f), Vector3f(1f, 1f, 1f))
+    }
+
+    // Private Helper: Keeps track of where we are in the world
+    private fun getAABBRecursive(parentPos: Vector3f, parentScale: Vector3f): AABB? {
+        // 1. Calculate MY True World Position & Scale
+        // Formula: MyWorld = ParentPos + (MyLocal * ParentScale)
+        val worldPos = Vector3f(parentPos).add(
+            Vector3f(transform.position).mul(parentScale)
+        )
+        val worldScale = Vector3f(parentScale).mul(transform.scale)
+
         val combinedMin = Vector3f(Float.POSITIVE_INFINITY)
         val combinedMax = Vector3f(Float.NEGATIVE_INFINITY)
         var foundAny = false
 
-        // 2. Check SELF (if we have a mesh)
+        // 2. Check SELF
         if (mesh != null) {
-            val minWorld = Vector3f(mesh.min)
-            val maxWorld = Vector3f(mesh.max)
+            val minMesh = Vector3f(mesh.min)
+            val maxMesh = Vector3f(mesh.max)
 
-            // Apply Transform (Scale & Position)
-            // Note: We multiply scale first, then add position
-            minWorld.mul(transform.scale)
-            maxWorld.mul(transform.scale)
-            minWorld.add(transform.position)
-            maxWorld.add(transform.position)
+            // Apply calculated World Transforms
+            minMesh.mul(worldScale).add(worldPos)
+            maxMesh.mul(worldScale).add(worldPos)
 
-            // Handle negative scale flipping min/max
+            // Fix flipped min/max if scale is negative
             val realMin = Vector3f(
-                minWorld.x.coerceAtMost(maxWorld.x),
-                minWorld.y.coerceAtMost(maxWorld.y),
-                minWorld.z.coerceAtMost(maxWorld.z)
+                minMesh.x.coerceAtMost(maxMesh.x),
+                minMesh.y.coerceAtMost(maxMesh.y),
+                minMesh.z.coerceAtMost(maxMesh.z)
             )
             val realMax = Vector3f(
-                minWorld.x.coerceAtLeast(maxWorld.x),
-                minWorld.y.coerceAtLeast(maxWorld.y),
-                minWorld.z.coerceAtLeast(maxWorld.z)
+                minMesh.x.coerceAtLeast(maxMesh.x),
+                minMesh.y.coerceAtLeast(maxMesh.y),
+                minMesh.z.coerceAtLeast(maxMesh.z)
             )
 
-            // Merge into our combined box
             mergeAABB(combinedMin, combinedMax, realMin, realMax)
             foundAny = true
         }
 
-        // 3. Check ALL CHILDREN (Recursive merge)
+        // 3. Check CHILDREN (Pass our new World coordinates down!)
         for (child in children) {
-            val childBox = child.getAABB()
+            val childBox = child.getAABBRecursive(worldPos, worldScale)
             if (childBox != null) {
                 mergeAABB(combinedMin, combinedMax, childBox.min, childBox.max)
                 foundAny = true
