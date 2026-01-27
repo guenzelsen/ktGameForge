@@ -1,10 +1,12 @@
 package com.kotlin.game.engine.core
 
+import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.graphics.*
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.physics.Ray
+import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
 import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_1
@@ -16,6 +18,11 @@ fun main() {
     val renderer = MasterRenderer(window)
     val scene = Scene()
     val controller = CameraController(camera, input, scene)
+
+    val floorMesh = Data.generateFloorMesh(20f)
+    val floor = GameObject(floorMesh)
+    floor.transform.position.y = -2.0f
+    scene.add(floor)
 
     window.onResize { width, height -> camera.updateProjection(width, height) }
 

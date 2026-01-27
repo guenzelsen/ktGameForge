@@ -1,6 +1,8 @@
 package com.kotlin.game.engine.data
 
-object CubeData {
+import com.kotlin.game.engine.graphics.Mesh
+
+object Data {
     // Cube Vertices (x, y, z)
     val vertices = floatArrayOf(
         // Front Face
@@ -100,4 +102,43 @@ object CubeData {
         // Left
         20, 21, 22, 20, 22, 23
     )
+
+    // A helper to generate a flat floor mesh (Width x Depth)
+    fun generateFloorMesh(size: Float): Mesh {
+        val s = size / 2f
+        val y = 0f // Flat on the ground
+
+        // 4 Corners of a square
+        val vertices = floatArrayOf(
+            -s, y, -s,  // Top Left
+            -s, y,  s,  // Bottom Left
+            s, y,  s,  // Bottom Right
+            s, y, -s   // Top Right
+        )
+
+        // Two triangles make a square
+        val indices = intArrayOf(
+            0, 1, 2,
+            2, 3, 0
+        )
+
+        // NORMALS: Pointing straight UP (0, 1, 0) for lighting
+        val normals = floatArrayOf(
+            0f, 1f, 0f,
+            0f, 1f, 0f,
+            0f, 1f, 0f,
+            0f, 1f, 0f
+        )
+
+        // TEXTURE COORDS: Simple 0 to 1 mapping
+        val texCoords = floatArrayOf(
+            0f, 0f,
+            0f, 1f,
+            1f, 1f,
+            1f, 0f
+        )
+
+        // Note: Normals/TextureCoords omitted for simplicity, but needed for lighting later
+        return Mesh(vertices, texCoords, normals, indices)
+    }
 }

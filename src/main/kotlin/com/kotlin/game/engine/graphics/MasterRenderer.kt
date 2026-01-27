@@ -1,7 +1,7 @@
 package com.kotlin.game.engine.graphics
 
 import com.kotlin.game.engine.core.Window
-import com.kotlin.game.engine.data.CubeData
+import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.scene.Scene
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11.*
@@ -11,8 +11,8 @@ class MasterRenderer(private val window: Window) {
     // We move the Shader FROM Main TO here.
     private val shader = ShaderProgram(loadShader("vertex.vert"), loadShader("fragment.frag"))
     private val skyboxShader = ShaderProgram(loadShader("skyVertex.vert"), loadShader("skyFragment.frag"))
-    private val cube = Mesh(CubeData.vertices, CubeData.textCoords, CubeData.normals, CubeData.indices)
-    private val lightPos = Vector3f(1.2f, 1.0f, 2.0f)
+    private val cube = Mesh(Data.vertices, Data.textCoords, Data.normals, Data.indices)
+    private val lightPos = Vector3f(10.0f, 20.0f, 2.0f)
     init {
         // One-time OpenGL setup
         shader.createUniform("uModel")

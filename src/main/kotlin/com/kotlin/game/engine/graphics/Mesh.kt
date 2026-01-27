@@ -8,7 +8,7 @@ import org.lwjgl.opengl.GL30
 
 class Mesh(
     positions: FloatArray,
-    textCoords: FloatArray,
+    texCoords: FloatArray,
     normals: FloatArray,
     indices: IntArray,
     val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f)
@@ -37,7 +37,7 @@ class Mesh(
         // 2. com.kotlin.game.engine.graphics.Texture VBO (Location 1)
         texVboId = GL15.glGenBuffers()
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, texVboId)
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, textCoords, GL15.GL_STATIC_DRAW)
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, texCoords, GL15.GL_STATIC_DRAW)
         // Size is "2" (u, v), not 3
         GL20.glVertexAttribPointer(1, 2, GL11.GL_FLOAT, false, 0, 0)
         GL20.glEnableVertexAttribArray(1)
