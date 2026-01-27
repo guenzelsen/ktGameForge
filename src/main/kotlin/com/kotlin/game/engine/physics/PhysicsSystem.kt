@@ -7,32 +7,41 @@ import org.joml.Vector3f
 object PhysicsSystem {
     const val GRAVITY = 18.0f
     const val JUMP_FORCE = 8.0f
+    const val AIR_DRAG = 0.98f
+    const val FRICTION = 0.8f
 
     fun updateGameObject(obj: GameObject, dt: Float, scene: Scene) {
         if (!obj.useGravity) return
 
         obj.velocity.y -= GRAVITY * dt
+        obj.velocity.x *= AIR_DRAG
+        obj.velocity.z *= AIR_DRAG
+
+        val move = Vector3f(obj.velocity).mul(dt)
+
         val yMove = obj.velocity.y * dt
 
-        val bounds = obj.getAABB()
+        val bounds = obj.getAABB() ?: return
 
-        if (bounds != null) {
-            val width = bounds.max.x - bounds.min.x
-            val height = bounds.max.y - bounds.min.y
-            val depth = bounds.max.z - bounds.min.z
-            val colliderSize = Vector3f(width, height, depth)
-
-            val hitSomething = moveVertical(obj.transform.position, yMove, colliderSize, scene, obj)
-            if (hitSomething) {
-                if (obj.velocity.y < 0) {
-                    obj.isGrounded = true
-                }
-                obj.velocity.y = 0f
-            } else {
-                obj.isGrounded = false
+        val colliderSize = Vector3f(
+            bounds.max.x - bounds.min.x,
+            bounds.max.y - bounds.min.y,
+            bounds.max.z - bounds.min.z
+        )
+        // horizontal move
+        val horizontalVel = Vector3f(move.x, 0f, move.z)
+        moveWithSlide(obj.transform.position, horizontalVel, colliderSize, scene, obj)
+        // vertical move
+        val hitSomething = moveVertical(obj.transform.position, yMove, colliderSize, scene, obj)
+        if (hitSomething) {
+            if (obj.velocity.y < 0) {
+                obj.isGrounded = true
+                obj.velocity.x *= FRICTION
+                obj.velocity.z *= FRICTION
             }
+            obj.velocity.y = 0f
         } else {
-            obj.transform.position.y += yMove
+            obj.isGrounded = false
         }
     }
 

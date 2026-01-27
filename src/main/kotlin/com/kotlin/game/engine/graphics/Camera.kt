@@ -32,7 +32,12 @@ class Camera(width: Int, height: Int) {
 
     fun getForward(): Vector3f {
         val yaw = Math.toRadians(rotation.y.toDouble())
-        return Vector3f(sin(yaw).toFloat(), 0f, -cos(yaw).toFloat()).normalize()
+        val pitch = Math.toRadians(rotation.x.toDouble())
+        return Vector3f(
+            sin(yaw).toFloat(),
+            -sin(pitch).toFloat(),
+            -cos(yaw).toFloat()
+        ).normalize()
     }
 
     fun getRight(): Vector3f {
