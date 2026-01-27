@@ -14,8 +14,11 @@ class GameObject(
 ) {
 
     val transform = Transform()
+    val children = ArrayList<GameObject>()
 
-    private val children = ArrayList<GameObject>()
+    val velocity = Vector3f(0f, 0f, 0f)
+    var useGravity = false
+    var isGrounded = false
 
     fun addChild(child: GameObject) {
         children.add(child)

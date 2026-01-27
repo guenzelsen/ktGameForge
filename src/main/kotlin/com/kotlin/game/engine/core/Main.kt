@@ -27,6 +27,7 @@ fun main() {
     window.onResize { width, height -> camera.updateProjection(width, height) }
 
     val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj")
+    cactus.useGravity = true
     scene.add(cactus)
     // Skybox Shaders
     val skyboxPaths = listOf(
@@ -72,6 +73,8 @@ fun main() {
                 println("Missed.")
             }
         }
+
+        scene.update(Time.deltaTime)
 
         // --- 2. RENDER ---
         renderer.render(scene, camera)
