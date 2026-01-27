@@ -70,7 +70,6 @@ class PlayerController(
         // 1. UPDATE HELD OBJECT POSITION
         // We do this FIRST so it snaps to hand before we decide to drop it
         heldObject?.let { obj ->
-            println("Holding object")
             val targetPos = Vector3f(camera.position)
             // Hold it slightly further away (3.5f) so it doesn't clip into our own player collider
             targetPos.add(camera.getForward().mul(3.5f))
@@ -86,7 +85,6 @@ class PlayerController(
                 // Try to grab
                 val ray = Ray(camera.position, camera.getForward())
                 val hit = PhysicsSystem.raycast(ray, scene)
-                println("have a hit! $hit and gravity is ${hit?.useGravity}")
                 // Only pick up items that have gravity (ignore walls/floor)
                 if (hit != null && hit.useGravity) {
                     heldObject = hit
@@ -115,8 +113,6 @@ class PlayerController(
 
             // C. Release
             heldObject = null
-
-            println("THROWN! Velocity: ${obj.velocity.x}, ${obj.velocity.y}, ${obj.velocity.z}")
         }
     }
 }
