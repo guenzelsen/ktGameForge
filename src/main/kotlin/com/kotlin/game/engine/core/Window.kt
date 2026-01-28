@@ -33,9 +33,6 @@ class Window(
         GL.createCapabilities()
 
         GL11.glEnable(GL11.GL_DEPTH_TEST)
-
-        // Hide and Lock the Cursor
-        GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED)
     }
 
     fun onResize(action: (width: Int, height: Int) -> Unit) {

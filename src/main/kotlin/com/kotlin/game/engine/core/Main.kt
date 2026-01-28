@@ -5,15 +5,20 @@ import com.kotlin.game.engine.graphics.Camera
 import com.kotlin.game.engine.graphics.MasterRenderer
 import com.kotlin.game.engine.graphics.Skybox
 import com.kotlin.game.engine.graphics.Texture
+import com.kotlin.game.engine.gui.GuiSystem
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.input.PlayerController
+import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
+import imgui.ImGui
+import kotlin.math.roundToInt
 
 fun main() {
     val window = Window("Kotlin Engine", 800, 600)
+    val gui = GuiSystem(window.handle)
     val input = Input(window.handle)
     val camera = Camera(800, 600)
     val renderer = MasterRenderer(window)
@@ -39,6 +44,8 @@ fun main() {
 
     scene.skybox = Skybox(skyboxPaths)
 
+    val gravityParams = floatArrayOf(PhysicsSystem.GRAVITY)
+
     // Game Loop
 
     Time.init()
@@ -49,12 +56,26 @@ fun main() {
         // --- 1. INPUT ---
         cameraController.update()
 
-        playerController.update()
+        playerController.update(gui.capturesKeyboard())
 
         scene.update(Time.deltaTime)
 
         // --- 2. RENDER ---
+        // --- Render Scene ---
         renderer.render(scene, camera)
+
+        // --- 3. GUI ---
+        gui.update(Time.deltaTime)
+        ImGui.begin("Engine Config")
+        if (ImGui.sliderFloat("Gravity", gravityParams, 0.0f, 50.0f)) {
+            PhysicsSystem.GRAVITY = gravityParams[0]
+        }
+
+        ImGui.text("FPS: ${(1.0f / Time.deltaTime).roundToInt()}")
+
+        ImGui.end()
+
+        gui.render()
 
         input.update()
         window.update()
@@ -66,4 +87,5 @@ fun main() {
     window.cleanup()
     renderer.cleanup()
     scene.cleanup()
+    gui.cleanup()
 }

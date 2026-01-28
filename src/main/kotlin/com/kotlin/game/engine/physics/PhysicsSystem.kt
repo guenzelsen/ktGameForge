@@ -5,7 +5,7 @@ import com.kotlin.game.engine.scene.Scene
 import org.joml.Vector3f
 
 object PhysicsSystem {
-    const val GRAVITY = 18.0f
+    var GRAVITY = 18.0f
     const val JUMP_FORCE = 8.0f
     const val AIR_DRAG = 0.98f
     const val FRICTION = 0.8f

@@ -12,7 +12,7 @@ import org.lwjgl.glfw.GLFW.*
 class PlayerController(
     private val camera: Camera, // We control the camera's position
     private val input: Input,
-    private val scene: Scene
+    private val scene: Scene,
 ) {
     // --- SETTINGS ---
     private val walkSpeed = 5.0f
@@ -23,37 +23,40 @@ class PlayerController(
     private var isGrounded = false
     private var heldObject: GameObject? = null
 
-    fun update() {
-        handleMovement()
-        handleInteraction()
+    fun update(uiBusy: Boolean) {
+        val canControl = input.isCursorLocked && !uiBusy
+        handleMovement(canControl)
+        handleInteraction(canControl)
     }
 
-    private fun handleMovement() {
+    private fun handleMovement(canControl: Boolean) {
         // 1. Calculate Walk Direction (based on where camera is looking)
         val walkVel = Vector3f(0f, 0f, 0f)
-        val moveSpeed = walkSpeed * Time.deltaTime
+        if (canControl) {
+            val moveSpeed = walkSpeed * Time.deltaTime
+            // We get the camera's forward vector but flatten it (y=0) so we don't fly
+            val forward = camera.getForward()
+            forward.y = 0f
+            forward.normalize()
+            val right = camera.getRight()
 
-        // We get the camera's forward vector but flatten it (y=0) so we don't fly
-        val forward = camera.getForward()
-        forward.y = 0f
-        forward.normalize()
-        val right = camera.getRight()
+            if (input.isKeyPressed(GLFW_KEY_W)) walkVel.add(forward.mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_S)) walkVel.sub(forward.mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_D)) walkVel.add(right.mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_A)) walkVel.sub(right.mul(moveSpeed))
 
-        if (input.isKeyPressed(GLFW_KEY_W)) walkVel.add(forward.mul(moveSpeed))
-        if (input.isKeyPressed(GLFW_KEY_S)) walkVel.sub(forward.mul(moveSpeed))
-        if (input.isKeyPressed(GLFW_KEY_D)) walkVel.add(right.mul(moveSpeed))
-        if (input.isKeyPressed(GLFW_KEY_A)) walkVel.sub(right.mul(moveSpeed))
+            if (isGrounded && input.isKeyPressed(GLFW_KEY_SPACE)) {
+                verticalVelocity = PhysicsSystem.JUMP_FORCE
+                isGrounded = false
+            }
+        }
+
 
         // 2. Apply Walk (Slide)
         PhysicsSystem.moveWithSlide(camera.position, walkVel, colliderSize, scene)
 
         // 3. Apply Gravity
         verticalVelocity -= PhysicsSystem.GRAVITY * Time.deltaTime
-
-        if (isGrounded && input.isKeyPressed(GLFW_KEY_SPACE)) {
-            verticalVelocity = PhysicsSystem.JUMP_FORCE
-            isGrounded = false
-        }
 
         val yMove = verticalVelocity * Time.deltaTime
         val hitSomething = PhysicsSystem.moveVertical(camera.position, yMove, colliderSize, scene)
@@ -66,7 +69,9 @@ class PlayerController(
         }
     }
 
-    private fun handleInteraction() {
+    private fun handleInteraction(canControl: Boolean) {
+        if (!canControl) return
+
         // 1. UPDATE HELD OBJECT POSITION
         // We do this FIRST so it snaps to hand before we decide to drop it
         heldObject?.let { obj ->
@@ -80,7 +85,7 @@ class PlayerController(
         }
 
         // 2. PICK UP (E)
-        if (input.isKeyJustPressed(GLFW_KEY_E)) {
+        if (input.isKeyJustPressed(GLFW_KEY_E,)) {
             if (heldObject == null) {
                 // Try to grab
                 val ray = Ray(camera.position, camera.getForward())
