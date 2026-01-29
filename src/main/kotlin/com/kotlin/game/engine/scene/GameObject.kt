@@ -7,12 +7,14 @@ import com.kotlin.game.engine.io.ModelLoader
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.AABB
 import org.joml.Vector3f
+import java.util.UUID
 
 class GameObject(
     val mesh: Mesh?,
-    val texture: Texture? = null
+    val texture: Texture? = null,
+    val name: String = "GameObject"
 ) {
-
+    val id: UUID = UUID.randomUUID()
     val transform = Transform()
     val children = ArrayList<GameObject>()
 
@@ -125,9 +127,9 @@ class GameObject(
     }
 }
 
-fun createGameObjectFromModel(filePath: String): GameObject {
+fun createGameObjectFromModel(filePath: String, name: String = "GameObject"): GameObject {
     val meshList = ModelLoader.loadModel(filePath)
-    val root = GameObject(null)
+    val root = GameObject(null, name = name)
     meshList.forEach { mesh ->
         val part = GameObject(mesh)
         root.addChild(part)

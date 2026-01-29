@@ -5,22 +5,23 @@ import com.kotlin.game.engine.graphics.Camera
 import com.kotlin.game.engine.graphics.MasterRenderer
 import com.kotlin.game.engine.graphics.Skybox
 import com.kotlin.game.engine.graphics.Texture
+import com.kotlin.game.engine.gui.EditorUi
 import com.kotlin.game.engine.gui.GuiSystem
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.input.PlayerController
-import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.createGameObjectFromModel
-import imgui.ImGui
-import kotlin.math.roundToInt
+
+const val WINDOW_WIDTH = 1920
+const val WINDOW_HEIGHT = 1080
 
 fun main() {
-    val window = Window("Kotlin Engine", 800, 600)
+    val window = Window("Kotlin Engine", WINDOW_WIDTH, WINDOW_HEIGHT)
     val gui = GuiSystem(window.handle)
     val input = Input(window.handle)
-    val camera = Camera(800, 600)
+    val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     val renderer = MasterRenderer(window)
     val scene = Scene()
     val cameraController = CameraController(camera, input)
@@ -33,7 +34,7 @@ fun main() {
 
     window.onResize { width, height -> camera.updateProjection(width, height) }
 
-    val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj")
+    val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj", "Cactus")
     cactus.useGravity = true
     scene.add(cactus)
     // Skybox Shaders
@@ -44,7 +45,7 @@ fun main() {
 
     scene.skybox = Skybox(skyboxPaths)
 
-    val gravityParams = floatArrayOf(PhysicsSystem.GRAVITY)
+    val editorUI = EditorUi(scene)
 
     // Game Loop
 
@@ -66,14 +67,8 @@ fun main() {
 
         // --- 3. GUI ---
         gui.update(Time.deltaTime)
-        ImGui.begin("Engine Config")
-        if (ImGui.sliderFloat("Gravity", gravityParams, 0.0f, 50.0f)) {
-            PhysicsSystem.GRAVITY = gravityParams[0]
-        }
 
-        ImGui.text("FPS: ${(1.0f / Time.deltaTime).roundToInt()}")
-
-        ImGui.end()
+        editorUI.render()
 
         gui.render()
 
