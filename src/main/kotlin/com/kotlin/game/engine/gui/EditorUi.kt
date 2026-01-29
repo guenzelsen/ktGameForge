@@ -43,7 +43,7 @@ class EditorUi(private val scene: Scene) {
 
         // Draw the tree node
         // The '##id' trick tells ImGui that "Cactus##123" and "Cactus##456" are different
-        val isOpen = ImGui.treeNodeEx("${obj.name}##${obj.id}", flags)
+        val isOpen = ImGui.treeNodeEx("${obj.name}#${obj.id}", flags)
 
         if (ImGui.isItemClicked()) {
             selectedObject = obj
@@ -59,6 +59,7 @@ class EditorUi(private val scene: Scene) {
 
     private fun drawInspector(obj: GameObject) {
         ImGui.text("Name: ${obj.name}")
+        ImGui.text("ID: ${obj.id}") // Added ID display
         ImGui.separator()
 
         // TRANSFORM CONTROLS
@@ -82,6 +83,7 @@ class EditorUi(private val scene: Scene) {
         ImGui.separator()
 
         // PHYSICS CONTROLS
+        // ImGui.checkbox returns true if the value changed
         if (ImGui.checkbox("Use Gravity", obj.useGravity)) {
             obj.useGravity = !obj.useGravity
         }

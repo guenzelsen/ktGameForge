@@ -12,9 +12,9 @@ import java.util.UUID
 class GameObject(
     val mesh: Mesh?,
     val texture: Texture? = null,
-    val name: String = "GameObject"
-) {
+    val name: String = "GameObject",
     val id: UUID = UUID.randomUUID()
+) {
     val transform = Transform()
     val children = ArrayList<GameObject>()
 
