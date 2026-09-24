@@ -17,6 +17,14 @@ repositories {
 val lwjglVersion = "3.4.0"
 val jomlVersion = "1.10.8"
 val imguiVersion = "1.90.0"
+val lwjglNatives = when {
+    System.getProperty("os.name").startsWith("Linux") ->
+        if (System.getProperty("os.arch") == "aarch64") "natives-linux-arm64" else "natives-linux"
+    System.getProperty("os.name").startsWith("Mac") ->
+        if (System.getProperty("os.arch") == "aarch64") "natives-macos-arm64" else "natives-macos"
+    System.getProperty("os.name").startsWith("Windows") -> "natives-windows"
+    else -> error("Unsupported operating system: ${System.getProperty("os.name")}")
+}
 
 dependencies {
     // The Core LWJGL Platform
@@ -30,11 +38,11 @@ dependencies {
     implementation("org.lwjgl", "lwjgl-assimp")
 
     // Native Binaries
-    runtimeOnly("org.lwjgl", "lwjgl", classifier = "natives-windows")
-    runtimeOnly("org.lwjgl", "lwjgl-glfw", classifier = "natives-windows")
-    runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = "natives-windows")
-    runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = "natives-windows")
-    runtimeOnly("org.lwjgl", "lwjgl-assimp", classifier = "natives-windows")
+    runtimeOnly("org.lwjgl", "lwjgl", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-glfw", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-assimp", classifier = lwjglNatives)
 
     // Math Library
     implementation("org.joml:joml:$jomlVersion")
@@ -50,5 +58,5 @@ tasks.test {
 }
 
 application {
-    mainClass.set("MainKt")
+    mainClass.set("com.kotlin.game.engine.core.MainKt")
 }
