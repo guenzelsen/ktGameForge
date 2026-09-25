@@ -15,7 +15,7 @@ class EditorUi(private val scene: Scene) {
             drawObjectNode(obj)
         }
 
-        if (ImGui.isMouseDown(0) && ImGui.isWindowHovered()) {
+        if (ImGui.isMouseClicked(0) && ImGui.isWindowHovered() && !ImGui.isAnyItemHovered()) {
             selectedObject = null
         }
         ImGui.end()

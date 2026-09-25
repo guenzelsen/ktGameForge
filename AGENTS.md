@@ -2,13 +2,13 @@
 
 ## Project Structure & Module Organization
 
-This is a single-module Kotlin/JVM graphics engine. Source lives in `src/main/kotlin/com/kotlin/game/engine/`, grouped by responsibility: `core` starts the application, `graphics` renders, `scene` holds objects, `physics` handles collisions, and `gui` provides the editor UI. Keep new classes in the matching package. Shaders, OBJ models, and textures live in `src/main/resources/{shaders,models,textures}`. The entry point is `core/Main.kt`; there is currently no `src/test` tree.
+This is a single-module Kotlin/JVM graphics engine. Source lives in `src/main/kotlin/com/kotlin/game/engine/`, grouped by responsibility: `core` starts the application, `graphics` renders, `scene` holds objects, `physics` handles collisions, and `gui` provides the editor UI. Keep new classes in the matching package. Shaders, OBJ models, and textures live in `src/main/resources/{shaders,models,textures}`. The entry point is `core/Main.kt`; focused tests live under `src/test/kotlin`.
 
 ## Build, Test, and Development Commands
 
 - `./gradlew build` compiles the application and runs available checks.
-- `./gradlew test` runs the Gradle test task; no test cases are currently present.
-- `./gradlew run` is the intended local launch command. It needs a desktop OpenGL environment. The current `application.mainClass` value is `MainKt`, while the packaged entry point is `com.kotlin.game.engine.core.MainKt`; correct that setting before relying on `run`. Runtime native dependencies are currently declared for Windows.
+- `./gradlew test` runs the JUnit 5 regression tests.
+- `./gradlew run` launches the demo in a desktop OpenGL environment. The entry point is `com.kotlin.game.engine.core.MainKt`; LWJGL natives are selected for Linux, macOS, and Windows.
 
 Use the Gradle wrapper and JDK 25, as configured in `build.gradle.kts`. Run from the repository root because some model and texture paths are relative to it.
 
@@ -18,7 +18,7 @@ Follow the official Kotlin style (`kotlin.code.style=official`): four-space inde
 
 ## Testing Guidelines
 
-Add tests under `src/test/kotlin` in a package mirroring production code. Name focused test classes after the subject, such as `AABBTest`, and run them with `./gradlew test`. There is no coverage threshold or test framework dependency yet; add an appropriate dependency when introducing the first tests. For rendering or UI changes, also verify the behavior manually in a supported desktop environment.
+Add tests under `src/test/kotlin` in a package mirroring production code. Name focused test classes after the subject, such as `AABBTest`, and run them with `./gradlew test`. JUnit 5 and Kotlin test are configured. There is no coverage threshold. For rendering or UI changes, also verify the behavior manually in a supported desktop environment.
 
 ## Commit & Pull Request Guidelines
 

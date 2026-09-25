@@ -17,7 +17,7 @@ import com.kotlin.game.engine.scene.createGameObjectFromModel
 const val WINDOW_WIDTH = 1920
 const val WINDOW_HEIGHT = 1080
 
-fun main() {
+fun main(args: Array<String>) {
     val window = Window("Kotlin Engine", WINDOW_WIDTH, WINDOW_HEIGHT)
     val gui = GuiSystem(window.handle)
     val input = Input(window.handle)
@@ -50,37 +50,50 @@ fun main() {
     // Game Loop
 
     Time.init()
-    while (!window.shouldClose()) {
-        Time.update()
-        window.updateTitleWithFPS()
+    val fixedStepClock = FixedStepClock()
+    val smokeTest = "--smoke-test" in args
+    var renderedFrames = 0
+    try {
+        while (!window.shouldClose()) {
+            Time.update()
+            window.updateTitleWithFPS()
 
-        // --- 1. INPUT ---
-        cameraController.update()
+            // --- 1. INPUT ---
+            cameraController.update(gui.capturesMouse())
 
-        playerController.update(gui.capturesKeyboard())
+            playerController.handleInteraction(gui.capturesKeyboard(), gui.capturesMouse())
+            fixedStepClock.advance(Time.deltaTime.toDouble()) { step ->
+                playerController.update(step, gui.capturesKeyboard())
+                scene.update(step)
+            }
 
-        scene.update(Time.deltaTime)
+            // --- 2. RENDER ---
+            // --- Render Scene ---
+            renderer.render(scene, camera)
 
-        // --- 2. RENDER ---
-        // --- Render Scene ---
-        renderer.render(scene, camera)
+            // --- 3. GUI ---
+            gui.update(Time.deltaTime)
 
-        // --- 3. GUI ---
-        gui.update(Time.deltaTime)
+            editorUI.render()
 
-        editorUI.render()
+            gui.render()
 
-        gui.render()
+            input.update()
+            window.update()
+            renderedFrames++
+            if (smokeTest && renderedFrames >= 60) window.requestClose()
+        }
 
-        input.update()
-        window.update()
+    } finally {
+        input.cleanup()
+        gui.cleanup()
+        scene.cleanup()
+        renderer.cleanup()
+        Texture.cleanup()
+        window.cleanup()
     }
-
-    // 4. Cleanup
-    Texture.cleanup()
-    cactus.cleanup()
-    window.cleanup()
-    renderer.cleanup()
-    scene.cleanup()
-    gui.cleanup()
+    if (smokeTest) {
+        check(renderedFrames >= 60) { "Smoke test ended after only $renderedFrames frames" }
+        println("Smoke test completed: rendered $renderedFrames frames and shut down cleanly")
+    }
 }

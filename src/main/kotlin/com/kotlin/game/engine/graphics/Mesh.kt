@@ -88,6 +88,7 @@ class Mesh(
         GL15.glDeleteBuffers(posVboId)
         GL15.glDeleteBuffers(eboId)
         GL15.glDeleteBuffers(texVboId)
+        GL15.glDeleteBuffers(normVboId)
         GL30.glDeleteVertexArrays(vaoId)
     }
 }

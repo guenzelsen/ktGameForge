@@ -1,6 +1,5 @@
 package com.kotlin.game.engine.input
 
-import com.kotlin.game.engine.core.Time
 import com.kotlin.game.engine.graphics.Camera
 import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.physics.Ray
@@ -23,27 +22,26 @@ class PlayerController(
     private var isGrounded = false
     private var heldObject: GameObject? = null
 
-    fun update(uiBusy: Boolean) {
+    fun update(dt: Float, uiBusy: Boolean) {
         val canControl = input.isCursorLocked && !uiBusy
-        handleMovement(canControl)
-        handleInteraction(canControl)
+        handleMovement(dt, canControl)
     }
 
-    private fun handleMovement(canControl: Boolean) {
+    private fun handleMovement(dt: Float, canControl: Boolean) {
         // 1. Calculate Walk Direction (based on where camera is looking)
         val walkVel = Vector3f(0f, 0f, 0f)
         if (canControl) {
-            val moveSpeed = walkSpeed * Time.deltaTime
+            val moveSpeed = walkSpeed * dt
             // We get the camera's forward vector but flatten it (y=0) so we don't fly
             val forward = camera.getForward()
             forward.y = 0f
             forward.normalize()
             val right = camera.getRight()
 
-            if (input.isKeyPressed(GLFW_KEY_W)) walkVel.add(forward.mul(moveSpeed))
-            if (input.isKeyPressed(GLFW_KEY_S)) walkVel.sub(forward.mul(moveSpeed))
-            if (input.isKeyPressed(GLFW_KEY_D)) walkVel.add(right.mul(moveSpeed))
-            if (input.isKeyPressed(GLFW_KEY_A)) walkVel.sub(right.mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_W)) walkVel.add(Vector3f(forward).mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_S)) walkVel.sub(Vector3f(forward).mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_D)) walkVel.add(Vector3f(right).mul(moveSpeed))
+            if (input.isKeyPressed(GLFW_KEY_A)) walkVel.sub(Vector3f(right).mul(moveSpeed))
 
             if (isGrounded && input.isKeyPressed(GLFW_KEY_SPACE)) {
                 verticalVelocity = PhysicsSystem.JUMP_FORCE
@@ -56,9 +54,9 @@ class PlayerController(
         PhysicsSystem.moveWithSlide(camera.position, walkVel, colliderSize, scene)
 
         // 3. Apply Gravity
-        verticalVelocity -= PhysicsSystem.GRAVITY * Time.deltaTime
+        verticalVelocity -= PhysicsSystem.GRAVITY * dt
 
-        val yMove = verticalVelocity * Time.deltaTime
+        val yMove = verticalVelocity * dt
         val hitSomething = PhysicsSystem.moveVertical(camera.position, yMove, colliderSize, scene)
 
         if (hitSomething) {
@@ -69,7 +67,8 @@ class PlayerController(
         }
     }
 
-    private fun handleInteraction(canControl: Boolean) {
+    fun handleInteraction(keyboardCaptured: Boolean, mouseCaptured: Boolean) {
+        val canControl = input.isCursorLocked
         if (!canControl) return
 
         // 1. UPDATE HELD OBJECT POSITION
@@ -85,7 +84,7 @@ class PlayerController(
         }
 
         // 2. PICK UP (E)
-        if (input.isKeyJustPressed(GLFW_KEY_E,)) {
+        if (input.isKeyJustPressed(GLFW_KEY_E, keyboardCaptured)) {
             if (heldObject == null) {
                 // Try to grab
                 val ray = Ray(camera.position, camera.getForward())
@@ -104,7 +103,7 @@ class PlayerController(
 
         // 3. THROW (Left Click)
         // Only if we are holding something
-        if (input.isMouseButtonJustPressed(GLFW_MOUSE_BUTTON_1) && heldObject != null) {
+        if (input.isMouseButtonJustPressed(GLFW_MOUSE_BUTTON_1, mouseCaptured) && heldObject != null) {
             val obj = heldObject!! // Force unwrap
 
             // A. Re-enable Physics

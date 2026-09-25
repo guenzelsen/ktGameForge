@@ -6,9 +6,9 @@ class CameraController(
     private val camera: Camera,
     private val input: Input,
 ) {
-    fun update() {
+    fun update(mouseCaptured: Boolean) {
         if (!input.isCursorLocked) return
 
-        input.updateMouse(camera)
+        input.updateMouse(camera, !mouseCaptured)
     }
 }

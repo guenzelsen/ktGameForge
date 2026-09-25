@@ -51,6 +51,10 @@ dependencies {
     implementation("io.github.spair:imgui-java-binding:${imguiVersion}")
     implementation("io.github.spair:imgui-java-lwjgl3:${imguiVersion}")
     implementation("io.github.spair:imgui-java-app:${imguiVersion}")
+
+    testImplementation(kotlin("test"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.test {
@@ -59,4 +63,7 @@ tasks.test {
 
 application {
     mainClass.set("com.kotlin.game.engine.core.MainKt")
+    if (System.getProperty("os.name").startsWith("Mac")) {
+        applicationDefaultJvmArgs = listOf("-XstartOnFirstThread")
+    }
 }

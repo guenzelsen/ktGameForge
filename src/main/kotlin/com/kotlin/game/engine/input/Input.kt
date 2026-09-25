@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.input
 
 import com.kotlin.game.engine.graphics.Camera
+import imgui.ImGui
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.GLFW_CURSOR
 import org.lwjgl.glfw.GLFW.GLFW_CURSOR_DISABLED
@@ -49,7 +50,7 @@ class Input(private val windowHandle: Long) {
         prevKeyCallback = glfwSetKeyCallback(windowHandle, null)
         glfwSetKeyCallback(windowHandle) { window, key, scancode, action, mods ->
             // Immediate Toggle (Hotfix for TAB)
-            if (key == GLFW_KEY_TAB && action == GLFW_PRESS) {
+            if (key == GLFW_KEY_TAB && action == GLFW_PRESS && !ImGui.getIO().wantCaptureKeyboard) {
                 setCursorMode(!isCursorLocked)
             }
 
@@ -106,10 +107,11 @@ class Input(private val windowHandle: Long) {
     }
 
     fun isMouseButtonJustPressed(button: Int, guiCaptures: Boolean = false): Boolean {
+        if (guiCaptures) return false
         return if (button in buttons.indices) buttons[button] && !buttonsLast[button] else false
     }
 
-    fun updateMouse(camera: Camera) {
+    fun updateMouse(camera: Camera, allowRotation: Boolean) {
         // If we just locked the cursor, don't rotate this frame (prevents snapping)
         if (firstMouse) {
             lastMouseX = mouseX
@@ -126,7 +128,7 @@ class Input(private val windowHandle: Long) {
         lastMouseY = mouseY
 
         // Send to com.kotlin.game.engine.graphics.Camera
-        camera.rotate(xOffset.toFloat(), yOffset.toFloat())
+        if (allowRotation) camera.rotate(xOffset.toFloat(), yOffset.toFloat())
     }
 
     fun setCursorMode(locked: Boolean) {
@@ -138,5 +140,12 @@ class Input(private val windowHandle: Long) {
         } else {
             glfwSetInputMode(windowHandle, GLFW_CURSOR, GLFW_CURSOR_NORMAL)
         }
+    }
+
+    fun cleanup() {
+        glfwSetKeyCallback(windowHandle, prevKeyCallback)?.free()
+        glfwSetMouseButtonCallback(windowHandle, prevMouseCallback)?.free()
+        glfwSetScrollCallback(windowHandle, prevScrollCallback)?.free()
+        glfwSetCursorPosCallback(windowHandle, prevCursorPosCallback)?.free()
     }
 }

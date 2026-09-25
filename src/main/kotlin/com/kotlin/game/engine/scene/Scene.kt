@@ -20,5 +20,6 @@ class Scene {
 
     fun cleanup() {
         gameObjects.forEach { it.cleanup() }
+        skybox?.cleanup()
     }
 }

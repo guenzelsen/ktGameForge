@@ -29,48 +29,57 @@ object ModelLoader {
                     Assimp.aiProcess_JoinIdenticalVertices
         )
 
-        if (scene == null || scene.mRootNode() == null) {
+        if (scene == null) {
             throw RuntimeException("Assimp Error: ${Assimp.aiGetErrorString()}")
         }
-        val materials = ArrayList<Vector3f>()
-        val materialCount = scene.mNumMaterials()
-
-        // Loop through all materials in the .mtl file
-        for (i in 0 until materialCount) {
-            val material = AIMaterial.create(scene.mMaterials()!!.get(i))
-
-            // Allocate a buffer to hold the color data
-            val colorWrapper = AIColor4D.create()
-
-            // "Get Material Color" - looking for Diffuse Color (Target, 0, 0, Output)
-            val result = Assimp.aiGetMaterialColor(
-                material,
-                Assimp.AI_MATKEY_COLOR_DIFFUSE,
-                Assimp.aiTextureType_NONE,
-                0,
-                colorWrapper
-            )
-
-            if (result == 0) { // 0 means Success in Assimp
-                materials.add(Vector3f(colorWrapper.r(), colorWrapper.g(), colorWrapper.b()))
-            } else {
-                materials.add(Vector3f(1.0f, 1.0f, 1.0f)) // Default to White if missing
+        try {
+            if (scene.mRootNode() == null) {
+                throw RuntimeException("Assimp scene has no root node: $filePath")
             }
+            val materials = ArrayList<Vector3f>()
+            val materialCount = scene.mNumMaterials()
+
+            // Loop through all materials in the .mtl file
+            for (i in 0 until materialCount) {
+                val material = AIMaterial.create(scene.mMaterials()!!.get(i))
+
+                // Allocate a buffer to hold the color data
+                val colorWrapper = AIColor4D.create()
+
+                // "Get Material Color" - looking for Diffuse Color (Target, 0, 0, Output)
+                val result = Assimp.aiGetMaterialColor(
+                    material,
+                    Assimp.AI_MATKEY_COLOR_DIFFUSE,
+                    Assimp.aiTextureType_NONE,
+                    0,
+                    colorWrapper
+                )
+
+                if (result == 0) { // 0 means Success in Assimp
+                    materials.add(Vector3f(colorWrapper.r(), colorWrapper.g(), colorWrapper.b()))
+                } else {
+                    materials.add(Vector3f(1.0f, 1.0f, 1.0f)) // Default to White if missing
+                }
+            }
+
+            // 2. PROCESS ALL MESHES
+            val meshList = ArrayList<Mesh>()
+            val meshCount = scene.mMeshes()?.remaining() ?: 0
+
+            try {
+                for (i in 0 until meshCount) {
+                    val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
+                    meshList.add(processMesh(aiMesh, materials))
+                }
+            } catch (error: Throwable) {
+                meshList.forEach { it.cleanup() }
+                throw error
+            }
+
+            return meshList
+        } finally {
+            Assimp.aiReleaseImport(scene)
         }
-
-        // 2. PROCESS ALL MESHES
-        val meshList = ArrayList<Mesh>()
-        val meshCount = scene.mMeshes()?.remaining() ?: 0
-
-        for (i in 0 until meshCount) {
-            val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
-            // Pass the list of materials so the mesh can pick the right one
-            meshList.add(processMesh(aiMesh, materials))
-        }
-
-        // We don't free the scene here because Assimp manages it,
-        // but in a real engine you'd call aiReleaseImport(scene) when done.
-        return meshList
     }
 
     private fun processMesh(aiMesh: AIMesh, materials: List<Vector3f>): Mesh {

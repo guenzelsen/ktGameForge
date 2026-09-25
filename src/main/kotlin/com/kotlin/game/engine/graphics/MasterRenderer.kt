@@ -73,6 +73,7 @@ class MasterRenderer(private val window: Window) {
     }
 
     fun cleanup() {
+        cube.cleanup()
         shader.cleanup()
         skyboxShader.cleanup()
     }

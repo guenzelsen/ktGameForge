@@ -3,6 +3,7 @@ package com.kotlin.game.engine.core
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.glfwGetTime
 import org.lwjgl.glfw.GLFW.glfwSetWindowTitle
+import org.lwjgl.glfw.Callbacks
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL11.glViewport
@@ -44,6 +45,10 @@ class Window(
 
     fun shouldClose(): Boolean = GLFW.glfwWindowShouldClose(handle)
 
+    fun requestClose() {
+        GLFW.glfwSetWindowShouldClose(handle, true)
+    }
+
     fun update() {
         GLFW.glfwSwapBuffers(handle)
         GLFW.glfwPollEvents()
@@ -63,6 +68,7 @@ class Window(
     }
 
     fun cleanup() {
+        Callbacks.glfwFreeCallbacks(handle)
         GLFW.glfwDestroyWindow(handle)
         GLFW.glfwTerminate()
     }

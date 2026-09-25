@@ -34,6 +34,7 @@ class Texture{
         // Call this when the game closes to clean up the static texture
         fun cleanup() {
             _WHITE?.cleanup()
+            _WHITE = null
         }
     }
 
@@ -73,6 +74,7 @@ class Texture{
                 // Free CPU memory (GPU has it now)
                 STBImage.stbi_image_free(imageBuffer)
             } else {
+                GL11.glDeleteTextures(id)
                 throw RuntimeException("Failed to load texture file: $filePath")
             }
         }

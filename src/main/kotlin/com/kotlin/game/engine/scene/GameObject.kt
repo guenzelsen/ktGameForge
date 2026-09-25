@@ -6,6 +6,7 @@ import com.kotlin.game.engine.graphics.Texture
 import com.kotlin.game.engine.io.ModelLoader
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.AABB
+import com.kotlin.game.engine.physics.Bounds
 import org.joml.Vector3f
 import java.util.UUID
 
@@ -35,50 +36,22 @@ class GameObject(
     }
 
     fun getAABB(): AABB? {
-        return getAABBRecursive(Vector3f(0f, 0f, 0f), Vector3f(1f, 1f, 1f))
+        return getAABBRecursive()
     }
 
-    // Private Helper: Keeps track of where we are in the world
-    private fun getAABBRecursive(parentPos: Vector3f, parentScale: Vector3f): AABB? {
-        // 1. Calculate MY True World Position & Scale
-        // Formula: MyWorld = ParentPos + (MyLocal * ParentScale)
-        val worldPos = Vector3f(parentPos).add(
-            Vector3f(transform.position).mul(parentScale)
-        )
-        val worldScale = Vector3f(parentScale).mul(transform.scale)
-
+    private fun getAABBRecursive(): AABB? {
         val combinedMin = Vector3f(Float.POSITIVE_INFINITY)
         val combinedMax = Vector3f(Float.NEGATIVE_INFINITY)
         var foundAny = false
 
-        // 2. Check SELF
-        if (mesh != null) {
-            val minMesh = Vector3f(mesh.min)
-            val maxMesh = Vector3f(mesh.max)
-
-            // Apply calculated World Transforms
-            minMesh.mul(worldScale).add(worldPos)
-            maxMesh.mul(worldScale).add(worldPos)
-
-            // Fix flipped min/max if scale is negative
-            val realMin = Vector3f(
-                minMesh.x.coerceAtMost(maxMesh.x),
-                minMesh.y.coerceAtMost(maxMesh.y),
-                minMesh.z.coerceAtMost(maxMesh.z)
-            )
-            val realMax = Vector3f(
-                minMesh.x.coerceAtLeast(maxMesh.x),
-                minMesh.y.coerceAtLeast(maxMesh.y),
-                minMesh.z.coerceAtLeast(maxMesh.z)
-            )
-
-            mergeAABB(combinedMin, combinedMax, realMin, realMax)
+        mesh?.let {
+            val worldBounds = Bounds.transform(AABB(it.min, it.max), transform.getWorldMatrix())
+            mergeAABB(combinedMin, combinedMax, worldBounds.min, worldBounds.max)
             foundAny = true
         }
 
-        // 3. Check CHILDREN (Pass our new World coordinates down!)
         for (child in children) {
-            val childBox = child.getAABBRecursive(worldPos, worldScale)
+            val childBox = child.getAABBRecursive()
             if (childBox != null) {
                 mergeAABB(combinedMin, combinedMax, childBox.min, childBox.max)
                 foundAny = true
