@@ -3,7 +3,6 @@ package com.kotlin.game.engine.scene
 import com.kotlin.game.engine.graphics.Mesh
 import com.kotlin.game.engine.graphics.ShaderProgram
 import com.kotlin.game.engine.graphics.Texture
-import com.kotlin.game.engine.io.ModelLoader
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.Bounds
@@ -13,9 +12,11 @@ import java.util.UUID
 class GameObject(
     val mesh: Mesh?,
     val texture: Texture? = null,
-    val name: String = "GameObject",
+    var name: String = "GameObject",
     val id: UUID = UUID.randomUUID()
 ) {
+    var geometryRef: GeometryFile? = null
+    var textureRef: String? = null
     val transform = Transform()
     val children = ArrayList<GameObject>()
 
@@ -93,19 +94,8 @@ class GameObject(
     }
 
     fun cleanup() {
-        mesh?.cleanup()
         children.forEach { child ->
             child.cleanup()
         }
     }
-}
-
-fun createGameObjectFromModel(filePath: String, name: String = "GameObject"): GameObject {
-    val meshList = ModelLoader.loadModel(filePath)
-    val root = GameObject(null, name = name)
-    meshList.forEach { mesh ->
-        val part = GameObject(mesh)
-        root.addChild(part)
-    }
-    return root
 }

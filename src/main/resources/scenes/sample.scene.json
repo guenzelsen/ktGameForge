@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "id": "80c03b2c-46f4-4438-8e38-e9bd4b770c64",
+      "name": "Floor",
+      "position": [0, -2, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "geometry": { "type": "floor", "size": 20 },
+      "useGravity": false,
+      "children": []
+    },
+    {
+      "id": "07d2f698-ac7d-4ee3-918f-58732f147a86",
+      "name": "Cactus",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "useGravity": true,
+      "children": [
+        {
+          "id": "4e515bb4-eec2-48fb-a244-e1eb45b49a90",
+          "name": "Cactus mesh",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1],
+          "geometry": { "type": "model", "path": "models/cactus_tall.obj", "mesh": 0 },
+          "useGravity": false,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "skybox": [
+    "textures/right.png", "textures/left.png", "textures/top.png",
+    "textures/bottom.png", "textures/back.png", "textures/front.png"
+  ]
+}

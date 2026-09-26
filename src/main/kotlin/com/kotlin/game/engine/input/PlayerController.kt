@@ -22,6 +22,12 @@ class PlayerController(
     private var isGrounded = false
     private var heldObject: GameObject? = null
 
+    fun resetSceneState() {
+        heldObject = null
+        verticalVelocity = 0f
+        isGrounded = false
+    }
+
     fun update(dt: Float, uiBusy: Boolean) {
         val canControl = input.isCursorLocked && !uiBusy
         handleMovement(dt, canControl)

@@ -34,12 +34,14 @@ Progress: setup and controls are documented, and repository notes are updated. `
 
 Make editor changes persistent. Currently, the demo scene is constructed in `Main.kt`.
 
-- [ ] Define a versioned scene format with stable object IDs, names, hierarchy, transforms, model/material references, gravity settings, and skybox references.
-- [ ] Give assets stable paths or IDs and a central loader/cache with explicit ownership. Store asset references in scene files rather than GPU handles.
-- [ ] Support built-in geometry, such as the floor, in the scene format.
-- [ ] Add New, Open, Save, and Save As actions, an unsaved-changes indicator, and useful load errors.
-- [ ] Move the sample scene into a scene file and resolve assets independently of the repository's working directory.
-- [ ] Test save/load round trips, missing assets, and unsupported file versions.
+- [x] Define a versioned scene format with stable object IDs, names, hierarchy, transforms, model/material references, gravity settings, and skybox references.
+- [x] Give assets stable paths or IDs and a central loader/cache with explicit ownership. Store asset references in scene files rather than GPU handles.
+- [x] Support built-in geometry, such as the floor, in the scene format.
+- [x] Add New, Open, Save, and Save As actions, an unsaved-changes indicator, and useful load errors.
+- [x] Move the sample scene into a scene file and resolve assets independently of the repository's working directory.
+- [x] Test save/load round trips, missing assets, and unsupported file versions.
+
+Progress: version 1 scene files preserve object IDs, hierarchy, transforms, model mesh and texture references, gravity, built-in floors, and skybox faces. The editor has file actions and marks inspector changes as unsaved. `./gradlew build --offline --no-daemon` passes, and the installed Linux application rendered 60 frames from `/tmp` with both the bundled scene and an external scene file, then shut down cleanly. Interactive file actions have not yet had a manual UI check.
 
 **Done when:** an edited scene can be reopened after restarting, with its hierarchy, transforms, and asset assignments preserved.
 

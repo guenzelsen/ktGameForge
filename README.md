@@ -9,7 +9,7 @@ The demo uses JDK 25 and a desktop with OpenGL. From the repository root, run:
 
 On Windows, use `gradlew.bat build` and `gradlew.bat run`. The Gradle launch task adds the required first-thread JVM option on macOS.
 
-The demo loads its cactus model and skybox images from `src/main/resources`, so launch from the repository root. LWJGL natives are selected for Linux, macOS, and Windows. Linux startup and clean shutdown passed twice; macOS and Windows desktop runs still need verification.
+The bundled sample scene and its assets load from the application classpath, so the installed application can launch outside the repository. You can start with a saved scene using `--scene=/absolute/path/to/level.scene.json`. In the Scene Hierarchy panel, use New, Open, Save, and Save As; Open and Save As accept a path in the Scene path field. An asterisk marks unsaved inspector edits. Scene files use version 1 and refer to assets by paths under `src/main/resources` (for example, `models/cactus_tall.obj`). LWJGL natives are selected for Linux, macOS, and Windows. Linux startup and clean shutdown passed; macOS and Windows desktop runs still need verification.
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 

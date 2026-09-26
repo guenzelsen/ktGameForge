@@ -1,18 +1,18 @@
 package com.kotlin.game.engine.core
 
-import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.graphics.Camera
 import com.kotlin.game.engine.graphics.MasterRenderer
-import com.kotlin.game.engine.graphics.Skybox
 import com.kotlin.game.engine.graphics.Texture
 import com.kotlin.game.engine.gui.EditorUi
 import com.kotlin.game.engine.gui.GuiSystem
 import com.kotlin.game.engine.input.CameraController
 import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.input.PlayerController
-import com.kotlin.game.engine.scene.GameObject
+import com.kotlin.game.engine.scene.AssetManager
 import com.kotlin.game.engine.scene.Scene
-import com.kotlin.game.engine.scene.createGameObjectFromModel
+import com.kotlin.game.engine.scene.SceneFiles
+import com.kotlin.game.engine.scene.ScenePersistence
+import java.nio.file.Path
 
 const val WINDOW_WIDTH = 1920
 const val WINDOW_HEIGHT = 1080
@@ -24,36 +24,23 @@ fun main(args: Array<String>) {
     val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     val renderer = MasterRenderer(window)
     val scene = Scene()
+    val assets = AssetManager()
     val cameraController = CameraController(camera, input)
     val playerController = PlayerController(camera, input, scene)
 
-    val floorMesh = Data.generateFloorMesh(20f)
-    val floor = GameObject(floorMesh)
-    floor.transform.position.y = -2.0f
-    scene.add(floor)
-
-    window.onResize { width, height -> camera.updateProjection(width, height) }
-
-    val cactus = createGameObjectFromModel("src/main/resources/models/cactus_tall.obj", "Cactus")
-    cactus.useGravity = true
-    scene.add(cactus)
-    // Skybox Shaders
-    val skyboxPaths = listOf(
-        "src/main/resources/textures/right.png", "src/main/resources/textures/left.png", "src/main/resources/textures/top.png",
-        "src/main/resources/textures/bottom.png", "src/main/resources/textures/back.png", "src/main/resources/textures/front.png",
-    )
-
-    scene.skybox = Skybox(skyboxPaths)
-
-    val editorUI = EditorUi(scene)
-
-    // Game Loop
-
-    Time.init()
-    val fixedStepClock = FixedStepClock()
     val smokeTest = "--smoke-test" in args
     var renderedFrames = 0
     try {
+        window.onResize { width, height -> camera.updateProjection(width, height) }
+        val scenePath = args.firstOrNull { it.startsWith("--scene=") }?.substringAfter('=')?.let { Path.of(it).toAbsolutePath().normalize() }
+        val sceneFile = if (scenePath != null) SceneFiles.read(scenePath) else {
+            val sample = checkNotNull(MainKtResource.sample()) { "Missing bundled sample scene" }
+            SceneFiles.decode(sample)
+        }
+        ScenePersistence.apply(scene, sceneFile, assets)
+        val editorUI = EditorUi(scene, assets, scenePath, playerController::resetSceneState)
+        Time.init()
+        val fixedStepClock = FixedStepClock()
         while (!window.shouldClose()) {
             Time.update()
             window.updateTitleWithFPS()
@@ -88,6 +75,7 @@ fun main(args: Array<String>) {
         input.cleanup()
         gui.cleanup()
         scene.cleanup()
+        assets.close()
         renderer.cleanup()
         Texture.cleanup()
         window.cleanup()
@@ -96,4 +84,8 @@ fun main(args: Array<String>) {
         check(renderedFrames >= 60) { "Smoke test ended after only $renderedFrames frames" }
         println("Smoke test completed: rendered $renderedFrames frames and shut down cleanly")
     }
+}
+
+private object MainKtResource {
+    fun sample(): String? = javaClass.getResourceAsStream("/scenes/sample.scene.json")?.bufferedReader()?.use { it.readText() }
 }

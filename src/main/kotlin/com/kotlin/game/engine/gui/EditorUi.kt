@@ -2,14 +2,57 @@ package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Scene
+import com.kotlin.game.engine.scene.SceneFiles
+import com.kotlin.game.engine.scene.ScenePersistence
+import com.kotlin.game.engine.scene.AssetManager
 import imgui.ImGui
 import imgui.flag.ImGuiTreeNodeFlags
+import imgui.type.ImString
+import java.nio.file.Path
 
-class EditorUi(private val scene: Scene) {
+class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}) {
     private var selectedObject: GameObject? = null
+    private var currentPath: Path? = initialPath
+    private var dirty = false
+    private var errorMessage: String? = null
+    private val pathInput = ImString(512)
+    private var showOpen = false
+    private var showSaveAs = false
+    private var pendingNew = false
+    private var pendingOpen = false
 
     fun render() {
-        ImGui.begin("Scene Hierarchy")
+        ImGui.begin("Scene Hierarchy${if (dirty) " *" else ""}")
+        if (ImGui.button("New")) {
+            if (dirty) pendingNew = true else newScene()
+        }
+        ImGui.sameLine()
+        if (ImGui.button("Open")) showOpen = true
+        ImGui.sameLine()
+        if (ImGui.button("Save")) save()
+        ImGui.sameLine()
+        if (ImGui.button("Save As")) showSaveAs = true
+        ImGui.text(currentPath?.toString() ?: "Untitled scene")
+        errorMessage?.let { ImGui.textColored(1f, 0.45f, 0.45f, 1f, it) }
+        if (pendingNew) {
+            ImGui.text("Discard unsaved changes and create a new scene?")
+            if (ImGui.button("Discard and New")) { newScene(); pendingNew = false }
+            ImGui.sameLine()
+            if (ImGui.button("Cancel New")) pendingNew = false
+        }
+        if (showOpen || showSaveAs) {
+            ImGui.inputText("Scene path", pathInput)
+            if (showOpen && ImGui.button("Load scene")) {
+                if (dirty && !pendingOpen) pendingOpen = true else open()
+            }
+            if (pendingOpen) {
+                ImGui.text("Discard unsaved changes and open this scene?")
+                if (ImGui.button("Discard and Open")) open()
+                ImGui.sameLine()
+                if (ImGui.button("Cancel Open")) pendingOpen = false
+            }
+            if (showSaveAs && ImGui.button("Write scene")) saveAs()
+        }
 
         for (obj in scene.gameObjects) {
             drawObjectNode(obj)
@@ -70,14 +113,17 @@ class EditorUi(private val scene: Scene) {
 
         if (ImGui.dragFloat3("Position", pos, 0.1f)) {
             obj.transform.position.set(pos[0], pos[1], pos[2])
+            dirty = true
         }
 
         if (ImGui.dragFloat3("Rotation", rot, 1.0f)) {
             obj.transform.rotation.set(rot[0], rot[1], rot[2])
+            dirty = true
         }
 
         if (ImGui.dragFloat3("Scale", scale, 0.1f)) {
             obj.transform.scale.set(scale[0], scale[1], scale[2])
+            dirty = true
         }
 
         ImGui.separator()
@@ -86,6 +132,59 @@ class EditorUi(private val scene: Scene) {
         // ImGui.checkbox returns true if the value changed
         if (ImGui.checkbox("Use Gravity", obj.useGravity)) {
             obj.useGravity = !obj.useGravity
+            dirty = true
+        }
+    }
+
+    private fun newScene() {
+        onSceneReplaced()
+        scene.gameObjects.clear()
+        scene.skybox = null
+        scene.skyboxRefs = null
+        selectedObject = null
+        currentPath = null
+        dirty = false
+        errorMessage = null
+    }
+
+    private fun open() {
+        try {
+            val path = Path.of(pathInput.get()).toAbsolutePath().normalize()
+            val file = SceneFiles.read(path)
+            ScenePersistence.apply(scene, file, assets)
+            onSceneReplaced()
+            selectedObject = null
+            currentPath = path
+            dirty = false
+            errorMessage = null
+            showOpen = false
+            pendingOpen = false
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "Could not open scene"
+        }
+    }
+
+    private fun save() {
+        if (currentPath == null) { showSaveAs = true; return }
+        try {
+            SceneFiles.write(currentPath!!, ScenePersistence.capture(scene))
+            dirty = false
+            errorMessage = null
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "Could not save scene"
+        }
+    }
+
+    private fun saveAs() {
+        try {
+            val path = Path.of(pathInput.get()).toAbsolutePath().normalize()
+            SceneFiles.write(path, ScenePersistence.capture(scene))
+            currentPath = path
+            dirty = false
+            errorMessage = null
+            showSaveAs = false
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "Could not save scene"
         }
     }
 }

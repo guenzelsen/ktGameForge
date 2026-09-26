@@ -6,6 +6,7 @@ import com.kotlin.game.engine.physics.PhysicsSystem
 class Scene {
     val gameObjects = ArrayList<GameObject>()
     var skybox: Skybox? = null
+    var skyboxRefs: List<String>? = null
 
     fun update(deltaTime: Float) {
         gameObjects.forEach {
@@ -20,6 +21,5 @@ class Scene {
 
     fun cleanup() {
         gameObjects.forEach { it.cleanup() }
-        skybox?.cleanup()
     }
 }
