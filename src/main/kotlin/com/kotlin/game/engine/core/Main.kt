@@ -28,8 +28,11 @@ fun main(args: Array<String>) {
     val cameraController = CameraController(camera, input)
     val playerController = PlayerController(camera, input, scene)
 
-    val smokeTest = "--smoke-test" in args
+    val smokeTest = "--smoke-test" in args || "--editor-smoke-test" in args
+    if (smokeTest) imgui.ImGui.getIO().setIniFilename(null)
     var renderedFrames = 0
+    var viewport: com.kotlin.game.engine.gui.EditorViewport? = null
+    input.setCursorMode(false)
     try {
         window.onResize { width, height -> camera.updateProjection(width, height) }
         val scenePath = args.firstOrNull { it.startsWith("--scene=") }?.substringAfter('=')?.let { Path.of(it).toAbsolutePath().normalize() }
@@ -39,31 +42,43 @@ fun main(args: Array<String>) {
         }
         ScenePersistence.apply(scene, sceneFile, assets)
         val editorUI = EditorUi(scene, assets, scenePath, playerController::resetSceneState)
+        viewport = com.kotlin.game.engine.gui.EditorViewport(editorUI.session, input)
+        val editorSmoke = if ("--editor-smoke-test" in args) EditorSmokeTest(editorUI.session, assets, viewport) else null
         Time.init()
         val fixedStepClock = FixedStepClock()
         while (!window.shouldClose()) {
             Time.update()
             window.updateTitleWithFPS()
 
-            // --- 1. INPUT ---
-            cameraController.update(gui.capturesMouse())
-
-            playerController.handleInteraction(gui.capturesKeyboard(), gui.capturesMouse())
-            fixedStepClock.advance(Time.deltaTime.toDouble()) { step ->
-                playerController.update(step, gui.capturesKeyboard())
-                scene.update(step)
-            }
-
-            // --- 2. RENDER ---
-            // --- Render Scene ---
-            renderer.render(scene, camera)
-
-            // --- 3. GUI ---
-            gui.update(Time.deltaTime)
-
+            editorSmoke?.advance(renderedFrames)
+            gui.update(Time.deltaTime) { editorSmoke?.queueInput(renderedFrames) }
             editorUI.render()
+            viewport.render(renderer, camera, Time.deltaTime) {
+                camera.position.set(viewport.camera.position)
+                camera.rotation.set(viewport.camera.rotation)
+                playerController.resetSceneState()
+            }
+            if (editorUI.session.mode == com.kotlin.game.engine.gui.EditorSession.Mode.PLAY) {
+                cameraController.update(!input.isCursorLocked)
+                playerController.handleInteraction(!input.isCursorLocked, !input.isCursorLocked)
+                fixedStepClock.advance(Time.deltaTime.toDouble()) { step ->
+                    playerController.update(step, !input.isCursorLocked)
+                    scene.update(step)
+                }
+            } else if (editorUI.session.consumeStep()) {
+                playerController.update(1f / 60f, true)
+                scene.update(1f / 60f)
+            }
+            org.lwjgl.opengl.GL11.glViewport(0, 0, ImGuiSize.width(), ImGuiSize.height())
+            org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT or org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT)
 
             gui.render()
+            if (smokeTest) {
+                check(org.lwjgl.opengl.GL11.glGetError() == org.lwjgl.opengl.GL11.GL_NO_ERROR) { "OpenGL error during smoke test" }
+                if (renderedFrames == 59) args.firstOrNull { it.startsWith("--screenshot=") }?.let {
+                    EditorSmokeTest.screenshot(Path.of(it.substringAfter('=')), ImGuiSize.width(), ImGuiSize.height())
+                }
+            }
 
             input.update()
             window.update()
@@ -72,6 +87,7 @@ fun main(args: Array<String>) {
         }
 
     } finally {
+        viewport?.close()
         input.cleanup()
         gui.cleanup()
         scene.cleanup()
@@ -88,4 +104,9 @@ fun main(args: Array<String>) {
 
 private object MainKtResource {
     fun sample(): String? = javaClass.getResourceAsStream("/scenes/sample.scene.json")?.bufferedReader()?.use { it.readText() }
+}
+
+private object ImGuiSize {
+    fun width() = (imgui.ImGui.getIO().displaySizeX * imgui.ImGui.getIO().displayFramebufferScaleX).toInt()
+    fun height() = (imgui.ImGui.getIO().displaySizeY * imgui.ImGui.getIO().displayFramebufferScaleY).toInt()
 }

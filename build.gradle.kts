@@ -68,3 +68,20 @@ application {
         applicationDefaultJvmArgs = listOf("-XstartOnFirstThread")
     }
 }
+
+// A classpath catalog also works from installed distributions and JARs.
+val assetCatalog = tasks.register("assetCatalog") {
+    val resources = layout.projectDirectory.dir("src/main/resources")
+    val output = layout.buildDirectory.file("generated/assets/assets.txt")
+    inputs.dir(resources)
+    outputs.file(output)
+    doLast {
+        output.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(resources.asFile.walkTopDown().filter { it.isFile }.map {
+                it.relativeTo(resources.asFile).invariantSeparatorsPath
+            }.sorted().joinToString("\n"))
+        }
+    }
+}
+tasks.processResources { from(assetCatalog) }

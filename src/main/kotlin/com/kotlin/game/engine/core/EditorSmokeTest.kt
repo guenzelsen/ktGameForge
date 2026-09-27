@@ -1,0 +1,87 @@
+package com.kotlin.game.engine.core
+
+import com.kotlin.game.engine.gui.EditorSession
+import com.kotlin.game.engine.gui.EditorViewport
+import imgui.ImGui
+import org.joml.Vector3f
+import com.kotlin.game.engine.scene.*
+import org.lwjgl.opengl.GL11.*
+import org.lwjgl.stb.STBImageWrite
+import org.lwjgl.system.MemoryUtil
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Optional desktop integration check, invoked with --editor-smoke-test. */
+class EditorSmokeTest(
+    private val editor: EditorSession,
+    private val assets: AssetManager,
+    private val viewport: EditorViewport,
+) {
+    private val original = ScenePersistence.capture(editor.scene)
+    private var editable: SceneFile? = null
+
+    fun advance(frame: Int) {
+        when (frame) {
+            1 -> {
+                editor.create(GameObject(assets.cube(), name = "Smoke cube").also { it.geometryRef = GeometryFile("cube") })
+                editor.edit { editor.selected!!.transform.position.set(0f, 2f, 0f); editor.selected!!.useGravity = true }
+                editor.duplicate()
+                editor.delete()
+                editor.undo()
+                editor.redo()
+                check(editor.objects().count { it.name == "Smoke cube" } == 1)
+                editor.create(assets.modelObject("models/cactus_tall.obj"))
+                editor.undo()
+                editable = ScenePersistence.capture(editor.scene)
+                val file = Files.createTempFile("editor-smoke-", ".scene.json")
+                try {
+                    SceneFiles.write(file, editable!!)
+                    check(SceneFiles.read(file) == editable)
+                } finally { Files.deleteIfExists(file) }
+                editor.selectedId = editor.objects().first { it.name == "Smoke cube" }.id
+            }
+            10 -> editor.play()
+            20 -> { editor.pause(); editor.step() }
+            22 -> check(!editor.stepRequested)
+            30 -> {
+                editor.stop()
+                check(ScenePersistence.capture(editor.scene) == editable)
+                editor.undo()
+                editor.redo()
+                check(ScenePersistence.capture(editor.scene) == editable)
+            }
+            40 -> editor.selectedId = null
+            45 -> check(editor.selected?.name == "Cactus") { "Viewport click did not select the whole cactus model" }
+            59 -> {
+                check(editor.mode == EditorSession.Mode.EDIT)
+                check(ScenePersistence.capture(editor.scene) == editable) { "Selection changed the scene" }
+                check(original != ScenePersistence.capture(editor.scene))
+                println("Editor smoke check passed: create, duplicate, delete, import, undo/redo, save round trip, Play/Pause/Step/Stop, viewport selection")
+            }
+        }
+    }
+
+    fun queueInput(frame: Int) {
+        if (frame < 40) return
+        val box = editor.objects().first { it.name == "Cactus mesh" }.getAABB()!!
+        val center = Vector3f(box.min).add(box.max).mul(0.5f)
+        val position = checkNotNull(viewport.screenPosition(center))
+        ImGui.getIO().addMousePosEvent(position.x, position.y)
+        if (frame == 41) ImGui.getIO().addMouseButtonEvent(0, true)
+        if (frame == 42) ImGui.getIO().addMouseButtonEvent(0, false)
+    }
+
+    companion object {
+        fun screenshot(path: Path, width: Int, height: Int) {
+            val pixels = MemoryUtil.memAlloc(width * height * 4)
+            try {
+                glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
+                STBImageWrite.stbi_flip_vertically_on_write(true)
+                check(STBImageWrite.stbi_write_png(path.toString(), width, height, 4, pixels, width * 4))
+            } finally {
+                STBImageWrite.stbi_flip_vertically_on_write(false)
+                MemoryUtil.memFree(pixels)
+            }
+        }
+    }
+}

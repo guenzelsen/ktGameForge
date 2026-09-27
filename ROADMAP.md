@@ -49,13 +49,15 @@ Progress: version 1 scene files preserve object IDs, hierarchy, transforms, mode
 
 Let users build a level directly in the application.
 
-- [ ] Add create, rename, duplicate, delete, and reparent actions, with protection against hierarchy cycles.
-- [ ] Add an asset browser and insert imported models into the scene.
-- [ ] Render the scene into a docked viewport and add an independent editor camera.
-- [ ] Add viewport selection, a selection outline, and move/rotate/scale gizmos with snapping and local/world modes.
-- [ ] Add undo/redo for object creation, deletion, reparenting, and property changes.
-- [ ] Add Play, Pause, Step, and Stop controls. Play uses a scene snapshot; Stop restores the editable scene.
-- [ ] Show a grid, collider bounds, raycasts, and light markers as optional editor overlays.
+- [x] Add create, rename, duplicate, delete, and reparent actions, with protection against hierarchy cycles.
+- [x] Add an asset browser and insert imported models into the scene.
+- [x] Render the scene into a docked viewport and add an independent editor camera.
+- [x] Add viewport selection, a selection outline, and move/rotate/scale gizmos with snapping and local/world modes.
+- [x] Add undo/redo for object creation, deletion, reparenting, and property changes.
+- [x] Add Play, Pause, Step, and Stop controls. Play uses a scene snapshot; Stop restores the editable scene.
+- [x] Show a grid, collider bounds, raycasts, and light markers as optional editor overlays.
+
+Progress: the editor now provides hierarchy actions, a bundled-model asset browser, a docked framebuffer viewport with an independent fly camera, bounds-based picking and a silhouette outline, ImGuizmo transform handles with snapping/local/world modes, snapshot undo/redo, isolated Play/Pause/Step/Stop, and optional overlays. `./gradlew build --offline --no-daemon` passes, including eight focused editor regression tests. The Linux editor integration smoke check passed all editing/history/save/playback assertions, rendered 60 frames without OpenGL errors, and shut down cleanly. Its screenshot was visually inspected. Full hands-on mouse/keyboard interaction coverage and macOS/Windows desktop checks remain unverified. The asset browser uses bundled OBJ resources; arbitrary external asset import is not included.
 
 **Done when:** a user can assemble a room, place props, undo a mistake, save it, and test it without changing source code.
 

@@ -32,6 +32,7 @@ object ScenePersistence {
     private fun buildObject(file: ObjectFile, assets: AssetManager): GameObject {
         val mesh = when (file.geometry?.type) {
             "model" -> assets.model(file.geometry.path!!, file.geometry.mesh!!)
+            "cube" -> assets.cube()
             "floor" -> assets.floor(file.geometry.size!!)
             else -> null
         }

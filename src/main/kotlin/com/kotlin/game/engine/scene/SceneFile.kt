@@ -65,6 +65,7 @@ object SceneFiles {
             require((objectFile.position + objectFile.rotation + objectFile.scale).all { it.isFinite() }) { "Object $id has a nonfinite transform" }
             objectFile.geometry?.let { geometry ->
                 when (geometry.type) {
+                    "cube" -> Unit
                     "floor" -> require(geometry.size != null && geometry.size.isFinite() && geometry.size > 0f) { "Floor size must be positive" }
                     "model" -> {
                         require(geometry.path != null && geometry.mesh != null && geometry.mesh >= 0) { "Model needs a path and mesh index" }

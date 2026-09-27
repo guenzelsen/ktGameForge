@@ -11,9 +11,18 @@ import imgui.type.ImString
 import java.nio.file.Path
 
 class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}) {
-    private var selectedObject: GameObject? = null
+    val session = EditorSession(scene) { file ->
+        ScenePersistence.apply(scene, file, assets)
+        onSceneReplaced()
+    }
+    private var selectedObject: GameObject?
+        get() = session.selected
+        set(value) { session.selectedId = value?.id }
+    private val renameInput = ImString(256)
+    private var renameObject: GameObject? = null
+    private val catalog = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }.orEmpty()
     private var currentPath: Path? = initialPath
-    private var dirty = false
+    private val dirty get() = session.dirty
     private var errorMessage: String? = null
     private val pathInput = ImString(512)
     private var showOpen = false
@@ -22,7 +31,9 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private var pendingOpen = false
 
     fun render() {
-        ImGui.begin("Scene Hierarchy${if (dirty) " *" else ""}")
+        ImGui.begin("Scene Hierarchy")
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        ImGui.text(if (dirty) "Unsaved changes *" else "Saved")
         if (ImGui.button("New")) {
             if (dirty) pendingNew = true else newScene()
         }
@@ -54,6 +65,17 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             if (showSaveAs && ImGui.button("Write scene")) saveAs()
         }
 
+        if (ImGui.button("Create Empty")) session.create(GameObject(null, name = "Empty"))
+        ImGui.sameLine()
+        if (ImGui.button("Cube")) session.create(GameObject(assets.cube(), name = "Cube").also { it.geometryRef = com.kotlin.game.engine.scene.GeometryFile("cube") })
+        if (ImGui.button("Floor")) session.create(GameObject(assets.floor(10f), name = "Floor").also { it.geometryRef = com.kotlin.game.engine.scene.GeometryFile("floor", size = 10f) })
+        ImGui.sameLine()
+        if (ImGui.button("Undo")) session.undo()
+        ImGui.sameLine()
+        if (ImGui.button("Redo")) session.redo()
+        if (ImGui.button("Duplicate")) session.duplicate()
+        ImGui.sameLine()
+        if (ImGui.button("Delete")) session.delete()
         for (obj in scene.gameObjects) {
             drawObjectNode(obj)
         }
@@ -61,15 +83,30 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (ImGui.isMouseClicked(0) && ImGui.isWindowHovered() && !ImGui.isAnyItemHovered()) {
             selectedObject = null
         }
+        ImGui.endDisabled()
         ImGui.end()
 
         ImGui.begin("Inspector")
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
         if (selectedObject != null) {
             drawInspector(selectedObject!!)
         } else {
             ImGui.text("No object selected.")
         }
+        ImGui.endDisabled()
         ImGui.end()
+        ImGui.begin("Assets")
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        ImGui.text("Models (insert all meshes)")
+        for (path in catalog.filter { it.endsWith(".obj", true) }) {
+            if (ImGui.button(path)) {
+                try { session.create(assets.modelObject(path)) }
+                catch (error: Exception) { errorMessage = error.message }
+            }
+        }
+        ImGui.endDisabled()
+        ImGui.end()
+        if (!ImGui.isAnyItemActive() && !imgui.extension.imguizmo.ImGuizmo.isUsing()) session.commit()
     }
 
     private fun drawObjectNode(obj: GameObject) {
@@ -86,7 +123,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         // Draw the tree node
         // The '##id' trick tells ImGui that "Cactus##123" and "Cactus##456" are different
-        val isOpen = ImGui.treeNodeEx("${obj.name}#${obj.id}", flags)
+        val isOpen = ImGui.treeNodeEx("${obj.name}##${obj.id}", flags)
 
         if (ImGui.isItemClicked()) {
             selectedObject = obj
@@ -101,8 +138,19 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     }
 
     private fun drawInspector(obj: GameObject) {
-        ImGui.text("Name: ${obj.name}")
-        ImGui.text("ID: ${obj.id}") // Added ID display
+        if (renameObject !== obj) { renameInput.set(obj.name); renameObject = obj }
+        if (ImGui.inputText("Name", renameInput)) obj.name = renameInput.get()
+        if (ImGui.beginCombo("Parent", obj.transform.parent?.let { parent -> session.objects().firstOrNull { it.transform === parent }?.name } ?: "Scene root")) {
+            if (ImGui.selectable("Scene root")) session.reparent(null)
+            for (parent in session.objects()) {
+                if (parent !== obj && ImGui.selectable("${parent.name}##parent${parent.id}")) {
+                    try { session.reparent(parent) } catch (error: IllegalArgumentException) { errorMessage = error.message }
+                }
+            }
+            ImGui.endCombo()
+        }
+        ImGui.textWrapped("ID: ${obj.id}")
+        ImGui.textWrapped("Reparenting keeps the local transform.")
         ImGui.separator()
 
         // TRANSFORM CONTROLS
@@ -113,17 +161,14 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         if (ImGui.dragFloat3("Position", pos, 0.1f)) {
             obj.transform.position.set(pos[0], pos[1], pos[2])
-            dirty = true
         }
 
         if (ImGui.dragFloat3("Rotation", rot, 1.0f)) {
             obj.transform.rotation.set(rot[0], rot[1], rot[2])
-            dirty = true
         }
 
         if (ImGui.dragFloat3("Scale", scale, 0.1f)) {
             obj.transform.scale.set(scale[0], scale[1], scale[2])
-            dirty = true
         }
 
         ImGui.separator()
@@ -132,7 +177,6 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         // ImGui.checkbox returns true if the value changed
         if (ImGui.checkbox("Use Gravity", obj.useGravity)) {
             obj.useGravity = !obj.useGravity
-            dirty = true
         }
     }
 
@@ -143,7 +187,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         scene.skyboxRefs = null
         selectedObject = null
         currentPath = null
-        dirty = false
+        session.reset()
         errorMessage = null
     }
 
@@ -155,7 +199,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             onSceneReplaced()
             selectedObject = null
             currentPath = path
-            dirty = false
+            session.reset()
             errorMessage = null
             showOpen = false
             pendingOpen = false
@@ -168,7 +212,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (currentPath == null) { showSaveAs = true; return }
         try {
             SceneFiles.write(currentPath!!, ScenePersistence.capture(scene))
-            dirty = false
+            session.markSaved()
             errorMessage = null
         } catch (error: Exception) {
             errorMessage = error.message ?: "Could not save scene"
@@ -180,7 +224,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             val path = Path.of(pathInput.get()).toAbsolutePath().normalize()
             SceneFiles.write(path, ScenePersistence.capture(scene))
             currentPath = path
-            dirty = false
+            session.markSaved()
             errorMessage = null
             showSaveAs = false
         } catch (error: Exception) {

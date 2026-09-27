@@ -30,6 +30,21 @@ class AssetManager : AutoCloseable {
         return parts[mesh]
     }
 
+    fun modelObject(path: String): GameObject {
+        model(path, 0)
+        return GameObject(null, name = path.substringAfterLast('/').substringBeforeLast('.')).also { root ->
+            models.getValue(path).forEachIndexed { index, mesh ->
+                root.addChild(GameObject(mesh, name = "Mesh $index").also {
+                    it.geometryRef = GeometryFile("model", path, index)
+                })
+            }
+        }
+    }
+
+    fun cube(): Mesh = models.getOrPut("builtin:cube") {
+        listOf(Mesh(Data.vertices, Data.textCoords, Data.normals, Data.indices))
+    }.single()
+
     fun floor(size: Float): Mesh = floors.getOrPut(size) { Data.generateFloorMesh(size) }
     fun texture(path: String): Texture = textures.getOrPut(path) { Texture(extract(path).toString()) }
     fun skybox(paths: List<String>): Skybox = skyboxes.getOrPut(paths.toList()) { Skybox(paths.map { extract(it).toString() }) }

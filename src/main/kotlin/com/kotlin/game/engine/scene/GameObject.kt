@@ -25,6 +25,12 @@ class GameObject(
     var isGrounded = false
 
     fun addChild(child: GameObject) {
+        var ancestor: Transform? = transform
+        while (ancestor != null) {
+            require(ancestor !== child.transform) { "Hierarchy cycle" }
+            ancestor = ancestor.parent
+        }
+        require(child.transform.parent == null && child !in children) { "Child already has a parent" }
         children.add(child)
         child.transform.parent = transform
 
