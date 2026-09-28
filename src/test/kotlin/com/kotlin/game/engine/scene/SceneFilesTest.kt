@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.scene
 
+import com.kotlin.game.engine.graphics.UnusedGraphicsResources
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -40,7 +41,7 @@ class SceneFilesTest {
 
     @Test
     fun `missing asset has useful error`() {
-        AssetManager().use { assets ->
+        AssetManager(UnusedGraphicsResources).use { assets ->
             val error = assertThrows(IllegalArgumentException::class.java) {
                 assets.model("models/does-not-exist.obj", 0)
             }

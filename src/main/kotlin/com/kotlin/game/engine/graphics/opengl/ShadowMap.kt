@@ -1,4 +1,4 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
 import org.lwjgl.opengl.GL30.*
 

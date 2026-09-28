@@ -1,5 +1,6 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
+import com.kotlin.game.engine.core.port.SkyboxResource
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL12
 import org.lwjgl.opengl.GL13
@@ -8,7 +9,7 @@ import org.lwjgl.system.MemoryStack
 import java.nio.ByteBuffer
 
 /** Owns the cubemap used for the scene background. */
-class Skybox(filePaths: List<String>) {
+class Skybox(filePaths: List<String>) : SkyboxResource {
     val id: Int
 
     init {
@@ -60,7 +61,7 @@ class Skybox(filePaths: List<String>) {
     }
 
     /** Releases resources owned by this instance. */
-    fun cleanup() {
+    override fun close() {
         GL11.glDeleteTextures(id)
     }
 }

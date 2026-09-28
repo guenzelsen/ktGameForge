@@ -1,5 +1,6 @@
-package com.kotlin.game.engine.core
+package com.kotlin.game.engine.graphics.opengl
 
+import com.kotlin.game.engine.core.port.WindowPort
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.glfwGetTime
 import org.lwjgl.glfw.GLFW.glfwSetWindowTitle
@@ -10,11 +11,11 @@ import org.lwjgl.opengl.GL11.glViewport
 import org.lwjgl.system.MemoryUtil
 
 /** Owns the GLFW window and OpenGL context. */
-class Window(
+class OpenGlWindow(
     private val title: String,
     width: Int,
     height: Int,
-) {
+) : WindowPort {
     val handle: Long
 
     init {
@@ -38,7 +39,7 @@ class Window(
     }
 
     /** Registers a callback for framebuffer size changes. */
-    fun onResize(action: (width: Int, height: Int) -> Unit) {
+    override fun onResize(action: (width: Int, height: Int) -> Unit) {
         GLFW.glfwSetFramebufferSizeCallback(handle) { _, w, h ->
             glViewport(0, 0, w, h)
             action(w, h)
@@ -46,15 +47,15 @@ class Window(
     }
 
     /** Reports whether the window was asked to close. */
-    fun shouldClose(): Boolean = GLFW.glfwWindowShouldClose(handle)
+    override fun shouldClose(): Boolean = GLFW.glfwWindowShouldClose(handle)
 
     /** Requests window shutdown. */
-    fun requestClose() {
+    override fun requestClose() {
         GLFW.glfwSetWindowShouldClose(handle, true)
     }
 
     /** Swaps buffers and polls window events. */
-    fun update() {
+    override fun update() {
         GLFW.glfwSwapBuffers(handle)
         GLFW.glfwPollEvents()
     }
@@ -63,7 +64,7 @@ class Window(
     private var timer = 0.0
 
     /** Updates the title with the measured frame rate. */
-    fun updateTitleWithFPS() {
+    override fun updateTitleWithFPS() {
         val currentTime = glfwGetTime()
         frameCount++
         if (currentTime - timer >= 1.0) {
@@ -74,7 +75,7 @@ class Window(
     }
 
     /** Releases resources owned by this instance. */
-    fun cleanup() {
+    override fun close() {
         Callbacks.glfwFreeCallbacks(handle)
         GLFW.glfwDestroyWindow(handle)
         GLFW.glfwTerminate()

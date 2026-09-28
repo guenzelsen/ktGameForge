@@ -1,4 +1,4 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
 /** Uniform names shared by the renderer and shader assets. */
 object ShaderUniforms {

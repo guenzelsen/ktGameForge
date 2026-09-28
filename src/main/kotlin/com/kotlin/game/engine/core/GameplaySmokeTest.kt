@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.core
 
 import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.core.port.GraphicsPort
 import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.input.ObjectInteraction
 import com.kotlin.game.engine.physics.Ray
@@ -10,7 +11,7 @@ import org.joml.Vector3f
 /** Runs the bundled puzzle through the same interaction and fixed-step APIs as the player. */
 object GameplaySmokeTest {
     /** Runs the built-in diagnostic. */
-    fun run(editor: EditorSession, assets: AssetManager, renderer: MasterRenderer) {
+    fun run(editor: EditorSession, assets: AssetManager, renderer: GraphicsPort) {
         editor.stop()
         val original = ScenePersistence.capture(editor.scene)
         val textured = assets.modelObject("models/textured-panel.obj")
@@ -38,10 +39,13 @@ object GameplaySmokeTest {
         check(!scene.completed)
         editor.play()
         check(scene.objects().first { it.name == "Door" }.transform.position.y == initialDoorY)
-        check(!renderer.reloadShaderSources(Result.success(loadShader("vertex.vert")), Result.success("invalid GLSL")))
+        check(!renderer.reloadShaderSources(Result.success(shaderSource("vertex.vert")), Result.success("invalid GLSL")))
         check(!renderer.shaderError.isNullOrBlank())
         renderer.render(scene, Camera(1920, 1080)) // Last working program must still render.
-        check(renderer.reloadShaderSources(Result.success(loadShader("vertex.vert")), Result.success(loadShader("fragment.frag"))))
+        check(renderer.reloadShaderSources(Result.success(shaderSource("vertex.vert")), Result.success(shaderSource("fragment.frag"))))
         println("Gameplay smoke passed: imported texture, prefab, distance limit, pickup/drop, plate, door, exit, restart, shader failure/recovery")
     }
+
+    private fun shaderSource(name: String): String =
+        checkNotNull(javaClass.getResource("/shaders/$name")) { "Missing smoke-test shader: $name" }.readText()
 }

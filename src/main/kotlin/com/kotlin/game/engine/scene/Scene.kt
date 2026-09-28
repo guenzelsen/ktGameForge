@@ -1,6 +1,6 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.graphics.Skybox
+import com.kotlin.game.engine.core.port.SkyboxResource
 import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.BroadPhase
@@ -15,7 +15,7 @@ class Scene {
         const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
     }
     val gameObjects = ArrayList<GameObject>()
-    var skybox: Skybox? = null
+    var skybox: SkyboxResource? = null
     var skyboxRefs: List<String>? = null
     var settings = SceneSettings()
     val playerPosition = Vector3f()
@@ -102,6 +102,5 @@ class Scene {
         overlaps = emptySet()
         completed = false
         plateActive = false
-        gameObjects.forEach { it.cleanup() }
     }
 }

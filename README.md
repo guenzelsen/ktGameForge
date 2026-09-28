@@ -13,6 +13,12 @@ The bundled sample scene and its assets load from the application classpath, so 
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
+## Graphics backend boundary
+
+`core.port.GraphicsPort` defines frame rendering, diagnostics, screenshots, and viewport creation. `GraphicsResourceFactory` uploads CPU `MeshData` and creates textures and skyboxes. Scene objects keep only `MeshResource`, `TextureResource`, and `SkyboxResource` references; `AssetManager` owns and closes those shared resources. `gui.GuiBackend` handles ImGui frame submission. The current implementations live in `graphics.opengl`, and `core.Main` wires them together after creating the OpenGL window.
+
+A Vulkan backend would implement these ports and provide a Vulkan window and ImGui backend. The OpenGL shader files and backend implementation are still specific to OpenGL. `AutoCloseable` gives resource owners a consistent explicit release method; callers must still close resources before the graphics context is destroyed.
+
 ## Level editor
 
 The application starts in Edit mode with docked Hierarchy, Inspector, Assets, and Viewport panels. Drag panel tabs to rearrange them; the default layout is restored on launch.

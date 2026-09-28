@@ -1,5 +1,6 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
+import com.kotlin.game.engine.core.port.MeshResource
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL15
@@ -12,16 +13,17 @@ class Mesh(
     texCoords: FloatArray,
     normals: FloatArray,
     indices: IntArray,
-    val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f)
-) {
+    override val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f),
+    override val importedTexture: String? = null,
+) : MeshResource {
     private val vaoId: Int
     private val posVboId: Int
     private val texVboId: Int
     private val normVboId: Int
     private val eboId: Int
     private val vertexCount: Int = indices.size
-    val min = Vector3f()
-    val max = Vector3f()
+    override val min = Vector3f()
+    override val max = Vector3f()
 
 
     init {
@@ -78,8 +80,6 @@ class Mesh(
         }
     }
 
-    var importedTexture: String? = null
-
     /** Issues an indexed draw for this mesh. */
     fun render() {
         RenderStats.record(vertexCount)
@@ -90,7 +90,7 @@ class Mesh(
     }
 
     /** Releases resources owned by this instance. */
-    fun cleanup() {
+    override fun close() {
         GL15.glDeleteBuffers(posVboId)
         GL15.glDeleteBuffers(eboId)
         GL15.glDeleteBuffers(texVboId)

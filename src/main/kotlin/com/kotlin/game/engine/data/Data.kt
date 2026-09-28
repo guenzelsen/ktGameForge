@@ -1,6 +1,6 @@
 package com.kotlin.game.engine.data
 
-import com.kotlin.game.engine.graphics.Mesh
+import com.kotlin.game.engine.graphics.MeshData
 
 /** Contains built-in mesh data. */
 object Data {
@@ -106,7 +106,7 @@ object Data {
 
     // A helper to generate a flat floor mesh (Width x Depth)
     /** Creates a square floor mesh of the requested size. */
-    fun generateFloorMesh(size: Float): Mesh {
+    fun generateFloorMesh(size: Float): MeshData {
         val s = size / 2f
         val y = 0f // Flat on the ground
 
@@ -141,6 +141,6 @@ object Data {
         )
 
         // Note: Normals/TextureCoords omitted for simplicity, but needed for lighting later
-        return Mesh(vertices, texCoords, normals, indices)
+        return MeshData(vertices, texCoords, normals, indices)
     }
 }

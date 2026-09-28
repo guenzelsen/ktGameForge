@@ -7,11 +7,7 @@ import com.kotlin.game.engine.gui.EditorViewport
 import imgui.ImGui
 import org.joml.Vector3f
 import com.kotlin.game.engine.scene.*
-import org.lwjgl.opengl.GL11.*
-import org.lwjgl.stb.STBImageWrite
-import org.lwjgl.system.MemoryUtil
 import java.nio.file.Files
-import java.nio.file.Path
 
 /** Optional desktop integration check, invoked with --editor-smoke-test. */
 class EditorSmokeTest(
@@ -75,18 +71,4 @@ class EditorSmokeTest(
         if (frame == 42) ImGui.getIO().addMouseButtonEvent(0, false)
     }
 
-    companion object {
-        /** Captures the current framebuffer as a PNG image. */
-        fun screenshot(path: Path, width: Int, height: Int) {
-            val pixels = MemoryUtil.memAlloc(width * height * 4)
-            try {
-                glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels)
-                STBImageWrite.stbi_flip_vertically_on_write(true)
-                check(STBImageWrite.stbi_write_png(path.toString(), width, height, 4, pixels, width * 4))
-            } finally {
-                STBImageWrite.stbi_flip_vertically_on_write(false)
-                MemoryUtil.memFree(pixels)
-            }
-        }
-    }
 }

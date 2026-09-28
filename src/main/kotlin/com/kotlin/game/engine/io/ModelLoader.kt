@@ -1,6 +1,6 @@
 package com.kotlin.game.engine.io
 
-import com.kotlin.game.engine.graphics.Mesh
+import com.kotlin.game.engine.graphics.MeshData
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
@@ -16,7 +16,7 @@ object ModelLoader {
     private const val DEFAULT_COLOR_CHANNEL = 1f
 
     /** Imports all meshes from a model asset. */
-    fun loadModel(filePath: String): List<Mesh> {
+    fun loadModel(filePath: String): List<MeshData> {
         val file = File(filePath)
         if (!file.exists()) {
             throw RuntimeException("Model file not found: $filePath")
@@ -64,17 +64,12 @@ object ModelLoader {
                 }
             }
 
-            val meshList = ArrayList<Mesh>()
+            val meshList = ArrayList<MeshData>()
             val meshCount = scene.mMeshes()?.remaining() ?: 0
 
-            try {
-                for (i in 0 until meshCount) {
-                    val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
-                    meshList.add(processMesh(aiMesh, materials).also { it.importedTexture = texturePaths.getOrNull(aiMesh.mMaterialIndex()) })
-                }
-            } catch (error: Throwable) {
-                meshList.forEach { it.cleanup() }
-                throw error
+            for (i in 0 until meshCount) {
+                val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
+                meshList.add(processMesh(aiMesh, materials).copy(importedTexture = texturePaths.getOrNull(aiMesh.mMaterialIndex())))
             }
 
             return meshList
@@ -83,7 +78,7 @@ object ModelLoader {
         }
     }
 
-    private fun processMesh(aiMesh: AIMesh, materials: List<Vector3f>): Mesh {
+    private fun processMesh(aiMesh: AIMesh, materials: List<Vector3f>): MeshData {
         val vertices = ArrayList<Float>()
         val textures = ArrayList<Float>()
         val normals = ArrayList<Float>()
@@ -130,7 +125,7 @@ object ModelLoader {
             Vector3f(DEFAULT_COLOR_CHANNEL)
         }
 
-        return Mesh(
+        return MeshData(
             vertices.toFloatArray(),
             textures.toFloatArray(),
             normals.toFloatArray(),

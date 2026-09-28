@@ -1,4 +1,4 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
 import org.joml.Matrix4f
 import org.joml.Vector3f

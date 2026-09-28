@@ -1,7 +1,9 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
-import com.kotlin.game.engine.core.Window
+import com.kotlin.game.engine.core.port.MeshResource
+import com.kotlin.game.engine.core.port.TextureResource
 import com.kotlin.game.engine.data.Data
+import com.kotlin.game.engine.graphics.Camera
 import org.joml.Vector3f
 import org.joml.Matrix4f
 import org.joml.FrustumIntersection
@@ -13,7 +15,7 @@ import kotlin.math.pow
 import org.lwjgl.opengl.GL11.*
 
 /** Renders the scene, shadows, skybox, and selection outline. */
-class MasterRenderer(private val window: Window) {
+class MasterRenderer {
     private companion object {
         const val SCENE_VERTEX_SHADER = "vertex.vert"
         const val SCENE_FRAGMENT_SHADER = "fragment.frag"
@@ -25,6 +27,8 @@ class MasterRenderer(private val window: Window) {
         const val SELECTION_FRAGMENT_SHADER = "selection.frag"
         const val MAX_LIGHTS = 8
         const val MINIMUM_RENDER_DETERMINANT = 1e-8f
+        const val DEFAULT_SPECULAR = 0.3f
+        const val DEFAULT_SHININESS = 32f
     }
 
     private var shader = createSceneShader(loadShader(SCENE_VERTEX_SHADER), loadShader(SCENE_FRAGMENT_SHADER))
@@ -106,7 +110,7 @@ class MasterRenderer(private val window: Window) {
                 shadowShader.setUniform(ShaderUniforms.LIGHT_MATRIX, lightMatrix)
                 objects.filter { it.mesh != null && it.component<MeshRenderer>() != null && kotlin.math.abs(it.transform.getWorldMatrix().determinant()) > MINIMUM_RENDER_DETERMINANT }.forEach { obj ->
                     shadowShader.setUniform(ShaderUniforms.MODEL, obj.transform.getWorldMatrix())
-                    obj.mesh!!.render()
+                    mesh(obj.mesh!!).render()
                 }
             } finally {
                 shadowShader.unbind()
@@ -131,7 +135,7 @@ class MasterRenderer(private val window: Window) {
             // The skybox shader discards camera translation.
             skyboxShader.setUniform(ShaderUniforms.VIEW, camera.getViewMatrix())
 
-            it.bind()
+            skybox(it).bind()
             cube.render()
 
             skyboxShader.unbind()
@@ -168,7 +172,7 @@ class MasterRenderer(private val window: Window) {
             if (obj.mesh == null || obj.component<MeshRenderer>() == null) continue
             val bounds = obj.ownBounds()!!
             if (culling && !frustum.testAab(bounds.min, bounds.max)) { culledObjects++; continue }
-            obj.renderMesh(shader)
+            renderMesh(obj, shader)
         }
 
         shader.unbind()
@@ -190,14 +194,14 @@ class MasterRenderer(private val window: Window) {
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE)
         glColorMask(false, false, false, false)
         selectionShader.setUniform(ShaderUniforms.OFFSET, Vector3f())
-        obj.render(selectionShader)
+        renderRecursive(obj, selectionShader)
         glColorMask(true, true, true, true)
         glStencilFunc(GL_NOTEQUAL, 1, 0xff)
         glStencilMask(0)
         for (dx in -1..1) for (dy in -1..1) {
             if (dx == 0 && dy == 0) continue
             selectionShader.setUniform(ShaderUniforms.OFFSET, Vector3f(dx * 4f / viewport[2], dy * 4f / viewport[3], 0f))
-            obj.render(selectionShader)
+            renderRecursive(obj, selectionShader)
         }
         glStencilMask(0xff)
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP)
@@ -212,8 +216,36 @@ class MasterRenderer(private val window: Window) {
         shadowMap.close()
         shadowShader.cleanup()
         selectionShader.cleanup()
-        cube.cleanup()
+        cube.close()
         shader.cleanup()
         skyboxShader.cleanup()
     }
+
+    private fun mesh(resource: MeshResource): Mesh =
+        resource as? Mesh ?: error("Mesh belongs to a different graphics backend")
+
+    private fun skybox(resource: com.kotlin.game.engine.core.port.SkyboxResource): Skybox =
+        resource as? Skybox ?: error("Skybox belongs to a different graphics backend")
+
+    private fun texture(resource: TextureResource): Texture =
+        resource as? Texture ?: error("Texture belongs to a different graphics backend")
+
+    private fun renderMesh(obj: GameObject, program: ShaderProgram) {
+        val model = obj.transform.getWorldMatrix()
+        if (kotlin.math.abs(model.determinant()) < MINIMUM_RENDER_DETERMINANT) return
+        val geometry = obj.mesh ?: return
+        program.setUniform(ShaderUniforms.MODEL, model)
+        val material = obj.component<MeshRenderer>()?.config
+        program.setUniform(ShaderUniforms.COLOR, material?.color?.let { Vector3f(it[0], it[1], it[2]) } ?: geometry.color)
+        program.setUniform(ShaderUniforms.SPECULAR, material?.specular ?: DEFAULT_SPECULAR)
+        program.setUniform(ShaderUniforms.SHININESS, material?.shininess ?: DEFAULT_SHININESS)
+        obj.texture?.let(::texture)?.bind() ?: Texture.WHITE.bind()
+        mesh(geometry).render()
+    }
+
+    private fun renderRecursive(obj: GameObject, program: ShaderProgram) {
+        renderMesh(obj, program)
+        obj.children.forEach { renderRecursive(it, program) }
+    }
+
 }

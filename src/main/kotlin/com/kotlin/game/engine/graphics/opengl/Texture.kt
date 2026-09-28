@@ -1,5 +1,6 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
+import com.kotlin.game.engine.core.port.TextureResource
 import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL11.GL_NEAREST
 import org.lwjgl.opengl.GL11.GL_REPEAT
@@ -18,7 +19,7 @@ import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 
 /** Loads and owns an OpenGL texture. */
-class Texture {
+class Texture : TextureResource {
     companion object {
         // We can't initialize this immediately because OpenGL isn't ready at startup.
         // We will initialize it lazily or manually.
@@ -35,7 +36,7 @@ class Texture {
         // Call this when the game closes to clean up the static texture
         /** Releases resources owned by this instance. */
         fun cleanup() {
-            _WHITE?.cleanup()
+            _WHITE?.close()
             _WHITE = null
         }
     }
@@ -110,5 +111,5 @@ class Texture {
     }
 
     /** Releases resources owned by this instance. */
-    fun cleanup() = GL11.glDeleteTextures(id)
+    override fun close() = GL11.glDeleteTextures(id)
 }

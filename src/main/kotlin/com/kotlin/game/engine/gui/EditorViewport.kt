@@ -1,6 +1,8 @@
 package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.core.port.GraphicsPort
+import com.kotlin.game.engine.core.port.ViewportSurface
 import com.kotlin.game.engine.scene.*
 import imgui.type.ImString
 import java.nio.file.Path
@@ -18,12 +20,12 @@ import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW.*
 
 /** Renders the scene into an editor panel and handles viewport input. */
-class EditorViewport(private val session: EditorSession, private val input: Input) : AutoCloseable {
+class EditorViewport(private val session: EditorSession, private val input: Input, private val graphics: GraphicsPort, private val gui: GuiSystem) : AutoCloseable {
     val camera = Camera(INITIAL_WIDTH, INITIAL_HEIGHT).also {
         it.position.set(0f, INITIAL_CAMERA_HEIGHT, INITIAL_CAMERA_DISTANCE)
         it.rotation.x = INITIAL_CAMERA_PITCH
     }
-    private val target = ViewportTarget()
+    private val target: ViewportSurface = graphics.createViewport()
     private var operation = Operation.TRANSLATE
     private var local = false
     private var snapping = false
@@ -41,7 +43,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     private var viewProjection = Matrix4f()
 
     /** Renders the scene texture and handles viewport tools. */
-    fun render(renderer: MasterRenderer, playerCamera: Camera, dt: Float, onPlay: () -> Unit) {
+    fun render(playerCamera: Camera, dt: Float, onPlay: () -> Unit) {
         ImGui.begin("Viewport")
         if (ImGui.button("Play")) { if (session.mode == EditorSession.Mode.EDIT) onPlay(); session.play() }
         ImGui.sameLine()
@@ -82,11 +84,11 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
             session.scene.settings = settings
             ImGui.endDisabled()
             ImGui.inputText("Shader directory", shaderDirectory)
-            if (ImGui.button("Reload shaders")) renderer.reloadShaders(Path.of(shaderDirectory.get()))
-            renderer.shaderError?.let { ImGui.textWrapped(it) }
-            if (ImGui.checkbox("Frustum culling", renderer.culling)) renderer.culling = !renderer.culling
+            if (ImGui.button("Reload shaders")) graphics.reloadShaders(Path.of(shaderDirectory.get()))
+            graphics.shaderError?.let { ImGui.textWrapped(it) }
+            if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
         }
-        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds, RenderStats.drawCalls, RenderStats.triangles, renderer.culledObjects))
+        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds, graphics.drawCalls, graphics.triangles, graphics.culledObjects))
         ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
         x = ImGui.getCursorScreenPosX(); y = ImGui.getCursorScreenPosY()
         width = ImGui.getContentRegionAvailX().coerceAtLeast(MINIMUM_VIEWPORT_SIZE)
@@ -94,11 +96,11 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         val activeCamera = if (session.mode == EditorSession.Mode.EDIT) camera else playerCamera
         activeCamera.updateProjection(width.toInt(), height.toInt())
         target.bind(width.toInt(), height.toInt())
-        RenderStats.reset()
-        renderer.render(session.scene, activeCamera)
-        if (session.mode == EditorSession.Mode.EDIT) session.selected?.let { renderer.outline(it, activeCamera) }
+        graphics.resetStats()
+        graphics.render(session.scene, activeCamera)
+        if (session.mode == EditorSession.Mode.EDIT) session.selected?.let { graphics.outline(it, activeCamera) }
         target.unbind()
-        ImGui.image(target.texture.toLong(), width, height, 0f, 1f, 1f, 0f)
+        gui.image(target, width, height)
         val hovered = ImGui.isItemHovered()
         if (input.isKeyJustPressed(GLFW_KEY_ESCAPE)) input.setCursorMode(false)
         if (session.mode == EditorSession.Mode.EDIT) {

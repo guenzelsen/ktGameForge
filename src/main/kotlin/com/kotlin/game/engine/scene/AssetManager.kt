@@ -1,23 +1,25 @@
 package com.kotlin.game.engine.scene
 
 import com.kotlin.game.engine.data.Data
-import com.kotlin.game.engine.graphics.Mesh
-import com.kotlin.game.engine.graphics.Skybox
-import com.kotlin.game.engine.graphics.Texture
+import com.kotlin.game.engine.core.port.GraphicsResourceFactory
+import com.kotlin.game.engine.core.port.MeshResource
+import com.kotlin.game.engine.core.port.SkyboxResource
+import com.kotlin.game.engine.core.port.TextureResource
+import com.kotlin.game.engine.graphics.MeshData
 import com.kotlin.game.engine.io.ModelLoader
 import java.nio.file.Files
 import java.nio.file.Path
 
 /** Owns all GPU resources referenced by scene objects. Close after the final scene is discarded. */
-class AssetManager : AutoCloseable {
-    private val models = HashMap<String, List<Mesh>>()
-    private val floors = HashMap<Float, Mesh>()
-    private val textures = HashMap<String, Texture>()
-    private val skyboxes = HashMap<List<String>, Skybox>()
+class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseable {
+    private val models = HashMap<String, List<MeshResource>>()
+    private val floors = HashMap<Float, MeshResource>()
+    private val textures = HashMap<String, TextureResource>()
+    private val skyboxes = HashMap<List<String>, SkyboxResource>()
     private val extracted = Files.createTempDirectory("kotlin-engine-assets-")
 
     /** Loads and caches one mesh from a model asset. */
-    fun model(path: String, mesh: Int): Mesh {
+    fun model(path: String, mesh: Int): MeshResource {
         val parts = models.getOrPut(path) {
             val file = extract(path)
             // Assimp resolves MTL files next to OBJ files.
@@ -26,7 +28,7 @@ class AssetManager : AutoCloseable {
                     extract(relativeAsset(path, line.trim().substringAfter("mtllib ").trim()))
                 }
             }
-            ModelLoader.loadModel(file.toString())
+            uploadMeshes(ModelLoader.loadModel(file.toString()))
         }
         require(mesh in parts.indices) { "Model '$path' has no mesh $mesh" }
         return parts[mesh]
@@ -51,19 +53,30 @@ class AssetManager : AutoCloseable {
     }
 
     /** Returns the cached built-in cube mesh. */
-    fun cube(): Mesh = models.getOrPut("builtin:cube") {
-        listOf(Mesh(Data.vertices, Data.textCoords, Data.normals, Data.indices))
+    fun cube(): MeshResource = models.getOrPut("builtin:cube") {
+        listOf(graphics.createMesh(MeshData(Data.vertices, Data.textCoords, Data.normals, Data.indices)))
     }.single()
 
     /** Returns a cached floor mesh of the requested size. */
-    fun floor(size: Float): Mesh = floors.getOrPut(size) { Data.generateFloorMesh(size) }
+    fun floor(size: Float): MeshResource = floors.getOrPut(size) { graphics.createMesh(Data.generateFloorMesh(size)) }
     /** Loads and caches a texture asset. */
-    fun texture(path: String): Texture = textures.getOrPut(path) { Texture(extract(path).toString()) }
+    fun texture(path: String): TextureResource = textures.getOrPut(path) { graphics.createTexture(extract(path).toString()) }
     /** Loads and caches the six faces of a skybox. */
-    fun skybox(paths: List<String>): Skybox = skyboxes.getOrPut(paths.toList()) { Skybox(paths.map { extract(it).toString() }) }
+    fun skybox(paths: List<String>): SkyboxResource = skyboxes.getOrPut(paths.toList()) { graphics.createSkybox(paths.map { extract(it).toString() }) }
 
     /** Resolves a model material texture to an asset path. */
-    fun importedTexture(modelPath: String, mesh: Mesh): String? = mesh.importedTexture?.let { relativeAsset(modelPath, it) }
+    fun importedTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedTexture?.let { relativeAsset(modelPath, it) }
+
+    private fun uploadMeshes(data: List<MeshData>): List<MeshResource> {
+        val uploaded = ArrayList<MeshResource>(data.size)
+        try {
+            data.forEach { uploaded.add(graphics.createMesh(it)) }
+            return uploaded
+        } catch (error: Throwable) {
+            uploaded.forEach { it.close() }
+            throw error
+        }
+    }
 
     private fun relativeAsset(base: String, reference: String): String {
         val path = (Path.of(base).parent ?: Path.of("")).resolve(reference.replace('\\', '/')).normalize().toString().replace('\\', '/')
@@ -81,10 +94,10 @@ class AssetManager : AutoCloseable {
     }
 
     override fun close() {
-        models.values.flatten().forEach { it.cleanup() }
-        floors.values.forEach { it.cleanup() }
-        textures.values.forEach { it.cleanup() }
-        skyboxes.values.forEach { it.cleanup() }
+        models.values.flatten().forEach { it.close() }
+        floors.values.forEach { it.close() }
+        textures.values.forEach { it.close() }
+        skyboxes.values.forEach { it.close() }
         Files.walk(extracted).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
     }
 }

@@ -1,9 +1,7 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.graphics.Mesh
-import com.kotlin.game.engine.graphics.ShaderProgram
-import com.kotlin.game.engine.graphics.ShaderUniforms
-import com.kotlin.game.engine.graphics.Texture
+import com.kotlin.game.engine.core.port.MeshResource
+import com.kotlin.game.engine.core.port.TextureResource
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.Bounds
@@ -12,16 +10,11 @@ import java.util.UUID
 
 /** A scene node with mesh, components, and children. */
 class GameObject(
-    val mesh: Mesh?,
-    var texture: Texture? = null,
+    val mesh: MeshResource?,
+    var texture: TextureResource? = null,
     var name: String = "GameObject",
     val id: UUID = UUID.randomUUID()
 ) {
-    private companion object {
-        const val MINIMUM_RENDER_DETERMINANT = 1e-8f
-        const val DEFAULT_SPECULAR = 0.3f
-        const val DEFAULT_SHININESS = 32f
-    }
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null
     val components = ArrayList<Component>()
@@ -117,33 +110,4 @@ class GameObject(
         destMax.z = destMax.z.coerceAtLeast(srcMax.z)
     }
 
-    /** Draws this object’s mesh with its material settings. */
-    fun renderMesh(shader: ShaderProgram) {
-        val model = transform.getWorldMatrix()
-        if (kotlin.math.abs(model.determinant()) < MINIMUM_RENDER_DETERMINANT) return
-        shader.setUniform(ShaderUniforms.MODEL, model)
-
-        if (mesh != null) {
-            val material = component<MeshRenderer>()?.config
-            shader.setUniform(ShaderUniforms.COLOR, material?.color?.let { Vector3f(it[0], it[1], it[2]) } ?: mesh.color)
-            shader.setUniform(ShaderUniforms.SPECULAR, material?.specular ?: DEFAULT_SPECULAR)
-            shader.setUniform(ShaderUniforms.SHININESS, material?.shininess ?: DEFAULT_SHININESS)
-            (texture ?: Texture.WHITE).bind()
-            mesh.render()
-        }
-
-    }
-
-    /** Draws this object and its descendants. */
-    fun render(shader: ShaderProgram) {
-        renderMesh(shader)
-        children.forEach { it.render(shader) }
-    }
-
-    /** Releases resources owned by this instance. */
-    fun cleanup() {
-        children.forEach { child ->
-            child.cleanup()
-        }
-    }
 }

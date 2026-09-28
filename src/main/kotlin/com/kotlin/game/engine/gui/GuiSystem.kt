@@ -1,23 +1,19 @@
 package com.kotlin.game.engine.gui
 
+import com.kotlin.game.engine.core.port.ViewportSurface
 import imgui.ImGui
 import imgui.flag.ImGuiConfigFlags
-import imgui.gl3.ImGuiImplGl3
-import imgui.glfw.ImGuiImplGlfw
 
 /** Manages the ImGui frame and input capture. */
-class GuiSystem(private val windowHandle: Long, private val editor: Boolean = true) {
+class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = true) : AutoCloseable {
     private companion object {
         const val FONT_SCALE = 1.5f
-        const val GLSL_VERSION = "#version 330"
         const val HIERARCHY_WIDTH = 0.22f
         const val INSPECTOR_WIDTH = 0.27f
         const val ASSETS_HEIGHT = 0.2f
     }
 
     private var layoutInitialized = false
-    private val implGlfw = ImGuiImplGlfw()
-    private val implGl3 = ImGuiImplGl3()
 
     init {
         ImGui.createContext()
@@ -30,8 +26,7 @@ class GuiSystem(private val windowHandle: Long, private val editor: Boolean = tr
 
         io.fontGlobalScale = FONT_SCALE
 
-        implGlfw.init(windowHandle, true)
-        implGl3.init(GLSL_VERSION)
+        backend.initialize()
     }
 
     /** Reports whether the UI currently owns keyboard input. */
@@ -46,8 +41,7 @@ class GuiSystem(private val windowHandle: Long, private val editor: Boolean = tr
 
     /** Begins a new ImGui frame after updating input. */
     fun update(deltaTime: Float, beforeNewFrame: () -> Unit = {}) {
-        implGl3.newFrame()
-        implGlfw.newFrame()
+        backend.beginFrame()
         beforeNewFrame()
         ImGui.newFrame()
         imgui.extension.imguizmo.ImGuizmo.beginFrame()
@@ -75,13 +69,31 @@ class GuiSystem(private val windowHandle: Long, private val editor: Boolean = tr
     /** Submits ImGui drawing for the current frame. */
     fun render() {
         ImGui.render()
-        implGl3.renderDrawData(ImGui.getDrawData())
+        backend.render()
     }
 
+    /** Displays a backend viewport surface in the active ImGui panel. */
+    fun image(surface: ViewportSurface, width: Float, height: Float) = backend.image(surface, width, height)
+
     /** Releases resources owned by this instance. */
-    fun cleanup() {
-        implGl3.shutdown()
-        implGlfw.shutdown()
+    override fun close() {
+        backend.close()
         ImGui.destroyContext()
+    }
+
+    /** Disables saved UI layout for deterministic smoke runs. */
+    fun disableIniPersistence() { ImGui.getIO().setIniFilename(null) }
+
+    /** Current framebuffer width, including display scaling. */
+    fun framebufferWidth(): Int = (ImGui.getIO().displaySizeX * ImGui.getIO().displayFramebufferScaleX).toInt()
+
+    /** Current framebuffer height, including display scaling. */
+    fun framebufferHeight(): Int = (ImGui.getIO().displaySizeY * ImGui.getIO().displayFramebufferScaleY).toInt()
+
+    /** Shows a simple diagnostic panel during a frame. */
+    fun showError(title: String, message: String) {
+        ImGui.begin(title)
+        ImGui.textWrapped(message)
+        ImGui.end()
     }
 }

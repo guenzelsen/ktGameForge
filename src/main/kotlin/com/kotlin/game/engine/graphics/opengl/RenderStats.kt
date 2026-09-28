@@ -1,4 +1,4 @@
-package com.kotlin.game.engine.graphics
+package com.kotlin.game.engine.graphics.opengl
 
 /** Counts actual scene GL submissions, including shadows/skybox/outlines; excludes ImGui. */
 object RenderStats {

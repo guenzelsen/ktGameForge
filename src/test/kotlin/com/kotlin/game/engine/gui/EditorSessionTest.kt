@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.gui
 
+import com.kotlin.game.engine.graphics.UnusedGraphicsResources
 import com.kotlin.game.engine.scene.*
 import com.kotlin.game.engine.math.Transform
 import org.joml.Matrix4f
@@ -8,7 +9,7 @@ import kotlin.test.*
 
 class EditorSessionTest {
     private fun withSession(test: (Scene, EditorSession) -> Unit) {
-        AssetManager().use { assets ->
+        AssetManager(UnusedGraphicsResources).use { assets ->
             val scene = Scene()
             val session = EditorSession(scene) { ScenePersistence.apply(scene, it, assets) }
             test(scene, session)

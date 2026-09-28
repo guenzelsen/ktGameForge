@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.scene
 
+import com.kotlin.game.engine.graphics.UnusedGraphicsResources
 import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.input.ObjectInteraction
 import com.kotlin.game.engine.physics.Ray
@@ -9,7 +10,7 @@ import kotlin.test.*
 
 class ComponentPersistenceTest {
     @Test fun `component edits survive undo redo and play isolation`() {
-        AssetManager().use { assets ->
+        AssetManager(UnusedGraphicsResources).use { assets ->
             val scene = Scene()
             val editor = EditorSession(scene) { ScenePersistence.apply(scene, it, assets) }
             val obj = GameObject(null).also { it.components.add(Light()) }

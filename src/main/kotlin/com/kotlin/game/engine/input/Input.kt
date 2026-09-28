@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFWMouseButtonCallback
 import org.lwjgl.glfw.GLFWScrollCallback
 
 /** Tracks GLFW input while forwarding callbacks to ImGui. */
-class Input(private val windowHandle: Long) {
+class Input(private val windowHandle: Long) : AutoCloseable {
     private val keys = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
     private val buttons = BooleanArray(GLFW.GLFW_MOUSE_BUTTON_LAST + 1)
     private val keysLast = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
@@ -95,6 +95,9 @@ class Input(private val windowHandle: Long) {
         return if (key in keys.indices) keys[key] && !keysLast[key] else false
     }
 
+    /** Reports a new Escape key press. */
+    fun isEscapeJustPressed(): Boolean = isKeyJustPressed(GLFW.GLFW_KEY_ESCAPE)
+
     /** Returns whether a mouse button is down. */
     fun isMouseButtonPressed(button: Int, guiCaptures: Boolean = false): Boolean {
         if (guiCaptures) return false
@@ -106,6 +109,10 @@ class Input(private val windowHandle: Long) {
         if (guiCaptures) return false
         return if (button in buttons.indices) buttons[button] && !buttonsLast[button] else false
     }
+
+    /** Reports a new primary mouse button press. */
+    fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean = false): Boolean =
+        isMouseButtonJustPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT, guiCaptures)
 
     /** Applies mouse movement to the camera when rotation is allowed. */
     fun updateMouse(camera: Camera, allowRotation: Boolean) {
@@ -138,7 +145,7 @@ class Input(private val windowHandle: Long) {
     }
 
     /** Releases resources owned by this instance. */
-    fun cleanup() {
+    override fun close() {
         glfwSetKeyCallback(windowHandle, prevKeyCallback)?.free()
         glfwSetMouseButtonCallback(windowHandle, prevMouseCallback)?.free()
         glfwSetScrollCallback(windowHandle, prevScrollCallback)?.free()
