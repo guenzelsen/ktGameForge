@@ -16,21 +16,28 @@ class ShaderProgram(
     private val matrixBuffer: FloatBuffer = MemoryUtil.memAllocFloat(16)
 
     init {
-        val vertexId = compileShader(GL20.GL_VERTEX_SHADER, vertexSource)
-        val fragmentId = compileShader(GL20.GL_FRAGMENT_SHADER, fragmentSource)
-
-        programId = GL20.glCreateProgram()
-        GL20.glAttachShader(programId, vertexId)
-        GL20.glAttachShader(programId, fragmentId)
-        GL20.glLinkProgram(programId)
-
-        if (GL20.glGetProgrami(programId, GL20.GL_LINK_STATUS) == GL11.GL_FALSE) {
-            throw RuntimeException("Link Error: " + GL20.glGetProgramInfoLog(programId))
+        var vertexId = 0
+        var fragmentId = 0
+        var program = 0
+        try {
+            vertexId = compileShader(GL20.GL_VERTEX_SHADER, vertexSource)
+            fragmentId = compileShader(GL20.GL_FRAGMENT_SHADER, fragmentSource)
+            program = GL20.glCreateProgram()
+            GL20.glAttachShader(program, vertexId)
+            GL20.glAttachShader(program, fragmentId)
+            GL20.glLinkProgram(program)
+            check(GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != GL11.GL_FALSE) {
+                "Link Error: " + GL20.glGetProgramInfoLog(program)
+            }
+            programId = program
+        } catch (error: Throwable) {
+            if (program != 0) GL20.glDeleteProgram(program)
+            MemoryUtil.memFree(matrixBuffer)
+            throw error
+        } finally {
+            if (vertexId != 0) GL20.glDeleteShader(vertexId)
+            if (fragmentId != 0) GL20.glDeleteShader(fragmentId)
         }
-
-        // We can delete the individual shaders once linked
-        GL20.glDeleteShader(vertexId)
-        GL20.glDeleteShader(fragmentId)
     }
 
     fun createUniform(uniformName: String) {
@@ -39,6 +46,10 @@ class ShaderProgram(
             throw RuntimeException("Could not find uniform: $uniformName")
         }
         uniforms[uniformName] = uniformLocation
+    }
+
+    fun setUniform(uniformName: String, value: Float) {
+        uniforms[uniformName]?.let { GL20.glUniform1f(it, value) }
     }
 
     fun setUniform(uniformName: String, value: Int) {
@@ -78,7 +89,9 @@ class ShaderProgram(
         GL20.glCompileShader(shaderId)
 
         if (GL20.glGetShaderi(shaderId, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
-            throw RuntimeException("Compile Error: " + GL20.glGetShaderInfoLog(shaderId))
+            val log = GL20.glGetShaderInfoLog(shaderId)
+            GL20.glDeleteShader(shaderId)
+            throw RuntimeException("Compile Error: $log")
         }
         return shaderId
     }

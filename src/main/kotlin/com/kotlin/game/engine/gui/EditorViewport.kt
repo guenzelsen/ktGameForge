@@ -1,6 +1,9 @@
 package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.scene.*
+import imgui.type.ImString
+import java.nio.file.Path
 import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.*
@@ -25,6 +28,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     private var colliders = false
     private var rays = false
     private var lights = false
+    private val shaderDirectory = ImString("src/main/resources/shaders", 512)
     private var lastRay: Ray? = null
     private var x = 0f
     private var y = 0f
@@ -56,6 +60,26 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         ImGui.sameLine(); if (ImGui.checkbox("Colliders", colliders)) colliders = !colliders
         ImGui.sameLine(); if (ImGui.checkbox("Raycasts", rays)) rays = !rays
         ImGui.sameLine(); if (ImGui.checkbox("Light", lights)) lights = !lights
+        if (ImGui.collapsingHeader("Rendering settings")) {
+            ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+            var settings = session.scene.settings
+            val spawn = settings.spawn.toFloatArray()
+            if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
+            if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
+            if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
+                for (size in listOf(512, 1024, 2048, 4096)) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
+                ImGui.endCombo()
+            }
+            settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
+                shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
+            session.scene.settings = settings
+            ImGui.endDisabled()
+            ImGui.inputText("Shader directory", shaderDirectory)
+            if (ImGui.button("Reload shaders")) renderer.reloadShaders(Path.of(shaderDirectory.get()))
+            renderer.shaderError?.let { ImGui.textWrapped(it) }
+            if (ImGui.checkbox("Frustum culling", renderer.culling)) renderer.culling = !renderer.culling
+        }
+        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * 1000, session.scene.physicsMilliseconds, RenderStats.drawCalls, RenderStats.triangles, renderer.culledObjects))
         ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
         x = ImGui.getCursorScreenPosX(); y = ImGui.getCursorScreenPosY()
         width = ImGui.getContentRegionAvailX().coerceAtLeast(1f)
@@ -63,6 +87,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         val activeCamera = if (session.mode == EditorSession.Mode.EDIT) camera else playerCamera
         activeCamera.updateProjection(width.toInt(), height.toInt())
         target.bind(width.toInt(), height.toInt())
+        RenderStats.reset()
         renderer.render(session.scene, activeCamera)
         if (session.mode == EditorSession.Mode.EDIT) session.selected?.let { renderer.outline(it, activeCamera) }
         target.unbind()
@@ -89,10 +114,12 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         ImGui.getWindowDrawList().pushClipRect(x, y, x + width, y + height, true)
         ImGuizmo.setDrawList(); ImGuizmo.setRect(x, y, width, height); ImGuizmo.setOrthographic(false)
         if (grid) ImGuizmo.drawGrid(view, projection, Matrix4f().get(FloatArray(16)), 50f)
-        if (colliders) session.objects().forEach { it.getAABB()?.let { box -> drawBox(box, 0xff55dd55.toInt()) } }
+        if (colliders) session.objects().forEach { it.colliderBounds()?.let { box -> drawBox(box, 0xff55dd55.toInt()) } }
         if (lights) {
-            val light = Vector3f(10f, 20f, 2f)
+            for (obj in session.objects().filter { it.component<Light>() != null }) {
+            val light = obj.transform.getWorldMatrix().getTranslation(Vector3f())
             for (axis in 0..2) line(Vector3f(light).apply { setComponent(axis, get(axis) - 0.6f) }, Vector3f(light).apply { setComponent(axis, get(axis) + 0.6f) }, 0xff55ffff.toInt())
+        }
         }
         if (rays) lastRay?.let { line(it.origin, Vector3f(it.origin).add(Vector3f(it.direction).mul(100f)), 0xffee66ff.toInt()) }
         if (session.mode == EditorSession.Mode.EDIT) {

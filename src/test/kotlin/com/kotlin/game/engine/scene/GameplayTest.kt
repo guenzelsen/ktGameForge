@@ -1,0 +1,99 @@
+package com.kotlin.game.engine.scene
+
+import com.kotlin.game.engine.physics.PhysicsSystem
+import com.kotlin.game.engine.physics.Ray
+import org.joml.Vector3f
+import org.junit.jupiter.api.Test
+import kotlin.test.*
+
+class GameplayTest {
+    private fun body(type: String, x: Float = 0f) = GameObject(null).also {
+        it.transform.position.x = x
+        it.setComponents(listOf(ComponentFile(type = "collider"), ComponentFile(type = "rigidBody", body = type, gravity = false)))
+    }
+
+    @Test fun `lifecycle is once per simulation and pairs destruction on replacement`() {
+        val events = mutableListOf<String>()
+        val scene = Scene()
+        val obj = body("static")
+        val component = object : KotlinBehavior(ComponentFile(type = "behavior")) {
+            override fun onCreate(owner: GameObject, scene: Scene) { events.add("create") }
+            override fun onUpdate(owner: GameObject, scene: Scene, dt: Float) { events.add("update") }
+            override fun onDestroy(owner: GameObject, scene: Scene) { events.add("destroy") }
+        }
+        obj.components.add(component); scene.add(obj)
+        scene.update(0f); scene.update(0f)
+        obj.components.remove(component); scene.update(0f); scene.cleanup()
+        assertEquals(listOf("create", "update", "update", "destroy"), events)
+    }
+
+    @Test fun `crate activates plate opens door completes exit and restarts`() {
+        val scene = Scene()
+        val crate = body("dynamic", 4f)
+        val plate = body("trigger")
+        val door = body("static", 8f)
+        door.components.add(Door(ComponentFile(type = "behavior", behavior = "door", travel = 3f)))
+        plate.components.add(PressurePlate(ComponentFile(type = "behavior", target = door.id.toString())))
+        val exit = body("trigger", 12f)
+        exit.components.add(Exit(ComponentFile(type = "behavior", behavior = "exit")))
+        listOf(crate, plate, door, exit).forEach(scene::add)
+        scene.update(1f / 60f)
+        assertFalse(scene.plateActive)
+        crate.transform.position.x = 0f
+        repeat(120) { scene.update(1f / 60f) }
+        assertTrue(scene.plateActive)
+        assertEquals(3f, door.transform.position.y, 0.001f)
+        scene.playerPosition.set(12f, 1f, 0f); scene.update(1f / 60f)
+        assertTrue(scene.completed)
+        crate.transform.position.x = 4f; scene.update(1f / 60f)
+        assertFalse(scene.plateActive)
+        scene.cleanup(); assertFalse(scene.completed)
+    }
+
+    @Test fun `triggers do not block and masks filter overlap events`() {
+        val scene = Scene(); val trigger = body("trigger"); val crate = body("dynamic")
+        scene.add(trigger); scene.add(crate)
+        assertFalse(PhysicsSystem.isColliding(crate.colliderBounds()!!, scene, crate))
+        crate.component<Collider>()!!.config = ComponentFile(mask = 2)
+        assertFalse(PhysicsSystem.layersMatch(trigger, crate))
+        assertNull(PhysicsSystem.raycast(Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f)), scene, 4f))
+    }
+
+    @Test fun `prefabs remap internal behavior links and preserve material components`() {
+        val root = body("static"); val child = body("trigger"); root.addChild(child)
+        child.components.add(PressurePlate(ComponentFile(type = "behavior", target = root.id.toString())))
+        root.components.add(MeshRenderer(ComponentFile(type = "meshRenderer", texture = "textures/white.png", specular = 0.7f)))
+        val file = SceneFile(objects = listOf(ScenePersistence.captureObject(root)))
+        val clone = Prefabs.instantiate(SceneFiles.decode(SceneFiles.encode(file)))
+        assertNotEquals(root.id.toString(), clone.id)
+        assertEquals(clone.id, clone.children.single().components!!.last().target)
+        assertEquals(0.7f, clone.components!!.last().specular)
+    }
+
+    @Test fun `held crate dropped inside a trigger activates without requiring reentry`() {
+        val scene = Scene(); val crate = body("dynamic"); val plate = body("trigger")
+        plate.components.add(PressurePlate(ComponentFile(type = "behavior")))
+        scene.add(crate); scene.add(plate); crate.held = true
+        scene.update(0f); assertFalse(scene.plateActive)
+        crate.held = false; scene.update(0f); assertTrue(scene.plateActive)
+    }
+    @Test fun `resolved solid contact emits enter and exit`() {
+        val scene = Scene()
+        val floor = body("static").also { it.transform.position.y = -1f }
+        val falling = body("dynamic").also {
+            it.transform.position.y = 0.1f
+            it.component<RigidBody>()!!.config = ComponentFile(type = "rigidBody", body = "dynamic", gravity = true)
+        }
+        var entered = 0; var exited = 0
+        falling.components.add(object : Component(ComponentFile(type = "behavior")) {
+            override fun onEnter(owner: GameObject, other: GameObject, scene: Scene) { entered++ }
+            override fun onExit(owner: GameObject, other: GameObject, scene: Scene) { exited++ }
+        })
+        scene.add(floor); scene.add(falling)
+        repeat(120) { scene.update(1f / 60f) }
+        assertTrue(entered > 0)
+        falling.transform.position.x = 10f; scene.update(1f / 60f)
+        assertTrue(exited > 0)
+    }
+
+}

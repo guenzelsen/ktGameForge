@@ -11,17 +11,36 @@ import java.util.UUID
 
 class GameObject(
     val mesh: Mesh?,
-    val texture: Texture? = null,
+    var texture: Texture? = null,
     var name: String = "GameObject",
     val id: UUID = UUID.randomUUID()
 ) {
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null
+    val components = ArrayList<Component>()
+    inline fun <reified T : Component> component(): T? = components.filterIsInstance<T>().firstOrNull()
+    fun setComponents(files: List<ComponentFile>) { components.clear(); components.addAll(files.map(Components::create)) }
+    var held = false
     val transform = Transform()
     val children = ArrayList<GameObject>()
 
     val velocity = Vector3f(0f, 0f, 0f)
-    var useGravity = false
+    private var legacyGravity = false
+    var useGravity: Boolean
+        get() = component<RigidBody>()?.config?.let { it.body == "dynamic" && it.gravity } ?: legacyGravity
+        set(value) {
+            legacyGravity = value
+            component<RigidBody>()?.let { it.config = it.config.copy(gravity = value) }
+        }
+
+    fun colliderBounds(): AABB? {
+        val collider = component<Collider>() ?: return null
+        val half = collider.config.halfExtents
+        return Bounds.transform(AABB(Vector3f(-half[0], -half[1], -half[2]).add(collider.config.center[0], collider.config.center[1], collider.config.center[2]), Vector3f(half[0], half[1], half[2]).add(collider.config.center[0], collider.config.center[1], collider.config.center[2])), transform.getWorldMatrix())
+    }
+
+    fun ownBounds(): AABB? = mesh?.let { Bounds.transform(AABB(it.min, it.max), transform.getWorldMatrix()) }
+
     var isGrounded = false
 
     fun addChild(child: GameObject) {
@@ -81,22 +100,25 @@ class GameObject(
         destMax.z = destMax.z.coerceAtLeast(srcMax.z)
     }
 
-    fun render(shader: ShaderProgram) {
-        shader.setUniform("uModel", transform.getWorldMatrix())
+    fun renderMesh(shader: ShaderProgram) {
+        val model = transform.getWorldMatrix()
+        if (kotlin.math.abs(model.determinant()) < 1e-8f) return
+        shader.setUniform("uModel", model)
 
         if (mesh != null) {
-            shader.setUniform("uColor", mesh.color)
-            if (texture != null) {
-                texture.bind()
-            } else {
-                Texture.WHITE.bind()
-            }
+            val material = component<MeshRenderer>()?.config
+            shader.setUniform("uColor", material?.color?.let { Vector3f(it[0], it[1], it[2]) } ?: mesh.color)
+            shader.setUniform("uSpecular", material?.specular ?: 0.3f)
+            shader.setUniform("uShininess", material?.shininess ?: 32f)
+            (texture ?: Texture.WHITE).bind()
             mesh.render()
         }
 
-        children.forEach { child ->
-            child.render(shader)
-        }
+    }
+
+    fun render(shader: ShaderProgram) {
+        renderMesh(shader)
+        children.forEach { it.render(shader) }
     }
 
     fun cleanup() {

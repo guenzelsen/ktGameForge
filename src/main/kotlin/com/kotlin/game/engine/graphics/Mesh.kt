@@ -77,7 +77,10 @@ class Mesh(
         }
     }
 
+    var importedTexture: String? = null
+
     fun render() {
+        RenderStats.record(vertexCount)
         GL30.glBindVertexArray(vaoId)
         // New Draw Command: Uses indices to draw triangles
         GL11.glDrawElements(GL11.GL_TRIANGLES, vertexCount, GL11.GL_UNSIGNED_INT, 0)

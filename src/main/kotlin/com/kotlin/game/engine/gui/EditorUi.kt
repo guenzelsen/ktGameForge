@@ -1,6 +1,6 @@
 package com.kotlin.game.engine.gui
 
-import com.kotlin.game.engine.scene.GameObject
+import com.kotlin.game.engine.scene.*
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneFiles
 import com.kotlin.game.engine.scene.ScenePersistence
@@ -18,6 +18,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private var selectedObject: GameObject?
         get() = session.selected
         set(value) { session.selectedId = value?.id }
+    private val prefabPath = ImString(512)
+    private val componentInspector = ComponentInspector(assets)
     private val renameInput = ImString(256)
     private var renameObject: GameObject? = null
     private val catalog = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }.orEmpty()
@@ -67,8 +69,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         if (ImGui.button("Create Empty")) session.create(GameObject(null, name = "Empty"))
         ImGui.sameLine()
-        if (ImGui.button("Cube")) session.create(GameObject(assets.cube(), name = "Cube").also { it.geometryRef = com.kotlin.game.engine.scene.GeometryFile("cube") })
-        if (ImGui.button("Floor")) session.create(GameObject(assets.floor(10f), name = "Floor").also { it.geometryRef = com.kotlin.game.engine.scene.GeometryFile("floor", size = 10f) })
+        if (ImGui.button("Cube")) createGeometry("cube")
+        if (ImGui.button("Floor")) createGeometry("floor")
         ImGui.sameLine()
         if (ImGui.button("Undo")) session.undo()
         ImGui.sameLine()
@@ -97,6 +99,23 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         ImGui.end()
         ImGui.begin("Assets")
         ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        ImGui.inputText("Prefab path", prefabPath)
+        if (ImGui.button("Save selected prefab")) {
+            try {
+                val obj = requireNotNull(selectedObject) { "Select an object first" }
+                SceneFiles.write(Path.of(prefabPath.get()), SceneFile(objects = listOf(ScenePersistence.captureObject(obj))))
+            } catch (e: Exception) { errorMessage = e.message }
+        }
+        if (ImGui.button("Instantiate prefab")) {
+            try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(Path.of(prefabPath.get()))), assets)) }
+            catch (e: Exception) { errorMessage = e.message }
+        }
+        for (path in catalog.filter { it.endsWith(".prefab.json") }) {
+            if (ImGui.button("Insert $path")) {
+                try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.decode(javaClass.getResource("/$path")!!.readText())), assets)) }
+                catch (e: Exception) { errorMessage = e.message }
+            }
+        }
         ImGui.text("Models (insert all meshes)")
         for (path in catalog.filter { it.endsWith(".obj", true) }) {
             if (ImGui.button(path)) {
@@ -173,6 +192,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         ImGui.separator()
 
+        componentInspector.render(obj, scene)
+
         // PHYSICS CONTROLS
         // ImGui.checkbox returns true if the value changed
         if (ImGui.checkbox("Use Gravity", obj.useGravity)) {
@@ -180,9 +201,17 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         }
     }
 
+    private fun createGeometry(type: String) {
+        val file = ObjectFile(java.util.UUID.randomUUID().toString(), if (type == "cube") "Cube" else "Floor",
+            geometry = GeometryFile(type, size = if (type == "floor") 10f else null))
+        session.create(ScenePersistence.buildObject(file, assets))
+    }
+
     private fun newScene() {
         onSceneReplaced()
+        scene.cleanup()
         scene.gameObjects.clear()
+        scene.settings = SceneSettings()
         scene.skybox = null
         scene.skyboxRefs = null
         selectedObject = null

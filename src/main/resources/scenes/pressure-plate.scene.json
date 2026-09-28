@@ -1,0 +1,565 @@
+{
+  "version": 2,
+  "objects": [
+    {
+      "id": "ff90b18b-ee85-57ea-8bac-38c4b3c2f7ea",
+      "name": "Floor",
+      "position": [
+        0,
+        -0.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        1,
+        24
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.32,
+            0.38,
+            0.45
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "91928a00-6e4c-5ba7-a881-26427b50af81",
+      "name": "Crate",
+      "position": [
+        -1,
+        0.6,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": true,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.65,
+            0.32,
+            0.12
+          ],
+          "texture": "textures/texture.png"
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "dynamic",
+          "gravity": true
+        },
+        {
+          "type": "interactable"
+        }
+      ]
+    },
+    {
+      "id": "c59d4b39-4fb5-5a4d-8c34-62cc49039ad4",
+      "name": "Plate",
+      "position": [
+        2,
+        0.12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2,
+        0.24,
+        2
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.2,
+            0.65,
+            0.25
+          ]
+        },
+        {
+          "type": "collider",
+          "halfExtents": [
+            0.5,
+            2,
+            0.5
+          ]
+        },
+        {
+          "type": "rigidBody",
+          "body": "trigger",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "pressurePlate",
+          "target": "1a4d600f-fdf5-5d43-99bb-340f7de1351e"
+        }
+      ]
+    },
+    {
+      "id": "1a4d600f-fdf5-5d43-99bb-340f7de1351e",
+      "name": "Door",
+      "position": [
+        0,
+        1.5,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        3,
+        3,
+        0.5
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.55,
+            0.18,
+            0.12
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "door",
+          "travel": 3.5
+        }
+      ]
+    },
+    {
+      "id": "1515ac41-e0f6-540a-a444-5ba92d50c6ab",
+      "name": "Exit",
+      "position": [
+        0,
+        1,
+        -9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2,
+        2,
+        2
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.15,
+            0.55,
+            0.7
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "trigger",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "exit"
+        }
+      ]
+    },
+    {
+      "id": "2c8f2c60-6021-56cd-af43-b5af4d9f0516",
+      "name": "Left wall",
+      "position": [
+        -8,
+        1.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        3,
+        24
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "45f3ec75-822e-53af-b53e-c5a3dace75e5",
+      "name": "Right wall",
+      "position": [
+        8,
+        1.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        3,
+        24
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "e0018d1b-7202-568d-bb28-cc8da3fa5690",
+      "name": "Back wall",
+      "position": [
+        0,
+        1.5,
+        -12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        3,
+        0.5
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "68a14978-18ee-53c6-b90b-03ce7abd7067",
+      "name": "Front wall",
+      "position": [
+        0,
+        1.5,
+        12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        3,
+        0.5
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "d22fbef2-efff-5ab3-8c45-430fedfe9e29",
+      "name": "Door left",
+      "position": [
+        -4.75,
+        1.5,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        6.5,
+        3,
+        0.5
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "3f16fbe2-d13b-5a75-a67a-4aa313d76585",
+      "name": "Door right",
+      "position": [
+        4.75,
+        1.5,
+        -5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        6.5,
+        3,
+        0.5
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": false,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.45,
+            0.48,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ]
+    },
+    {
+      "id": "238546ac-e8b5-5b20-8907-a00ed9b650d7",
+      "name": "Sun",
+      "position": [
+        0,
+        10,
+        0
+      ],
+      "rotation": [
+        -55,
+        -30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "lightKind": "directional",
+          "intensity": 0.85,
+          "color": [
+            1,
+            0.94,
+            0.82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ca3c880a-f148-5b58-8139-5b06dae4aae6",
+      "name": "Lamp",
+      "position": [
+        2,
+        3,
+        1
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "intensity": 2,
+          "range": 9,
+          "color": [
+            0.4,
+            0.65,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "spawn": [
+      0,
+      1.8,
+      6
+    ],
+    "shadows": true,
+    "shadowResolution": 2048,
+    "shadowBias": 0.002,
+    "shadowExtent": 25
+  }
+}

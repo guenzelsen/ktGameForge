@@ -1,8 +1,8 @@
 # Game engine development agenda
 
-The next major milestone is a small playable level that can be built in the editor, saved, reopened, and played without editing Kotlin code.
+The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-This agenda is based on a source review on September 25, 2026. Milestones are ordered by dependency; they are not time estimates. Runtime behavior has not been verified as part of this review.
+This agenda is based on a source review on September 25, 2026. Milestones are ordered by dependency; they are not time estimates. Milestones 4–6 were implemented and reviewed on September 27, 2026; Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Current foundation
 
@@ -65,13 +65,15 @@ Progress: the editor now provides hierarchy actions, a bundled-model asset brows
 
 Use a small interaction demo to guide the engine's architecture.
 
-- [ ] Introduce a lightweight component API for mesh renderers, colliders, rigid bodies, lights, and Kotlin behaviors, with clear creation/update/destruction hooks.
-- [ ] Extend scene serialization and the inspector to support components.
-- [ ] Separate static bodies, dynamic bodies, and trigger volumes; add collision layers and enter/exit events.
-- [ ] Add configurable input actions, interaction distance limits, and explicit interaction eligibility.
-- [ ] Add reusable object templates (prefabs), beginning with instantiate-and-save support.
-- [ ] Add audio playback and a minimal gameplay HUD.
-- [ ] Build a sample: pick up a crate, place it on a pressure plate, open a door, and reach an exit.
+- [x] Introduce a lightweight component API for mesh renderers, colliders, rigid bodies, lights, and Kotlin behaviors, with clear creation/update/destruction hooks.
+- [x] Extend scene serialization and the inspector to support components.
+- [x] Separate static bodies, dynamic bodies, and trigger volumes; add collision layers and enter/exit events.
+- [x] Add configurable input actions, interaction distance limits, and explicit interaction eligibility.
+- [x] Add reusable object templates (prefabs), beginning with instantiate-and-save support.
+- [x] Add audio playback and a minimal gameplay HUD.
+- [x] Build a sample: pick up a crate, place it on a pressure plate, open a door, and reach an exit.
+
+Progress: version 2 scenes serialize mesh renderer, collider, rigid body, light, interaction, and registered Kotlin behavior components. The inspector supports their configuration; prefab instances and duplicates remap internal IDs. Static/dynamic/trigger bodies, collision masks and enter/exit events, configurable input actions and pickup distance, WAV effects, a gameplay HUD, and the crate/plate/door/exit sample are implemented. The packaged gameplay integration check completed the puzzle through the shared interaction/simulation APIs and verified Play/Stop restart. Review fixes include held-crate trigger activation, multiple plates controlling a door, lifecycle cleanup, prefab links, and version 1 hierarchy migration. Audible output and complete hands-on interaction coverage remain unverified.
 
 **Done when:** several objects can share behaviors, and the sample level can be completed and restarted through Play/Stop.
 
@@ -79,21 +81,25 @@ Use a small interaction demo to guide the engine's architecture.
 
 Make scene appearance configurable through the editor.
 
-- [ ] Introduce editable materials with texture, tint, and specular settings, including imported material textures.
-- [ ] Add scene light objects with color, intensity, and range; support directional and point lights.
-- [ ] Add directional shadow mapping with editor controls for shadow quality and bias.
-- [ ] Establish consistent color handling and add tone mapping if an HDR render target is introduced.
-- [ ] Add shader reload with visible compile errors and keep the last working shader on failure.
+- [x] Introduce editable materials with texture, tint, and specular settings, including imported material textures.
+- [x] Add scene light objects with color, intensity, and range; support directional and point lights.
+- [x] Add directional shadow mapping with editor controls for shadow quality and bias.
+- [x] Establish consistent color handling and add tone mapping if an HDR render target is introduced.
+- [x] Add shader reload with visible compile errors and keep the last working shader on failure.
+
+Progress: the inspector edits texture/tint/specular materials and directional/point lights; imported OBJ diffuse texture references survive scene saves. The first directional light casts filtered shadows with saved quality/bias/coverage settings. Texture, tint and light inputs use sRGB with linear lighting and one output encoding; the target remains LDR, so HDR tone mapping is not required. Surface shader reload reports compile/link/uniform errors and retains the last working program. Linux desktop checks verified textured rendering, shadows, failed reload recovery, and clean shutdown; screenshots were inspected. Review fixes include inverse-transpose normals, shadow framebuffer restoration, singular transforms, and cleanup of failed shader allocations.
 
 **Done when:** a saved scene preserves material/light edits and shows textured objects casting stable shadows.
 
 ## 6. Measure performance and ship a demo
 
-- [ ] Add frame-time, draw-call, triangle-count, and physics-time diagnostics.
-- [ ] Add frustum culling, then consider instancing repeated meshes if measurements show draw-call overhead.
-- [ ] Add a collision broad phase when object counts make pair checks a measured bottleneck.
-- [ ] Build distributions with assets included and test launch outside the source checkout.
-- [ ] Add a startup scene setting and a game mode that launches without editor panels.
+- [x] Add frame-time, draw-call, triangle-count, and physics-time diagnostics.
+- [x] Add frustum culling, then consider instancing repeated meshes if measurements show draw-call overhead.
+- [x] Add a collision broad phase when object counts make pair checks a measured bottleneck.
+- [x] Build distributions with assets included and test launch outside the source checkout.
+- [x] Add a startup scene setting and a game mode that launches without editor panels.
+
+Progress: frame/physics timings, submitted draw/triangle counts and culled-object counts are visible in the viewport. Frustum culling and measured sweep-and-prune overlap detection are implemented. The 1,000-collider benchmark reduced candidate checks from 499,500 to 4,500; the demo's 21 submissions do not justify instancing. ZIP/TAR distributions include assets and documentation; the installed Linux game and editor both passed from `/tmp`. Startup configuration, external overrides, and `--game` launch without editor panels are supported. Build and 31 regression tests pass. Platform/methodology details and performance baselines are documented in [docs/VERIFICATION.md](docs/VERIFICATION.md); macOS/Windows desktop checks remain unverified.
 
 **Done when:** another person can launch the packaged demo, play the sample level, and exit cleanly; performance is measured against a documented scene and target machine.
 
@@ -111,8 +117,10 @@ Choose these according to the game you want to build:
 
 Networking and a full ECS redesign should follow a concrete game requirement. Reassess priorities after the pressure-plate demo exposes the engine's actual limitations.
 
-## First three tasks
+## Completion checks
 
-1. Fix shutdown/resource ownership so repeated development runs are reliable.
-2. Fix bounds and simulation timing, with focused regression tests.
-3. Implement the first scene save/load round trip; this is the first substantial new user-facing feature.
+- [x] Implement milestones 4–6 and tick completed tasks.
+- [x] Review each major update, fix findings, and record them in the verification notes.
+- [x] Pass the build and regression suite.
+- [x] Verify packaged gameplay and editor launches outside the checkout on Linux.
+- [x] Document the measured scene, target machine, launch controls, and remaining verification limits.

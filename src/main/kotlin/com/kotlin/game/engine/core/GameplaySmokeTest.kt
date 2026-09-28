@@ -1,0 +1,46 @@
+package com.kotlin.game.engine.core
+
+import com.kotlin.game.engine.graphics.*
+import com.kotlin.game.engine.gui.EditorSession
+import com.kotlin.game.engine.input.ObjectInteraction
+import com.kotlin.game.engine.physics.Ray
+import com.kotlin.game.engine.scene.*
+import org.joml.Vector3f
+
+/** Runs the bundled puzzle through the same interaction and fixed-step APIs as the player. */
+object GameplaySmokeTest {
+    fun run(editor: EditorSession, assets: AssetManager, renderer: MasterRenderer) {
+        editor.stop()
+        val original = ScenePersistence.capture(editor.scene)
+        val textured = assets.modelObject("models/textured-panel.obj")
+        check(textured.children.single().component<MeshRenderer>()!!.config.texture == "textures/texture.png")
+        val cloned = ScenePersistence.buildObject(Prefabs.instantiate(SceneFile(objects = listOf(ScenePersistence.captureObject(textured)))), assets)
+        check(cloned.children.single().texture != null)
+        editor.play()
+        val scene = editor.scene
+        val crate = scene.objects().first { it.name == "Crate" }
+        val plate = scene.objects().first { it.name == "Plate" }
+        val door = scene.objects().first { it.name == "Door" }
+        val initialDoorY = door.transform.position.y
+        val interaction = ObjectInteraction(scene)
+        check(!interaction.pickUp(Ray(Vector3f(-1f, 0.6f, 20f), Vector3f(0f, 0f, -1f))))
+        check(interaction.pickUp(Ray(Vector3f(-1f, 0.6f, 5f), Vector3f(0f, 0f, -1f))))
+        interaction.moveHeld(Vector3f(plate.transform.position).add(0f, 1f, 0f))
+        scene.update(1f / 60f); check(!scene.plateActive)
+        interaction.release()
+        repeat(180) { scene.update(1f / 60f) }
+        check(scene.plateActive && door.transform.position.y > initialDoorY + 3f)
+        scene.playerPosition.set(0f, 1.8f, -9f); scene.update(1f / 60f)
+        check(scene.completed)
+        editor.stop()
+        check(ScenePersistence.capture(scene) == original)
+        check(!scene.completed)
+        editor.play()
+        check(scene.objects().first { it.name == "Door" }.transform.position.y == initialDoorY)
+        check(!renderer.reloadShaderSources(Result.success(loadShader("vertex.vert")), Result.success("invalid GLSL")))
+        check(!renderer.shaderError.isNullOrBlank())
+        renderer.render(scene, Camera(1920, 1080)) // Last working program must still render.
+        check(renderer.reloadShaderSources(Result.success(loadShader("vertex.vert")), Result.success(loadShader("fragment.frag"))))
+        println("Gameplay smoke passed: imported texture, prefab, distance limit, pickup/drop, plate, door, exit, restart, shader failure/recovery")
+    }
+}

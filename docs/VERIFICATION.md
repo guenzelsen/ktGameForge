@@ -1,0 +1,30 @@
+# Roadmap verification — September 27, 2026
+
+Target: Linux x86_64, AMD Ryzen 7 5800X3D (16 logical CPUs), AMD Radeon RX 9070 XT, Mesa 26.2.3, OpenGL 4.6, Microsoft OpenJDK 25.0.4.1. Desktop resolution: 1920×1080. V-sync requested; measured presentation rate depends on the compositor/display.
+
+## Checks
+
+- `./gradlew build installDist --offline --no-daemon`: compile, regression tests, ZIP/TAR distributions and installed application.
+- Installed launcher from `/tmp` with `--smoke-test --gameplay-smoke-test --game`: imported diffuse texture, prefab instantiation, pickup distance, pickup/drop, pressure plate, door opening, exit completion, Play/Stop restoration, restart, failed shader reload followed by successful recovery. Then 60 frames, OpenGL error checks and clean shutdown.
+- Installed launcher from `/tmp` with `--smoke-test --editor-smoke-test`: original version 1 scene migration, create/import/duplicate/delete, undo/redo, save round trip, Play/Pause/Step/Stop and viewport selection. Then 60 frames and clean shutdown.
+- Game and editor screenshots inspected. HUD placement is fixed so saved window positions cannot hide it.
+- Audio effects are dispatched during puzzle completion. Java Sound playback is implemented and closes clips on shutdown; audible speaker output was not independently verified. An unavailable sound device is reported without blocking gameplay.
+- macOS and Windows desktop interaction remain unverified; the build matrix produces platform-specific distributions. Mouse/keyboard smoke coverage is partial; the puzzle integration check drives the same interaction/simulation APIs directly.
+
+## Measurements
+
+Bundled `scenes/pressure-plate.scene.json`: 11 cube meshes, 13 scene objects, one dynamic crate, two trigger volumes, one directional and one point light. 2048² directional shadow map, 25-unit half-width, 3×3 shadow filtering. Measurements exclude the first ten frames and cover the next fifty; these are a startup baseline, not a long-running GPU benchmark.
+
+A packaged game run measured 4.140 ms mean frame interval, 4.581 ms p95, 3.497 ms CPU frame work, and 0.077 ms scene physics. At the starting camera: 21 scene submissions, 252 triangles (including the shadow pass), one camera-culled mesh, 38 overlap candidates. ImGui submissions are excluded. Physics time covers scene simulation; player movement is included in overall CPU frame work.
+
+`./gradlew run --args=--physics-benchmark --offline --no-daemon` creates 1,000 colliders on a 100×10 grid, warms up twenty iterations, and measures one hundred iterations. Brute-force cached bounds: 1.143 ms and 499,500 checks. Sweep-and-prune including world-bound rebuilding: 0.700 ms and 4,500 checks. Randomized regression tests compare sweep results to brute force, including mirrored/rotated bounds and changing sweep order.
+
+Sweep-and-prune accelerates overlap/event pair detection. Motion resolution still queries colliders directly and uses discrete axis movement; it is not a continuous rigid-body solver. Dense overlapping scenes can still produce quadratic pair counts.
+
+With only 21 scene submissions in the demo there is no evidence that draw-call overhead warrants instancing. Instancing remains a conditional optimization, not an unfinished demo requirement.
+
+## Review findings fixed
+
+1. Gameplay: preserve collider centers for imported meshes; track held crates entering triggers so dropping inside a plate activates it; remap prefab/duplicate behavior targets; combine multiple plates controlling one door; pair lifecycle destruction with scene replacement.
+2. Rendering: inverse-transpose normals; restore framebuffer and viewport after shadows; free failed shader/program allocations; keep the previous shader after errors; decode texture, tint and light colors consistently; avoid singular transforms in rendering.
+3. Compatibility and packaging: migrate moving version 1 hierarchies into a combined collider and preserve their light; retain material components on asset insertion; keep overlap pair identity stable; prevent hidden HUD placement; reject invalid component data; preserve defaults for minimal object JSON.

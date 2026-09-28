@@ -85,3 +85,13 @@ val assetCatalog = tasks.register("assetCatalog") {
     }
 }
 tasks.processResources { from(assetCatalog) }
+
+// Include launch instructions and verification notes with each platform's native libraries.
+distributions {
+    main {
+        contents {
+            from("README.md")
+            from("docs") { into("docs") }
+        }
+    }
+}

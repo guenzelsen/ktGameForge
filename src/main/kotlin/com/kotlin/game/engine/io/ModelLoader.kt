@@ -4,6 +4,7 @@ import com.kotlin.game.engine.graphics.Mesh
 import org.joml.Vector3f
 import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
+import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.Assimp
 import java.io.File
@@ -24,7 +25,6 @@ object ModelLoader {
         val scene = Assimp.aiImportFile(
             filePath,
             Assimp.aiProcess_Triangulate or
-                    Assimp.aiProcess_FlipUVs or
                     Assimp.aiProcess_GenNormals or
                     Assimp.aiProcess_JoinIdenticalVertices
         )
@@ -37,6 +37,7 @@ object ModelLoader {
                 throw RuntimeException("Assimp scene has no root node: $filePath")
             }
             val materials = ArrayList<Vector3f>()
+            val texturePaths = ArrayList<String?>()
             val materialCount = scene.mNumMaterials()
 
             // Loop through all materials in the .mtl file
@@ -44,6 +45,10 @@ object ModelLoader {
                 val material = AIMaterial.create(scene.mMaterials()!!.get(i))
 
                 // Allocate a buffer to hold the color data
+                val texturePath = AIString.create()
+                val textureResult = Assimp.aiGetMaterialTexture(material, Assimp.aiTextureType_DIFFUSE, 0, texturePath,
+                    null as java.nio.IntBuffer?, null, null, null, null, null)
+                texturePaths.add(if (textureResult == Assimp.aiReturn_SUCCESS) texturePath.dataString() else null)
                 val colorWrapper = AIColor4D.create()
 
                 // "Get Material Color" - looking for Diffuse Color (Target, 0, 0, Output)
@@ -69,7 +74,7 @@ object ModelLoader {
             try {
                 for (i in 0 until meshCount) {
                     val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
-                    meshList.add(processMesh(aiMesh, materials))
+                    meshList.add(processMesh(aiMesh, materials).also { it.importedTexture = texturePaths.getOrNull(aiMesh.mMaterialIndex()) })
                 }
             } catch (error: Throwable) {
                 meshList.forEach { it.cleanup() }

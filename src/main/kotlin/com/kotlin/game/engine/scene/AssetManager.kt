@@ -21,8 +21,9 @@ class AssetManager : AutoCloseable {
             val file = extract(path)
             // Assimp resolves MTL files next to OBJ files.
             if (path.endsWith(".obj", ignoreCase = true)) {
-                val mtl = path.substringBeforeLast('.') + ".mtl"
-                if (javaClass.getResource("/$mtl") != null) extract(mtl)
+                Files.readAllLines(file).filter { it.trim().startsWith("mtllib ") }.forEach { line ->
+                    extract(relativeAsset(path, line.trim().substringAfter("mtllib ").trim()))
+                }
             }
             ModelLoader.loadModel(file.toString())
         }
@@ -36,6 +37,12 @@ class AssetManager : AutoCloseable {
             models.getValue(path).forEachIndexed { index, mesh ->
                 root.addChild(GameObject(mesh, name = "Mesh $index").also {
                     it.geometryRef = GeometryFile("model", path, index)
+                    val texturePath = mesh.importedTexture?.let { reference -> relativeAsset(path, reference) }
+                    it.textureRef = texturePath; it.texture = texturePath?.let(::texture)
+                    val center = org.joml.Vector3f(mesh.min).add(mesh.max).mul(0.5f)
+                    val half = org.joml.Vector3f(mesh.max).sub(mesh.min).mul(0.5f)
+                    it.setComponents(listOf(ComponentFile(type = "meshRenderer", texture = texturePath, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)),
+                        ComponentFile(type = "collider", center = listOf(center.x, center.y, center.z), halfExtents = listOf(half.x.coerceAtLeast(0.01f), half.y.coerceAtLeast(0.01f), half.z.coerceAtLeast(0.01f)))))
                 })
             }
         }
@@ -48,6 +55,13 @@ class AssetManager : AutoCloseable {
     fun floor(size: Float): Mesh = floors.getOrPut(size) { Data.generateFloorMesh(size) }
     fun texture(path: String): Texture = textures.getOrPut(path) { Texture(extract(path).toString()) }
     fun skybox(paths: List<String>): Skybox = skyboxes.getOrPut(paths.toList()) { Skybox(paths.map { extract(it).toString() }) }
+
+    fun importedTexture(modelPath: String, mesh: Mesh): String? = mesh.importedTexture?.let { relativeAsset(modelPath, it) }
+
+    private fun relativeAsset(base: String, reference: String): String {
+        val path = (Path.of(base).parent ?: Path.of("")).resolve(reference.replace('\\', '/')).normalize().toString().replace('\\', '/')
+        return SceneFiles.assetPath(path)
+    }
 
     private fun extract(path: String): Path {
         SceneFiles.assetPath(path)

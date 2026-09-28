@@ -5,7 +5,7 @@ import imgui.flag.ImGuiConfigFlags
 import imgui.gl3.ImGuiImplGl3
 import imgui.glfw.ImGuiImplGlfw
 
-class GuiSystem(private val windowHandle: Long) {
+class GuiSystem(private val windowHandle: Long, private val editor: Boolean = true) {
     private var layoutInitialized = false
     private val implGlfw = ImGuiImplGlfw()
     private val implGl3 = ImGuiImplGl3()
@@ -41,6 +41,7 @@ class GuiSystem(private val windowHandle: Long) {
         beforeNewFrame()
         ImGui.newFrame()
         imgui.extension.imguizmo.ImGuizmo.beginFrame()
+        if (!editor) return
         val dock = ImGui.dockSpaceOverViewport()
         if (!layoutInitialized) {
             val remaining = imgui.type.ImInt()

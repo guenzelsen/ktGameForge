@@ -21,3 +21,7 @@ jobs:
         if: runner.os != 'Windows'
       - run: .\gradlew.bat build
         if: runner.os == 'Windows'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-${{ runner.os }}
+          path: build/distributions/*

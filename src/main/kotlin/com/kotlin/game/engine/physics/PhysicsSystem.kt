@@ -1,7 +1,6 @@
 package com.kotlin.game.engine.physics
 
-import com.kotlin.game.engine.scene.GameObject
-import com.kotlin.game.engine.scene.Scene
+import com.kotlin.game.engine.scene.*
 import org.joml.Vector3f
 import kotlin.math.pow
 
@@ -13,9 +12,14 @@ object PhysicsSystem {
     private const val REFERENCE_STEP = 1f / 60f
 
     fun updateGameObject(obj: GameObject, dt: Float, scene: Scene) {
-        if (!obj.useGravity) return
-
-        obj.velocity.y -= GRAVITY * dt
+        if (obj.held) return
+        val body = obj.component<RigidBody>()?.config
+        if (body?.body != "dynamic" && !obj.useGravity) return
+        // Dynamic bodies operate in world space; convert the final position back to local space.
+        val parent = obj.transform.parent?.getWorldMatrix()
+        if (parent != null && kotlin.math.abs(parent.determinant()) < 1e-6f) return
+        val position = obj.transform.getWorldMatrix().getTranslation(Vector3f())
+        if (obj.useGravity) obj.velocity.y -= GRAVITY * dt
         val drag = AIR_DRAG.pow(dt / REFERENCE_STEP)
         obj.velocity.x *= drag
         obj.velocity.z *= drag
@@ -24,19 +28,19 @@ object PhysicsSystem {
 
         val yMove = obj.velocity.y * dt
 
-        val bounds = obj.getAABB() ?: return
+        val bounds = obj.colliderBounds() ?: obj.getAABB() ?: return
 
         val colliderSize = Vector3f(
             bounds.max.x - bounds.min.x,
             bounds.max.y - bounds.min.y,
             bounds.max.z - bounds.min.z
         )
-        val offset = Vector3f(bounds.min).add(bounds.max).mul(0.5f).sub(obj.transform.position)
+        val offset = Vector3f(bounds.min).add(bounds.max).mul(0.5f).sub(position)
         // horizontal move
         val horizontalVel = Vector3f(move.x, 0f, move.z)
-        moveWithSlide(obj.transform.position, horizontalVel, colliderSize, scene, obj, offset)
+        moveWithSlide(position, horizontalVel, colliderSize, scene, obj, offset)
         // vertical move
-        val hitSomething = moveVertical(obj.transform.position, yMove, colliderSize, scene, obj, offset)
+        val hitSomething = moveVertical(position, yMove, colliderSize, scene, obj, offset)
         if (hitSomething) {
             if (obj.velocity.y < 0) {
                 obj.isGrounded = true
@@ -48,16 +52,27 @@ object PhysicsSystem {
         } else {
             obj.isGrounded = false
         }
+        obj.transform.position.set(if (parent != null) parent.invert().transformPosition(position) else position)
+    }
+
+    fun layersMatch(a: GameObject, b: GameObject): Boolean {
+        val ac = a.component<Collider>()?.config ?: return true
+        val bc = b.component<Collider>()?.config ?: return true
+        return ac.layer and bc.mask != 0 && bc.layer and ac.mask != 0
     }
 
     // Helper: Returns true if 'box' hits anything in 'scene'
     fun isColliding(box: AABB, scene: Scene, ignore: GameObject?): Boolean {
-        for (obj in scene.gameObjects) {
+        for (obj in scene.objects()) {
             // Skip ourselves
-            if (obj === ignore) continue
+            if (obj === ignore || obj.held || obj.component<Collider>() == null) continue
+            if (obj.component<RigidBody>()?.config?.body == "trigger") continue
+            if (ignore != null && !layersMatch(ignore, obj)) continue
+            if (ignore == null && obj.component<Collider>()!!.config.mask and 1 == 0) continue
 
-            val objBox = obj.getAABB()
+            val objBox = obj.colliderBounds()
             if (objBox != null && box.intersects(objBox)) {
+                if (ignore != null) scene.recordContact(ignore, obj)
                 return true
             }
         }
@@ -89,12 +104,13 @@ object PhysicsSystem {
         return false
     }
 
-    fun raycast(ray: Ray, scene: Scene): GameObject? {
+    fun raycast(ray: Ray, scene: Scene, maxDistance: Float = Float.MAX_VALUE): GameObject? {
         var closestObject: GameObject? = null
-        var minDistance = Float.MAX_VALUE
+        var minDistance = maxDistance
 
-        scene.gameObjects.forEach { obj ->
-            val box = obj.getAABB() ?: return@forEach
+        scene.objects().forEach { obj ->
+            if (obj.held || obj.component<RigidBody>()?.config?.body == "trigger") return@forEach
+            val box = obj.colliderBounds() ?: obj.ownBounds() ?: return@forEach
             val distance = box.intersectRay(ray) ?: return@forEach
             if (distance < minDistance && distance >= 0) {
                 minDistance = distance

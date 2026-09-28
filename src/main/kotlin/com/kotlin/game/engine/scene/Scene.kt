@@ -2,24 +2,77 @@ package com.kotlin.game.engine.scene
 
 import com.kotlin.game.engine.graphics.Skybox
 import com.kotlin.game.engine.physics.PhysicsSystem
+import com.kotlin.game.engine.physics.AABB
+import com.kotlin.game.engine.physics.BroadPhase
+import org.joml.Vector3f
 
 class Scene {
     val gameObjects = ArrayList<GameObject>()
     var skybox: Skybox? = null
     var skyboxRefs: List<String>? = null
+    var settings = SceneSettings()
+    val playerPosition = Vector3f()
+    var completed = false
+    var plateActive = false
+    var playSound: (String) -> Unit = {}
+    var collisionPairChecks = 0
+        private set
+    var physicsMilliseconds = 0.0
+        private set
+    private val started = LinkedHashMap<Component, GameObject>()
+    private val contacts = mutableSetOf<Pair<GameObject, GameObject>>()
+    private var collectingContacts = false
+    fun recordContact(a: GameObject, b: GameObject) {
+        if (collectingContacts) contacts.add(if (a.id < b.id) a to b else b to a)
+    }
+    private var overlaps = setOf<Pair<GameObject, GameObject>>()
+
+    fun objects(): List<GameObject> = buildList {
+        fun visit(obj: GameObject) { add(obj); obj.children.forEach(::visit) }
+        gameObjects.forEach(::visit)
+    }
+    fun find(id: String?) = objects().firstOrNull { it.id.toString() == id }
+    fun playerBounds() = AABB(Vector3f(playerPosition).add(-0.25f, -1.6f, -0.25f), Vector3f(playerPosition).add(0.25f, 0.2f, 0.25f))
 
     fun update(deltaTime: Float) {
-        gameObjects.forEach {
-            PhysicsSystem.updateGameObject(it, deltaTime, this)
-            it.update(deltaTime)
+        val start = System.nanoTime()
+        val objects = objects()
+        val live = objects.flatMap { obj -> obj.components.map { it to obj } }.toMap()
+        started.keys.toList().filter { it !in live }.forEach { it.onDestroy(started.remove(it)!!, this) }
+        live.forEach { (component, owner) ->
+            if (component !in started) { started[component] = owner; component.onCreate(owner, this) }
+        }
+        contacts.clear(); collectingContacts = true
+        try { objects.forEach { PhysicsSystem.updateGameObject(it, deltaTime, this) } }
+        finally { collectingContacts = false }
+        val broadPhase = BroadPhase(objects)
+        val next = broadPhase.overlaps() + contacts
+        collisionPairChecks = broadPhase.pairChecks
+        (next - overlaps).forEach { (a, b) ->
+            a.components.forEach { it.onEnter(a, b, this) }; b.components.forEach { it.onEnter(b, a, this) }
+        }
+        (overlaps - next).forEach { (a, b) ->
+            a.components.filter { it in live }.forEach { it.onExit(a, b, this) }; b.components.filter { it in live }.forEach { it.onExit(b, a, this) }
+        }
+        overlaps = next
+        val plates = live.keys.filterIsInstance<PressurePlate>()
+        plates.forEach { it.onUpdate(live.getValue(it), this, deltaTime) }
+        scenePlateState(plates)
+        live.filterKeys { it !is PressurePlate }.forEach { (component, owner) -> component.onUpdate(owner, this, deltaTime) }
+        physicsMilliseconds = (System.nanoTime() - start) / 1_000_000.0
+    }
+
+    private fun scenePlateState(plates: List<PressurePlate>) {
+        plateActive = plates.any { it.active }
+        objects().forEach { obj ->
+            obj.component<Door>()?.open = plates.any { it.config.target == obj.id.toString() && it.active }
         }
     }
 
-    fun add(gameObject: GameObject) {
-        gameObjects.add(gameObject)
-    }
-
+    fun add(gameObject: GameObject) { gameObjects.add(gameObject) }
     fun cleanup() {
+        started.forEach { (component, owner) -> component.onDestroy(owner, this) }
+        started.clear(); contacts.clear(); overlaps = emptySet(); completed = false; plateActive = false
         gameObjects.forEach { it.cleanup() }
     }
 }

@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "objects": [
+    {
+      "id": "91928a00-6e4c-5ba7-a881-26427b50af81",
+      "name": "Crate",
+      "position": [
+        -1,
+        0.6,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "useGravity": true,
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.65,
+            0.32,
+            0.12
+          ],
+          "texture": "textures/texture.png"
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "dynamic",
+          "gravity": true
+        },
+        {
+          "type": "interactable"
+        }
+      ]
+    }
+  ]
+}

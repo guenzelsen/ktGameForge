@@ -79,13 +79,17 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     }
     fun duplicate() = edit {
         fun copy(source: GameObject): GameObject = GameObject(source.mesh, source.texture, source.name).also {
-            it.geometryRef = source.geometryRef; it.textureRef = source.textureRef
+            it.setComponents(source.components.map { component -> component.config }); it.geometryRef = source.geometryRef; it.textureRef = source.textureRef
             it.transform.position.set(source.transform.position); it.transform.rotation.set(source.transform.rotation)
             it.transform.scale.set(source.transform.scale); it.useGravity = source.useGravity
             source.children.forEach { child -> it.addChild(copy(child)) }
         }
         selected?.let { source ->
             val clone = copy(source)
+            val ids = mutableMapOf<String, String>()
+            fun pair(a: GameObject, b: GameObject) { ids[a.id.toString()] = b.id.toString(); a.children.zip(b.children).forEach { pair(it.first, it.second) } }
+            fun remap(obj: GameObject) { obj.components.forEach { it.config = it.config.copy(target = ids[it.config.target] ?: it.config.target) }; obj.children.forEach(::remap) }
+            pair(source, clone); remap(clone)
             clone.name += " Copy"
             val parent = objects().firstOrNull { source in it.children }
             if (parent == null) scene.add(clone) else parent.addChild(clone)

@@ -9,7 +9,7 @@ The demo uses JDK 25 and a desktop with OpenGL. From the repository root, run:
 
 On Windows, use `gradlew.bat build` and `gradlew.bat run`. The Gradle launch task adds the required first-thread JVM option on macOS.
 
-The bundled sample scene and its assets load from the application classpath, so the installed application can launch outside the repository. You can start with a saved scene using `--scene=/absolute/path/to/level.scene.json`. In the Scene Hierarchy panel, use New, Open, Save, and Save As; Open and Save As accept a path in the Scene path field. An asterisk marks unsaved scene edits. Scene files use version 1 and refer to assets by paths under `src/main/resources` (for example, `models/cactus_tall.obj`). LWJGL natives are selected for Linux, macOS, and Windows. Linux startup and clean shutdown passed; macOS and Windows desktop runs still need verification.
+The bundled sample scene and its assets load from the application classpath, so the installed application can launch outside the repository. You can start with a saved scene using `--scene=/absolute/path/to/level.scene.json`. In the Scene Hierarchy panel, use New, Open, Save, and Save As; Open and Save As accept a path in the Scene path field. An asterisk marks unsaved scene edits. Scene files use version 2 (version 1 files migrate on load) and refer to assets by paths under `src/main/resources` (for example, `models/cactus_tall.obj`). LWJGL natives are selected for Linux, macOS, and Windows. Linux startup and clean shutdown passed; macOS and Windows desktop runs still need verification.
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
@@ -22,11 +22,11 @@ The application starts in Edit mode with docked Hierarchy, Inspector, Assets, an
 - Select objects in the hierarchy or click their bounds in the viewport. The nearest mesh identifies the object to select and outline in orange. Imported models are selected as a whole; expand their hierarchy entries to select individual meshes. Empty hierarchy/viewport space clears selection.
 - Use Move, Rotate, or Scale handles. Local toggles between local and world axes; Snap enables the Step increment (world units, degrees, or scale increments for the selected operation). The Inspector also accepts numeric transforms. Transforms use translation, XYZ Euler rotation, and scale; arbitrary shear is not represented.
 - Undo and Redo restore scene edits, including creation, duplication, deletion, parenting, names, transforms, and gravity. A continuous drag is one history entry. History holds the last 100 edits and resets on New/Open; saving preserves it.
-- Grid, Colliders, Raycasts, and Light toggle overlays. Raycasts shows the last viewport selection ray; Light marks the renderer's existing fixed light.
+- Grid, Colliders, Raycasts, and Light toggle overlays. Raycasts shows the last viewport selection ray; Light marks scene light objects.
 
 Hold the right mouse button over the viewport to look around with the independent editor camera. While holding it, use WASD to fly and Q/E to descend/ascend. Editing never runs physics.
 
-Play starts a scene snapshot with the player at the editor camera. Click the viewport to capture the pointer. Pause freezes simulation; Step advances one 1/60-second update while paused; Play resumes it. Stop restores the editable scene and its undo history. Editing and file actions are disabled during playback. Escape releases the pointer to access controls.
+Play starts a scene snapshot with the player at the saved Player spawn position (Viewport → Rendering settings). Click the viewport to capture the pointer. Pause freezes simulation; Step advances one 1/60-second update while paused; Play resumes it. Stop restores the editable scene and its undo history. Editing and file actions are disabled during playback. Escape releases the pointer to access controls.
 
 ## Gameplay controls
 
@@ -34,7 +34,35 @@ Play starts a scene snapshot with the player at the editor camera. Click the vie
 - `W`, `A`, `S`, `D`: walk while the pointer is captured.
 - Mouse movement: look around while captured.
 - `Space`: jump.
-- `E`: pick up or drop a gravity enabled object ahead of the camera.
+- `E`: pick up or drop an explicitly interactable dynamic body within four units ahead of the camera.
 - Left mouse button: throw a held object.
 
 For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks OpenGL errors, and closes after 60 frames. Add `--screenshot=/absolute/path/editor.png` inside the args string to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
+
+## Play the pressure-plate demo
+
+`./gradlew run --args="--game"` launches the bundled room without editor panels. Look down at the brown crate, press E to pick it up, carry it over the green plate, and press E to drop it. The red door rises while the crate occupies the plate. Walk through to the blue exit. Escape releases the pointer for Restart and Exit. In the editor, Stop restores the editable scene; Play starts it again.
+
+`src/main/resources/engine.properties` selects the bundled `startupScene` and default `mode=editor` (or `game`). Rebuild after changing bundled settings. `--config=/path/engine.properties` loads an external override; `--scene=/path/level.scene.json` overrides the scene. `--editor` and `--game` override the configured mode.
+
+Optional `--input=/path/actions.properties` overrides `forward`, `back`, `left`, `right`, `jump`, `interact` with GLFW integer key codes, `throwButton` with a GLFW mouse-button code, and `interactionDistance` in world units. For example, `interact=70` binds pickup to F. The object's Interactable distance also limits pickup. Editor fly-camera bindings are unchanged.
+
+## Components, prefabs and appearance
+
+The Inspector adds/removes meshRenderer, collider, rigidBody, light, interactable and behavior components. Colliders expose local center/half-extents and layer/mask bits. A rigid body selects static, dynamic or trigger; trigger volumes emit enter/exit events without blocking movement. MeshRenderer exposes texture, tint, specular strength and shininess. Imported OBJ diffuse textures resolve relative to the model, including MTL references; include their images in resources before rebuilding.
+
+Kotlin behaviors extend `KotlinBehavior` and register a factory with `Components.register` before scene loading. Hooks are `onCreate`, `onUpdate`, `onDestroy`, `onEnter` and `onExit`. Hooks run during simulation, with destruction on removal/replacement. Built-ins are pressurePlate, door and exit. Set the plate's Target to a door object and set the door's travel distance. Component configuration is saved; temporary runtime state is restored through Play/Stop snapshots.
+
+Assets offers Save selected prefab and Instantiate prefab using a file path, plus the bundled crate template. Prefabs use a single-root scene document. Instances receive fresh IDs, internal behavior links are remapped, and their data is included when saving the scene. Instances are independent copies; live prefab overrides are outside this milestone.
+
+Create an Empty and add Light for a point or directional light. Up to eight lights render; the first directional light casts shadows. Directional rays follow local -Z. Viewport → Rendering settings controls shadow resolution (512–4096), bias, coverage and player spawn. The fixed shadow volume is centered on the saved spawn, so moving the camera does not shift its texel grid. Keep the level inside its coverage. Colors and texture inputs are sRGB, lighting uses linear values, and the LDR output is encoded once; no HDR target or tone-mapping pass is used.
+
+Reload shaders reads `vertex.vert` and `fragment.frag` from the Shader directory field. The default is `src/main/resources/shaders` when launched from the checkout; use an absolute directory in a distribution. Compile/link/uniform errors appear in the viewport settings and retain the last working program.
+
+The viewport reports frame interval, scene physics time, actual scene draw calls/triangles (including shadows and selection), and culled meshes. Culling can be toggled for comparison. See [verification and measurements](docs/VERIFICATION.md) for the measured scene, target machine, review fixes, and limitations.
+
+## Distributions
+
+Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`; the installed launcher is `build/install/kotlin-game-engine/bin/kotlin-game-engine`. Extract the package built for your OS, install JDK 25, and run `bin/kotlin-game-engine --game` (Windows: `bin\kotlin-game-engine.bat --game`). Models, textures, shaders, prefabs, WAV audio and scenes are bundled in the JAR; the working directory may be anywhere. The CI matrix uploads one package per platform.
+
+From the installed directory, run `bin/kotlin-game-engine --smoke-test --gameplay-smoke-test --game` to verify the puzzle, restart, shader recovery, rendering and cleanup. Add `--screenshot=/absolute/path/game.png` to capture the final frame. `--physics-benchmark` runs the reproducible 1,000-collider benchmark without a window.

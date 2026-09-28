@@ -10,7 +10,7 @@ This is a single-module Kotlin/JVM graphics engine. Source lives in `src/main/ko
 - `./gradlew test` runs the JUnit 5 regression tests.
 - `./gradlew run` launches the demo in a desktop OpenGL environment. The entry point is `com.kotlin.game.engine.core.MainKt`; LWJGL natives are selected for Linux, macOS, and Windows.
 
-Use the Gradle wrapper and JDK 25, as configured in `build.gradle.kts`. Run from the repository root because some model and texture paths are relative to it.
+Use the Gradle wrapper and JDK 25, as configured in `build.gradle.kts`. Run Gradle from the repository root. Assets load from the classpath; installed distributions can launch from any working directory.
 
 ## Coding Style & Naming Conventions
 
