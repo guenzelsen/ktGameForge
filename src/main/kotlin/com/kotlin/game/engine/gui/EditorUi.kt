@@ -34,6 +34,14 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private var showSaveAs = false
     private var pendingNew = false
     private var pendingOpen = false
+    private val projectPathInput = ImString(512)
+    private val importPathInput = ImString(512)
+    private val assetSearch = ImString(256)
+    private val assetRename = ImString(256)
+    private var renameAssetId: String? = null
+    private var selectedAssetId: String? = null
+    private var assetTypeFilter = "All"
+    private var showProjectPath = false
 
     /** Draws the editor panels for the current scene. */
     fun render() {
@@ -50,6 +58,16 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         ImGui.sameLine()
         if (ImGui.button("Save As")) showSaveAs = true
         ImGui.text(currentPath?.toString() ?: "Untitled scene")
+        ImGui.text(assets.project?.root?.toString() ?: "Bundled assets")
+        if (ImGui.button("New Project")) showProjectPath = true
+        ImGui.sameLine()
+        if (ImGui.button("Open Project")) showProjectPath = true
+        if (showProjectPath) {
+            ImGui.inputText("Project folder or project.json", projectPathInput)
+            if (ImGui.button("Create project")) projectAction(true)
+            ImGui.sameLine()
+            if (ImGui.button("Load project")) projectAction(false)
+        }
         errorMessage?.let { ImGui.textColored(1f, 0.45f, 0.45f, 1f, it) }
         if (pendingNew) {
             ImGui.text("Discard unsaved changes and create a new scene?")
@@ -114,22 +132,113 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(Path.of(prefabPath.get()))), assets)) }
             catch (e: Exception) { errorMessage = e.message }
         }
-        for (path in catalog.filter { it.endsWith(".prefab.json") }) {
-            if (ImGui.button("Insert $path")) {
-                try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.decode(javaClass.getResource("/$path")!!.readText())), assets)) }
-                catch (e: Exception) { errorMessage = e.message }
+        drawProjectAssets()
+        if (ImGui.treeNode("Bundled samples")) {
+            for (path in catalog.filter { it.endsWith(".prefab.json") }) {
+                if (ImGui.button("Insert $path")) {
+                    try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.decode(javaClass.getResource("/$path")!!.readText())), assets)) }
+                    catch (e: Exception) { errorMessage = e.message }
+                }
             }
-        }
-        ImGui.text("Models (insert all meshes)")
-        for (path in catalog.filter { it.endsWith(".obj", true) }) {
-            if (ImGui.button(path)) {
-                try { session.create(assets.modelObject(path)) }
-                catch (error: Exception) { errorMessage = error.message }
+            ImGui.text("Models (insert all meshes)")
+            for (path in catalog.filter { it.endsWith(".obj", true) }) {
+                if (ImGui.button(path)) {
+                    try { session.create(assets.modelObject(path)) }
+                    catch (error: Exception) { errorMessage = error.message }
+                }
             }
+            ImGui.treePop()
         }
         ImGui.endDisabled()
         ImGui.end()
         if (!ImGui.isAnyItemActive() && !imgui.extension.imguizmo.ImGuizmo.isUsing()) session.commit()
+    }
+
+    private fun projectAction(create: Boolean) {
+        val previous = assets.project
+        try {
+            val path = Path.of(projectPathInput.get()).toAbsolutePath().normalize()
+            val project = if (create) ProjectFiles.create(path) else ProjectFiles.open(path)
+            val sceneFile = SceneFiles.read(project.startupScene)
+            assets.project = project
+            try { ScenePersistence.apply(scene, sceneFile, assets) }
+            catch (error: Exception) { assets.project = previous; throw error }
+            if (previous != null && previous.root != project.root) assets.releaseProject(previous, scene)
+            onSceneReplaced()
+            currentPath = project.startupScene
+            selectedObject = null
+            session.reset()
+            errorMessage = null
+            showProjectPath = false
+        } catch (error: Exception) { errorMessage = error.message ?: "Could not open project" }
+    }
+
+    private fun drawProjectAssets() {
+        val project = assets.project ?: return
+        ImGui.separator()
+        ImGui.text("Project assets")
+        ImGui.inputText("Import OBJ or texture path", importPathInput)
+        if (ImGui.button("Import")) {
+            try {
+                val source = Path.of(importPathInput.get()).toAbsolutePath().normalize()
+                val asset = if (source.fileName.toString().endsWith(".obj", true)) project.importModel(source) else project.importTexture(source)
+                selectedAssetId = asset.id
+                errorMessage = null
+            } catch (error: Exception) { errorMessage = error.message ?: "Import failed" }
+        }
+        ImGui.inputText("Search assets", assetSearch)
+        if (ImGui.beginCombo("Type", assetTypeFilter)) {
+            for (type in listOf("All", ProjectFiles.MODEL, ProjectFiles.TEXTURE)) if (ImGui.selectable(type)) assetTypeFilter = type
+            ImGui.endCombo()
+        }
+        val visible = project.assets.filter { asset ->
+            (assetTypeFilter == "All" || asset.type == assetTypeFilter) &&
+                (asset.name.contains(assetSearch.get(), true) || asset.path.contains(assetSearch.get(), true))
+        }
+        for ((folder, entries) in visible.groupBy { Path.of(it.path).parent.toString() }) {
+            if (ImGui.treeNode(folder)) {
+                for (asset in entries) {
+                    if (ImGui.selectable("${asset.name} (${asset.type})##${asset.id}", selectedAssetId == asset.id)) selectedAssetId = asset.id
+                }
+                ImGui.treePop()
+            }
+        }
+        val selected = project.assets.firstOrNull { it.id == selectedAssetId } ?: return
+        if (renameAssetId != selected.id) { assetRename.set(selected.name); renameAssetId = selected.id }
+        ImGui.textWrapped(selected.path)
+        ImGui.inputText("Asset name", assetRename)
+        if (ImGui.button("Rename asset")) {
+            try { project.rename(selected.id, assetRename.get()); errorMessage = null }
+            catch (error: Exception) { errorMessage = error.message }
+        }
+        ImGui.sameLine()
+        if (ImGui.button("Reimport")) {
+            try { assets.reimport(project.reference(selected), scene); session.commit(); errorMessage = null }
+            catch (error: Exception) { errorMessage = error.message ?: "Reimport failed" }
+        }
+        val reference = project.reference(selected)
+        if (selected.type == ProjectFiles.MODEL) {
+            ImGui.text("Meshes: ${selected.meshNames.joinToString()}")
+            try { ModelPreview.draw(assets.modelPreview(reference)) }
+            catch (error: Exception) { errorMessage = error.message }
+            if (ImGui.button("Insert model")) {
+                try { session.create(assets.modelObject(reference)); errorMessage = null }
+                catch (error: Exception) { errorMessage = error.message }
+            }
+        } else {
+            try { assets.texture(reference).previewHandle?.let { ImGui.image(it, 96f, 96f) } }
+            catch (error: Exception) { errorMessage = error.message }
+            if (ImGui.button("Assign to selected object")) {
+                try {
+                    val obj = requireNotNull(selectedObject) { "Select an object first" }
+                    obj.texture = assets.texture(reference)
+                    obj.textureRef = reference
+                    obj.component<MeshRenderer>()?.let { it.config = it.config.copy(texture = reference) }
+                    session.commit()
+                    errorMessage = null
+                } catch (error: Exception) { errorMessage = error.message }
+            }
+        }
     }
 
     private fun drawObjectNode(obj: GameObject) {

@@ -1,0 +1,146 @@
+package com.kotlin.game.engine.scene
+
+import com.kotlin.game.engine.core.port.GraphicsResourceFactory
+import com.kotlin.game.engine.core.port.MeshResource
+import com.kotlin.game.engine.core.port.SkyboxResource
+import com.kotlin.game.engine.core.port.TextureResource
+import com.kotlin.game.engine.graphics.MeshData
+import org.joml.Vector3f
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import java.util.UUID
+
+class ProjectFilesTest {
+    @TempDir lateinit var directory: Path
+
+    @Test
+    fun `missing diffuse texture leaves catalog unchanged`() {
+        val source = directory.resolve("source")
+        Files.createDirectories(source)
+        Files.writeString(source.resolve("room.obj"), "mtllib room.mtl\no Room\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+        Files.writeString(source.resolve("room.mtl"), "newmtl Wall\nmap_Kd missing.png\n")
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val error = assertFailsWith<IllegalArgumentException> { project.importModel(source.resolve("room.obj")) }
+        assertTrue(error.message!!.contains("Missing dependency 'missing.png'"))
+        assertTrue(project.assets.isEmpty())
+    }
+
+    @Test
+    fun `project IDs survive rename and relocation`() {
+        val source = directory.resolve("source")
+        Files.createDirectories(source.resolve("models"))
+        Files.createDirectories(source.resolve("textures"))
+        Files.writeString(source.resolve("models/crate.obj"), "mtllib crate.mtl\no Crate\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl Wood\nf 1/1 2/2 3/3\n")
+        Files.writeString(source.resolve("models/crate.mtl"), "newmtl Wood\nKd 1 1 1\nmap_Kd ../textures/wood.png\n")
+        Files.write(source.resolve("textures/wood.png"), byteArrayOf(1, 2, 3))
+        val project = ProjectFiles.create(directory.resolve("original"))
+        val model = project.importModel(source.resolve("models/crate.obj"))
+        val texture = project.assets.single { it.type == ProjectFiles.TEXTURE }
+        val modelRef = project.reference(model)
+        val textureRef = project.reference(texture)
+        project.rename(model.id, "Renamed crate")
+        project.rename(texture.id, "Renamed wood")
+        assertEquals(modelRef, project.reference(project.asset(model.id)))
+        AssetManager(FakeFactory()).use { assets ->
+            assets.project = project
+            val obj = assets.modelObject(modelRef)
+            assertEquals(textureRef, obj.children.single().textureRef)
+            SceneFiles.write(project.startupScene, SceneFile(objects = listOf(ScenePersistence.captureObject(obj))))
+        }
+        val moved = directory.resolve("moved")
+        Files.walk(project.root).use { paths ->
+            paths.forEach { old ->
+                val target = moved.resolve(project.root.relativize(old))
+                if (Files.isDirectory(old)) Files.createDirectories(target) else Files.copy(old, target)
+            }
+        }
+        val reopened = ProjectFiles.open(moved)
+        AssetManager(FakeFactory()).use { assets ->
+            assets.project = reopened
+            val scene = Scene()
+            ScenePersistence.apply(scene, SceneFiles.read(reopened.startupScene), assets)
+            assertEquals(modelRef, scene.gameObjects.single().children.single().geometryRef?.path)
+            assertEquals(textureRef, scene.gameObjects.single().children.single().textureRef)
+            assertEquals("Renamed crate", reopened.asset(model.id).name)
+        }
+    }
+
+    @Test
+    fun `failed reimport retains live mesh`() {
+        val source = directory.resolve("shape.obj")
+        Files.writeString(source, "o Shape\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val model = project.importModel(source)
+        val factory = FakeFactory()
+        AssetManager(factory).use { assets ->
+            assets.project = project
+            val obj = assets.modelObject(project.reference(model))
+            val scene = Scene().also { it.gameObjects.add(obj) }
+            val original = obj.children.single().mesh
+            Files.writeString(project.resolve(model.path), "o Changed\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+            val changed = assertFailsWith<IllegalArgumentException> { assets.reimport(project.reference(model), scene) }
+            assertTrue(changed.message!!.contains("removed or renamed"))
+            assertSame(original, obj.children.single().mesh)
+            Files.writeString(project.resolve(model.path), "o Shape\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+            factory.failMesh = true
+            assertFailsWith<IllegalStateException> { assets.reimport(project.reference(model), scene) }
+            assertSame(original, obj.children.single().mesh)
+            assertEquals(0, (original as FakeMesh).closed)
+            factory.failMesh = false
+            assets.reimport(project.reference(model), scene)
+            assertEquals(1, original.closed)
+            assertTrue(obj.children.single().mesh !== original)
+        }
+    }
+
+    @Test
+    fun `same filename imports receive separate catalog paths`() {
+        val source = directory.resolve("same.png")
+        Files.write(source, byteArrayOf(1))
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val first = project.importTexture(source)
+        val second = project.importTexture(source)
+        assertTrue(first.path != second.path)
+        assertTrue(Files.exists(project.resolve(first.path)))
+        assertTrue(Files.exists(project.resolve(second.path)))
+    }
+
+    @Test
+    fun `legacy classpath references still load while a project is open`() {
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val legacy = SceneFile(version = 1, objects = listOf(ObjectFile(
+            id = UUID.randomUUID().toString(), name = "Legacy", geometry = GeometryFile(GeometryTypes.MODEL, "models/cactus_tall.obj", 0)
+        )))
+        AssetManager(FakeFactory()).use { assets ->
+            assets.project = project
+            val scene = Scene()
+            ScenePersistence.apply(scene, legacy, assets)
+            assertEquals("models/cactus_tall.obj", scene.gameObjects.first().geometryRef?.path)
+        }
+    }
+
+    private class FakeFactory : GraphicsResourceFactory {
+        var failMesh = false
+        override fun createMesh(data: MeshData): MeshResource {
+            if (failMesh) throw IllegalStateException("GPU upload failed")
+            return FakeMesh(data)
+        }
+        override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
+        override fun createSkybox(filePaths: List<String>): SkyboxResource = error("Unexpected skybox")
+    }
+
+    private class FakeMesh(data: MeshData) : MeshResource {
+        override val min = Vector3f(0f)
+        override val max = Vector3f(1f)
+        override val color = data.color
+        override val importedTexture = data.importedTexture
+        var closed = 0
+        override fun close() { closed++ }
+    }
+}

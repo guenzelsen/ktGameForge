@@ -10,7 +10,7 @@ import java.util.UUID
 
 /** A scene node with mesh, components, and children. */
 class GameObject(
-    val mesh: MeshResource?,
+    var mesh: MeshResource?,
     var texture: TextureResource? = null,
     var name: String = "GameObject",
     val id: UUID = UUID.randomUUID()

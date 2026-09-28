@@ -1,5 +1,9 @@
 # Roadmap verification — September 27, 2026
 
+## Milestone 7 — September 28, 2026
+
+`./gradlew build --offline --no-daemon` passed with project, import, reimport, relocation, and legacy-scene tests. `./gradlew run --args=--editor-smoke-test --offline --no-daemon` passed 60 frames and all existing editor assertions. The installed Linux launcher loaded a project containing a textured OBJ, MTL and diffuse PNG from `/tmp`, drew the model, and shut down after 60 frames without OpenGL errors. The same project was copied to a second `/tmp` directory and passed the same packaged smoke run. The project run reported one draw and two triangles. Automated tests cover missing diffuse dependencies, duplicate source filenames, stable IDs after catalog rename, failed/changed-mesh reimport, version 1 classpath references, and relocated project reopening. Hands-on use of the new project and import buttons, macOS/Windows runtime checks, and texture visual inspection remain unverified.
+
 Target: Linux x86_64, AMD Ryzen 7 5800X3D (16 logical CPUs), AMD Radeon RX 9070 XT, Mesa 26.2.3, OpenGL 4.6, Microsoft OpenJDK 25.0.4.1. Desktop resolution: 1920×1080. V-sync requested; measured presentation rate depends on the compositor/display.
 
 ## Checks

@@ -97,6 +97,11 @@ object SceneFiles {
 
     /** Checks that a classpath asset path stays within the asset catalog. */
     fun assetPath(path: String): String {
+        if (path.startsWith("asset:")) {
+            try { UUID.fromString(path.removePrefix("asset:")) }
+            catch (error: IllegalArgumentException) { throw IllegalArgumentException("Invalid asset ID '$path'", error) }
+            return path
+        }
         require(path.isNotBlank() && !path.startsWith('/') && !path.contains('\\') && path.split('/').all { it != ".." && it != "." && it.isNotBlank() }) { "Invalid asset path '$path'" }
         return path
     }

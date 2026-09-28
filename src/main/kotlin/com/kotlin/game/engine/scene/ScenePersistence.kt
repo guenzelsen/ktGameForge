@@ -48,12 +48,13 @@ object ScenePersistence {
         scene.skybox = skybox
         scene.skyboxRefs = file.skybox
         scene.settings = file.settings ?: SceneSettings()
+        assets.collectUnused(scene)
     }
 
     /** Builds one runtime object from serialized data. */
     fun buildObject(file: ObjectFile, assets: AssetManager): GameObject {
         val mesh = when (file.geometry?.type) {
-            GeometryTypes.MODEL -> assets.model(file.geometry.path!!, file.geometry.mesh!!)
+            GeometryTypes.MODEL -> assets.model(file.geometry.path!!, file.geometry.mesh!!, file.geometry.meshName)
             GeometryTypes.CUBE -> assets.cube()
             GeometryTypes.FLOOR -> assets.floor(file.geometry.size!!)
             else -> null

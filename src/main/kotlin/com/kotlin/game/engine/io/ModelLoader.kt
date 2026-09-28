@@ -69,7 +69,7 @@ object ModelLoader {
 
             for (i in 0 until meshCount) {
                 val aiMesh = AIMesh.create(scene.mMeshes()!!.get(i))
-                meshList.add(processMesh(aiMesh, materials).copy(importedTexture = texturePaths.getOrNull(aiMesh.mMaterialIndex())))
+                meshList.add(processMesh(aiMesh, materials).copy(importedTexture = texturePaths.getOrNull(aiMesh.mMaterialIndex()), name = aiMesh.mName().dataString()))
             }
 
             return meshList

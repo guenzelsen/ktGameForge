@@ -10,8 +10,9 @@ import imgui.type.ImInt
 
 /** Draws controls for the selected object’s components. */
 class ComponentInspector(private val assets: AssetManager) {
-    private val textures = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }
+    private val bundledTextures = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }
         .orEmpty().filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
+    private val textures get() = bundledTextures + (assets.project?.assets.orEmpty().filter { it.type == ProjectFiles.TEXTURE }.map { "asset:${it.id}" })
     var error: String? = null
     /** Draws editable controls for an object’s components. */
     fun render(obj: GameObject, scene: Scene) {

@@ -16,6 +16,7 @@ flowchart TD
     Input --> Scene
     Scene --> Physics[PhysicsSystem and BroadPhase]
     Scene --> Assets[AssetManager]
+    Assets --> Source[AssetSource and Project catalog]
     Assets --> Factory[GraphicsResourceFactory]
     Graphics --> GL
     Factory --> GL
@@ -27,7 +28,7 @@ flowchart TD
 | Package | Responsibility |
 | --- | --- |
 | `core`, `core.port` | Startup settings, composition, frame timing, application loop, backend contracts, smoke checks, and physics benchmark. |
-| `scene` | Scene graph, components and behaviors, settings, asset cache, prefab handling, and scene serialization. |
+| `scene` | Scene graph, components and behaviors, settings, project/catalog persistence, asset resolution and GPU cache, prefab handling, and scene serialization. |
 | `physics`, `math` | Bounds, broad-phase overlap checks, collision and raycast operations, and hierarchical transforms. |
 | `input` | GLFW input state, configurable gameplay bindings, camera/player movement, and object interaction. |
 | `graphics`, `graphics.opengl` | Camera and CPU mesh data; OpenGL rendering, shaders, buffers, textures, framebuffer targets, and diagnostics. |
@@ -36,7 +37,7 @@ flowchart TD
 
 ## Startup and frame flow
 
-`LaunchSettings` reads bundled `engine.properties`, optional external configuration, and command-line overrides for mode, scene, and input. `EngineApplication` reads either an external scene file or a bundled classpath scene, then uses `ScenePersistence` and `AssetManager` to construct runtime objects and resources. Editor mode creates an offscreen viewport; game mode renders directly to the window.
+`LaunchSettings` reads bundled `engine.properties`, optional external configuration, and command-line overrides for mode, project, scene, and input. `--project` opens a portable `project.json` and loads its startup scene, unless `--scene` selects another scene. Without a project, `EngineApplication` reads an external scene or a bundled classpath scene. `ScenePersistence` and `AssetManager` construct runtime objects and resources. Editor mode creates an offscreen viewport; game mode renders directly to the window.
 
 Each frame updates time and the ImGui frame, draws editor controls and its viewport when enabled, advances gameplay, draws the game view and HUD when appropriate, submits ImGui, then updates input and swaps/polls the window. Edit mode does not advance the scene simulation. Play mode uses `FixedStepClock` at 1/60 second with at most five catch-up steps per frame. Paused mode advances only when Step is requested.
 
@@ -46,13 +47,13 @@ Each frame updates time and the ImGui frame, draws editor controls and its viewp
 
 `Scene` owns root `GameObject`s. Each object has a UUID, local `Transform`, optional mesh and texture handles, serialized asset references, components, and children. Parent transforms produce world matrices. Components carry a `ComponentFile` configuration; built-in types include mesh renderer, collider, rigid body, light, interactable, and behavior. Runtime fields such as velocity and contact state remain on scene objects or components.
 
-`SceneFile`, `ObjectFile`, `GeometryFile`, and `ComponentFile` are the JSON document model. `SceneFiles` reads, writes, and validates versioned scene documents and asset paths. `ScenePersistence` captures a runtime scene as data or builds objects from that data; it also migrates version 1 content during load. The older `useGravity` JSON field is read for component migration; at runtime, gravity belongs to the `RigidBody` component. Prefabs use a single-root scene document. Instantiation assigns fresh IDs and remaps internal behavior targets.
+`SceneFile`, `ObjectFile`, `GeometryFile`, and `ComponentFile` are the JSON scene model. `SceneFiles` reads, writes, and validates versioned scene documents and asset references. Bundled assets retain legacy classpath paths; project assets use `asset:<UUID>` references in the same fields, so old scene files remain readable. Project models also save a mesh name beside the legacy index. `ProjectFile` maps IDs to project-relative source paths and import settings; display-name changes leave IDs intact. `ScenePersistence` captures a runtime scene as data or builds objects from that data; it also migrates version 1 content during load. The older `useGravity` JSON field is read for component migration; at runtime, gravity belongs to the `RigidBody` component. Prefabs use a single-root scene document. Instantiation assigns fresh IDs and remaps internal behavior targets.
 
-`EditorUi` owns hierarchy, inspector, asset, and scene-file controls. `EditorViewport` renders the scene into a `ViewportSurface` and handles selection, camera movement, gizmos, and overlays. `EditorSession` tracks selection, Edit/Play/Paused state, dirty state, and up to 100 undo snapshots. Play starts from a captured edit snapshot; Stop restores it. Undo, redo, and scene replacement rebuild the runtime scene through `ScenePersistence`, while shared assets remain cached.
+`EditorUi` owns hierarchy, inspector, scene-file and project controls. The Assets panel exposes bundled items and searchable project folders, imported model wireframe and texture previews, insertion, texture assignment, display-name changes, and explicit reimport. `EditorViewport` renders the scene into a `ViewportSurface` and handles selection, camera movement, gizmos, and overlays. `EditorSession` tracks selection, Edit/Play/Paused state, dirty state, and up to 100 undo snapshots. Play starts from a captured edit snapshot; Stop restores it. Undo, redo, and scene replacement rebuild the runtime scene through `ScenePersistence`, while shared assets remain cached.
 
 ## Rendering and resource ownership
 
-`AssetManager` resolves classpath paths, extracts files when Assimp or image loaders need file paths, caches uploaded meshes, textures, and skyboxes, and closes those shared GPU resources. Scene objects refer to resources but do not own them. `graphics.opengl` owns the OpenGL implementations; `MasterRenderer` draws a directional shadow pass when enabled, the skybox, visible scene meshes, and editor selection outlines. It handles lights, frustum culling, shader reloads, and draw statistics. The editor viewport owns its offscreen framebuffer target.
+`ProjectFiles` reads/writes `project.json`; `Project` copies OBJ, MTL and diffuse texture sources into UUID-based folders under `assets/`, so same-name imports do not collide. `ModelDependencies` checks those local dependencies before import/reimport. `AssetSource` resolves project IDs or classpath paths, extracts bundled files when needed, and loads CPU model data. `AssetManager` uploads through `GraphicsResourceFactory`, caches meshes, textures and skyboxes, and closes shared GPU resources. Explicit reimport prepares data and resources before swapping references in the active scene; a failed preparation retains the previous resources. Missing or ambiguous mesh identities block model replacement. Scene objects refer to resources but do not own them. `graphics.opengl` owns the OpenGL implementations; `MasterRenderer` draws a directional shadow pass when enabled, the skybox, visible scene meshes, and editor selection outlines. It handles lights, frustum culling, shader reloads, and draw statistics. The editor viewport owns its offscreen framebuffer target.
 
 Shutdown closes audio, the editor viewport, and scene behavior state first; then the asset manager releases shared GPU resources. The graphics adapter and ImGui backend close before the window destroys the OpenGL context. Keep this order when adding GPU resources.
 

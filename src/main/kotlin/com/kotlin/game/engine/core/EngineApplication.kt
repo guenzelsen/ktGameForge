@@ -17,6 +17,7 @@ import com.kotlin.game.engine.scene.AssetManager
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneFiles
 import com.kotlin.game.engine.scene.ScenePersistence
+import com.kotlin.game.engine.scene.ProjectFiles
 import java.nio.file.Path
 
 /** Runs the editor and game using supplied window, GUI, input, and graphics adapters. */
@@ -84,7 +85,9 @@ class EngineApplication(
         if (smokeTest) gui.disableIniPersistence()
         input.setCursorMode(false)
         window.onResize { width, height -> camera.updateProjection(width, height) }
-        val scenePath = settings.scenePath
+        val project = settings.projectPath?.let(ProjectFiles::open)
+        assets.project = project
+        val scenePath = settings.scenePath ?: project?.startupScene
         val sceneFile = if (scenePath != null) SceneFiles.read(scenePath) else {
             val path = if (EDITOR_SMOKE_TEST_FLAG in args) SAMPLE_SCENE else settings.startupScene
             val sample = checkNotNull(SceneFiles::class.java.getResourceAsStream("/$path")) { "Missing bundled sample scene" }

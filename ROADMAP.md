@@ -1,8 +1,19 @@
-# Game engine development agenda
+# Game engine roadmap
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-This agenda is based on a source review on September 25, 2026. Milestones are ordered by dependency; they are not time estimates. Milestones 4–6 were implemented and reviewed on September 27, 2026; Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Updated after a source review and planning discussion on September 28, 2026. The chosen direction is **level creation: external assets, better editor tools, and reusable prefabs**. Milestones 8–10 describe proposed implementation scope in dependency order, not time estimates. Milestones 1–7 are completed history; Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## Next target
+
+Build and share a small level using imported assets and reusable room or puzzle prefabs, without rebuilding the engine. The next step is milestone 8: faster and safer editing of the project assets and scenes introduced in milestone 7.
+
+| Order | Milestone | User-visible result |
+| --- | --- | --- |
+| 7 | Project folders and external assets | Import models and textures, reopen the project, and move it to another directory. |
+| 8 | Faster and safer level editing | Find and arrange groups of objects, recover work, and keep a preferred editor layout. |
+| 9 | Linked prefabs | Update a reusable room or puzzle while preserving intentional instance edits. |
+| 10 | Build and share a larger sample | Export a playable project with all required assets and verify the complete workflow. |
 
 ## Current foundation
 
@@ -10,7 +21,11 @@ This agenda is based on a source review on September 25, 2026. Milestones are or
 - Assimp model loading, including mesh geometry and diffuse material colors.
 - Scene objects with IDs, parent/child relationships, and local/world transforms.
 - AABB collisions, gravity, raycasts, walking, jumping, and object pickup/throwing.
-- ImGui scene hierarchy and an inspector for transforms and gravity.
+- Component-based gameplay, versioned scene persistence, and independent prefab copies.
+- Docked ImGui editor with asset browsing, component/material inspection, gizmos, undo/redo, and isolated Play mode.
+- Editable lights, directional shadows, shader reload, rendering diagnostics, and packaged game mode.
+
+Current limits motivating the next milestones: assets come from the classpath catalog generated at build time; prefab instances lose their source relationship; selection holds one object; undo stores whole-scene snapshots; and scene simulation directly coordinates the sample puzzle.
 
 The Gradle entry point and LWJGL native selection cover Linux, macOS, and Windows. The corresponding notes in `AGENTS.md` have been updated. Linux startup and shutdown passed; macOS and Windows runtime checks remain.
 
@@ -32,7 +47,7 @@ Progress: setup and controls are documented, and repository notes are updated. `
 
 ## 2. Save and load scenes
 
-Make editor changes persistent. Currently, the demo scene is constructed in `Main.kt`.
+Make editor changes persistent. Before this milestone, the demo scene was constructed in `Main.kt`.
 
 - [x] Define a versioned scene format with stable object IDs, names, hierarchy, transforms, model/material references, gravity settings, and skybox references.
 - [x] Give assets stable paths or IDs and a central loader/cache with explicit ownership. Store asset references in scene files rather than GPU handles.
@@ -103,21 +118,85 @@ Progress: frame/physics timings, submitted draw/triangle counts and culled-objec
 
 **Done when:** another person can launch the packaged demo, play the sample level, and exit cleanly; performance is measured against a documented scene and target machine.
 
-## Feature candidates after the first playable milestone
+## 7. Project folders and external assets
 
-Choose these according to the game you want to build:
+Let the installed editor work with assets outside the engine repository.
 
-| Direction | Features to explore |
+- [x] Add New/Open Project with a project document, asset directory, scene directory, and startup scene. Keep bundled samples available and preserve existing scene loading.
+- [x] Introduce asset IDs and a project catalog mapping them to portable relative paths and import settings. Define migration for existing path references; moving the project or renaming an asset through the editor must preserve references.
+- [x] Import OBJ models with their MTL files and supported diffuse textures into the project, with clear dependency errors and filename conflict handling. Preserve source files and record import settings.
+- [x] Replace the static Assets list with project folders, search, type filters, and model/texture previews. Support inserting models and assigning textures from this browser.
+- [x] Add explicit Reimport with visible errors. Prepare replacements before swapping live resources; keep the previous working asset if import fails, and release replaced resources only when no live scene uses them.
+- [x] Test missing dependencies, conflicting filenames, renamed assets, failed reimport, legacy scenes, and reopening a relocated project.
+
+**Supporting refactoring:** `AssetManager` currently combines classpath extraction, model loading, GPU upload, and caching. Separate asset lookup and CPU import from GPU resource ownership, using the existing `GraphicsResourceFactory` boundary. Keep GPU creation/replacement on the graphics thread. Define how mesh references survive reimport; report removed or ambiguous meshes instead of silently assigning a different mesh index.
+
+**Done when:** import a textured OBJ into an installed editor, save a scene, close the application, move the project folder, and reopen it with the same geometry and materials without rebuilding Kotlin code.
+
+Progress: project catalogs store UUID references and relative files; existing bundled paths still load. OBJ, MTL, and diffuse texture imports, searchable asset folders and previews, texture assignment, and explicit reimport are implemented. The build and regression suite pass. A packaged Linux launcher rendered a project scene containing a textured OBJ from `/tmp` and rendered it again after the project folder was copied to a different location; both 60-frame runs shut down cleanly. Automated tests cover dependency errors, duplicate source names, ID-preserving rename, failed reimport, legacy scenes, and relocation. Hands-on clicking through every new editor control and macOS/Windows runtime checks remain unverified.
+
+## 8. Faster and safer level editing
+
+Make arranging a room comfortable once projects contain more than a few objects.
+
+- [ ] Add hierarchy search, focus selected object, and shortcuts for save, undo/redo, duplicate, and delete, respecting text fields and viewport input capture.
+- [ ] Add multi-selection with grouped move/rotate/scale, duplicate, and delete. Define active-object and shared-pivot behavior; each gesture should remain one undo entry.
+- [ ] Add hierarchy drag-and-drop and a preserve-world-transform reparent option. Reject cycles and explain transforms that cannot be represented without shear.
+- [ ] Persist editor layout, camera, and recent projects separately from scene content.
+- [ ] Add atomic scene/project saves, recovery snapshots, and an unsaved-work prompt on closing or switching projects. Offer recovery explicitly without overwriting the last saved scene.
+- [ ] Measure editor latency and history memory on a documented larger scene. Keep snapshot undo unless measurements justify a change; introduce edit commands only for operations that need them.
+
+**Supporting refactoring:** separate project/file actions and hierarchy/asset panels from `EditorUi` as these workflows grow. Give completed edit gestures an explicit commit/revision boundary so dirty-state checks do not need to capture the whole scene every frame. Keep save, undo/redo, continuous drags, and Play/Stop semantics covered by regression tests.
+
+**Done when:** build a room from imported props, arrange and duplicate a group, undo the operation, reparent without an unexpected jump, recover unsaved work after interruption, and reopen the preferred editor layout.
+
+## 9. Linked prefabs and instance overrides
+
+Make repeated room sections and puzzles maintainable as their design changes.
+
+- [ ] Preserve prefab asset identity and stable IDs for objects within the prefab when instantiating it. Keep independent-copy instantiation available.
+- [ ] Track instance property overrides and show them in the inspector. Support revert, explicit apply-to-prefab, and unpack actions with undo.
+- [ ] Propagate prefab changes to instances while preserving overrides. Define behavior for deleted source objects, added/removed components, missing prefab assets, and conflicting edits.
+- [ ] Remap internal object references per instance and validate external references. Show missing targets through object pickers and scene diagnostics.
+- [ ] Version prefab/scene data and migrate existing independent copies without inventing a source link. Start with one level of prefab instances; nested prefabs follow only when needed.
+- [ ] Test propagation, apply/revert, undo, save/reopen, and Play/Stop with two instances whose internal door/plate links must remain separate.
+
+**Supporting refactoring:** `ComponentFile` currently puts all component settings in one record, and duplication/prefabs each remap `target` themselves. Introduce component-specific serialization/validation and shared reference traversal before adding override paths. Specify stable property identifiers and migration rules so later component changes cannot silently invalidate saved overrides.
+
+**Depends on:** project asset identity from milestone 7 and edit transaction handling from milestone 8.
+
+**Done when:** place two instances of a room prefab, override a material in one, change the source room, and verify both instances update while the material override and independent gameplay links survive save/reopen.
+
+## 10. Build and share a larger sample
+
+Use a level with several connected rooms to prove the new authoring workflow.
+
+- [ ] Move pressure-plate/door coordination and puzzle status out of generic `Scene` simulation into a sample gameplay coordinator or behaviors. Preserve the existing demo, including multiple plates controlling one door.
+- [ ] Add reusable interaction prompts and configurable objectives so the HUD can describe the authored level and current input bindings.
+- [ ] Author several rooms using imported assets and linked puzzle prefabs; include a checkpoint/restart flow with clearly defined reset behavior.
+- [ ] Add project validation for missing assets and broken object references, followed by export of the startup scene, required assets/prefabs, and launch configuration for the existing game distribution.
+- [ ] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness, rendering/physics measurements, and manual import/edit/prefab/play checks.
+- [ ] Complete Windows/macOS desktop checks where supported machines are available; report unverified platforms explicitly. Check audible output and hands-on editor input as part of release verification.
+
+**Done when:** another person can open the project in the installed editor or launch its exported game, complete the rooms, restart at the documented checkpoint, and exit cleanly without access to the author's source assets.
+
+## Later candidates — choose after the authoring milestone
+
+These remain options, not commitments for milestones 7–10.
+
+| Direction | Candidate and reason to schedule it |
 | --- | --- |
-| Character games | Skeletal animation, animation blending, capsule controller, navigation and AI |
-| Physics games | Robust contact resolution, swept collision detection, joints, mature rigid-body physics integration |
-| Outdoor scenes | Terrain, foliage instancing, fog, level of detail, day/night cycle |
-| Visual effects | Particles, normal mapping, physically based materials, bloom |
-| Larger projects | Asset import pipeline, hot reload, prefab overrides, scene streaming |
+| Import and iteration | glTF with node transforms/materials, then animation; automatic asset reload after explicit reimport is reliable. The current loader reads mesh arrays without traversing node transforms, so format support needs more than another file extension. |
+| Physics reliability | Swept collision tests for fast throws and thin walls, contact resolution and stable stacking. Current movement checks the destination box and rolls back an axis on collision; reproduce failures before choosing incremental fixes or a physics library. |
+| Physics performance | Extend broad-phase queries to movement and raycasts if profiling justifies it. Current overlap events use `BroadPhase`, while movement collision checks and raycasts still scan scene objects. |
+| Character games | Capsule movement, slopes/steps, animation blending, navigation and AI once the sample needs characters. |
+| Appearance | Normal maps, richer materials, particles and fog; HDR/bloom requires an HDR target and tone mapping. Choose a visual target before expanding the renderer. |
+| Larger worlds | Instancing, level of detail and streaming when representative scenes exceed measured frame or memory budgets. |
+| Additional backends | Use the existing graphics ports if another backend becomes a project requirement; validate the boundary with that implementation. |
 
-Networking and a full ECS redesign should follow a concrete game requirement. Reassess priorities after the pressure-plate demo exposes the engine's actual limitations.
+Networking, a full ECS redesign, nested prefabs, and a general scripting/visual-graph system need a concrete game requirement before scheduling.
 
-## Completion checks
+## Completion checks for milestones 1–6 (historical)
 
 - [x] Implement milestones 4–6 and tick completed tasks.
 - [x] Review each major update, fix findings, and record them in the verification notes.

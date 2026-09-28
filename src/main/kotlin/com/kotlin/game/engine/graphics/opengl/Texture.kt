@@ -42,6 +42,7 @@ class Texture : TextureResource {
     }
 
     val id: Int
+    override val previewHandle: Long get() = id.toLong()
 
     constructor(filePath: String) {
         id = GL11.glGenTextures()
