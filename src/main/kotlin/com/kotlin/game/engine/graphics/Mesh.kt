@@ -6,6 +6,7 @@ import org.lwjgl.opengl.GL15
 import org.lwjgl.opengl.GL20
 import org.lwjgl.opengl.GL30
 
+/** Owns GPU buffers for indexed geometry. */
 class Mesh(
     positions: FloatArray,
     texCoords: FloatArray,
@@ -79,6 +80,7 @@ class Mesh(
 
     var importedTexture: String? = null
 
+    /** Issues an indexed draw for this mesh. */
     fun render() {
         RenderStats.record(vertexCount)
         GL30.glBindVertexArray(vaoId)
@@ -87,6 +89,7 @@ class Mesh(
         GL30.glBindVertexArray(0)
     }
 
+    /** Releases resources owned by this instance. */
     fun cleanup() {
         GL15.glDeleteBuffers(posVboId)
         GL15.glDeleteBuffers(eboId)

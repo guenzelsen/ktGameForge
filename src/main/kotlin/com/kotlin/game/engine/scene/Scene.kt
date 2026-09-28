@@ -6,7 +6,14 @@ import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.BroadPhase
 import org.joml.Vector3f
 
+/** Owns scene objects and advances their simulation. */
 class Scene {
+    private companion object {
+        const val PLAYER_HALF_WIDTH = 0.25f
+        const val PLAYER_FEET_OFFSET = -1.6f
+        const val PLAYER_HEAD_OFFSET = 0.2f
+        const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
+    }
     val gameObjects = ArrayList<GameObject>()
     var skybox: Skybox? = null
     var skyboxRefs: List<String>? = null
@@ -22,18 +29,26 @@ class Scene {
     private val started = LinkedHashMap<Component, GameObject>()
     private val contacts = mutableSetOf<Pair<GameObject, GameObject>>()
     private var collectingContacts = false
+    /** Records an overlap discovered during physics simulation. */
     fun recordContact(a: GameObject, b: GameObject) {
         if (collectingContacts) contacts.add(if (a.id < b.id) a to b else b to a)
     }
     private var overlaps = setOf<Pair<GameObject, GameObject>>()
 
+    /** Returns all scene objects, including descendants. */
     fun objects(): List<GameObject> = buildList {
         fun visit(obj: GameObject) { add(obj); obj.children.forEach(::visit) }
         gameObjects.forEach(::visit)
     }
+    /** Finds an object by its serialized identifier. */
     fun find(id: String?) = objects().firstOrNull { it.id.toString() == id }
-    fun playerBounds() = AABB(Vector3f(playerPosition).add(-0.25f, -1.6f, -0.25f), Vector3f(playerPosition).add(0.25f, 0.2f, 0.25f))
+    /** Returns the player collision box in world space. */
+    fun playerBounds() = AABB(
+        Vector3f(playerPosition).add(-PLAYER_HALF_WIDTH, PLAYER_FEET_OFFSET, -PLAYER_HALF_WIDTH),
+        Vector3f(playerPosition).add(PLAYER_HALF_WIDTH, PLAYER_HEAD_OFFSET, PLAYER_HALF_WIDTH)
+    )
 
+    /** Advances physics, contacts, and component behavior. */
     fun update(deltaTime: Float) {
         val start = System.nanoTime()
         val objects = objects()
@@ -42,24 +57,30 @@ class Scene {
         live.forEach { (component, owner) ->
             if (component !in started) { started[component] = owner; component.onCreate(owner, this) }
         }
-        contacts.clear(); collectingContacts = true
-        try { objects.forEach { PhysicsSystem.updateGameObject(it, deltaTime, this) } }
-        finally { collectingContacts = false }
+        contacts.clear()
+        collectingContacts = true
+        try {
+            objects.forEach { PhysicsSystem.updateGameObject(it, deltaTime, this) }
+        } finally {
+            collectingContacts = false
+        }
         val broadPhase = BroadPhase(objects)
         val next = broadPhase.overlaps() + contacts
         collisionPairChecks = broadPhase.pairChecks
         (next - overlaps).forEach { (a, b) ->
-            a.components.forEach { it.onEnter(a, b, this) }; b.components.forEach { it.onEnter(b, a, this) }
+            a.components.forEach { it.onEnter(a, b, this) }
+            b.components.forEach { it.onEnter(b, a, this) }
         }
         (overlaps - next).forEach { (a, b) ->
-            a.components.filter { it in live }.forEach { it.onExit(a, b, this) }; b.components.filter { it in live }.forEach { it.onExit(b, a, this) }
+            a.components.filter { it in live }.forEach { it.onExit(a, b, this) }
+            b.components.filter { it in live }.forEach { it.onExit(b, a, this) }
         }
         overlaps = next
         val plates = live.keys.filterIsInstance<PressurePlate>()
         plates.forEach { it.onUpdate(live.getValue(it), this, deltaTime) }
         scenePlateState(plates)
         live.filterKeys { it !is PressurePlate }.forEach { (component, owner) -> component.onUpdate(owner, this, deltaTime) }
-        physicsMilliseconds = (System.nanoTime() - start) / 1_000_000.0
+        physicsMilliseconds = (System.nanoTime() - start) / NANOSECONDS_PER_MILLISECOND
     }
 
     private fun scenePlateState(plates: List<PressurePlate>) {
@@ -69,10 +90,18 @@ class Scene {
         }
     }
 
-    fun add(gameObject: GameObject) { gameObjects.add(gameObject) }
+    /** Adds a root object to the scene. */
+    fun add(gameObject: GameObject) {
+        gameObjects.add(gameObject)
+    }
+    /** Releases resources owned by this instance. */
     fun cleanup() {
         started.forEach { (component, owner) -> component.onDestroy(owner, this) }
-        started.clear(); contacts.clear(); overlaps = emptySet(); completed = false; plateActive = false
+        started.clear()
+        contacts.clear()
+        overlaps = emptySet()
+        completed = false
+        plateActive = false
         gameObjects.forEach { it.cleanup() }
     }
 }

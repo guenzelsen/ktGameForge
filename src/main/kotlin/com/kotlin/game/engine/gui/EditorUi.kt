@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.gui
 
+import com.kotlin.game.engine.scene.GeometryTypes
+
 import com.kotlin.game.engine.scene.*
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneFiles
@@ -10,6 +12,7 @@ import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImString
 import java.nio.file.Path
 
+/** Draws the scene hierarchy, inspector, and editor controls. */
 class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}) {
     val session = EditorSession(scene) { file ->
         ScenePersistence.apply(scene, file, assets)
@@ -32,6 +35,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private var pendingNew = false
     private var pendingOpen = false
 
+    /** Draws the editor panels for the current scene. */
     fun render() {
         ImGui.begin("Scene Hierarchy")
         ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
@@ -69,8 +73,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         if (ImGui.button("Create Empty")) session.create(GameObject(null, name = "Empty"))
         ImGui.sameLine()
-        if (ImGui.button("Cube")) createGeometry("cube")
-        if (ImGui.button("Floor")) createGeometry("floor")
+        if (ImGui.button("Cube")) createGeometry(GeometryTypes.CUBE)
+        if (ImGui.button("Floor")) createGeometry(GeometryTypes.FLOOR)
         ImGui.sameLine()
         if (ImGui.button("Undo")) session.undo()
         ImGui.sameLine()
@@ -202,8 +206,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     }
 
     private fun createGeometry(type: String) {
-        val file = ObjectFile(java.util.UUID.randomUUID().toString(), if (type == "cube") "Cube" else "Floor",
-            geometry = GeometryFile(type, size = if (type == "floor") 10f else null))
+        val file = ObjectFile(java.util.UUID.randomUUID().toString(), if (type == GeometryTypes.CUBE) "Cube" else "Floor",
+            geometry = GeometryFile(type, size = if (type == GeometryTypes.FLOOR) 10f else null))
         session.create(ScenePersistence.buildObject(file, assets))
     }
 

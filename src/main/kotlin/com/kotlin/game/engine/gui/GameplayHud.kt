@@ -4,7 +4,9 @@ import com.kotlin.game.engine.scene.Scene
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 
+/** Draws status and controls during simulation. */
 object GameplayHud {
+    /** Draws gameplay status and restart or exit controls. */
     fun render(scene: Scene, gameMode: Boolean, restart: () -> Unit, exit: () -> Unit) {
         ImGui.setNextWindowPos(20f, 20f, imgui.flag.ImGuiCond.Always)
         ImGui.setNextWindowBgAlpha(0.8f)

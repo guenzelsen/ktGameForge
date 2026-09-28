@@ -4,6 +4,7 @@ import java.util.UUID
 
 /** Prefabs use a single-root scene document; instances are independent editable copies. */
 object Prefabs {
+    /** Copies a prefab with fresh object identifiers. */
     fun instantiate(file: SceneFile): ObjectFile {
         SceneFiles.validate(file)
         require(file.objects.size == 1) { "A prefab must contain one root" }

@@ -9,19 +9,19 @@ import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.Assimp
 import java.io.File
 
+/** Imports model meshes using Assimp. */
 object ModelLoader {
+    private const val DIFFUSE_TEXTURE_INDEX = 0
+    private const val PRIMARY_UV_CHANNEL = 0
+    private const val DEFAULT_COLOR_CHANNEL = 1f
 
+    /** Imports all meshes from a model asset. */
     fun loadModel(filePath: String): List<Mesh> {
         val file = File(filePath)
         if (!file.exists()) {
             throw RuntimeException("Model file not found: $filePath")
         }
 
-        // 1. IMPORT THE FILE
-        // Flags:
-        // - Triangulate: Turn squares/polygons into triangles (GPU needs this)
-        // - FlipUVs: Fix texture upside-down issue
-        // - GenNormals: If the file has no normals, calculate them for lighting
         val scene = Assimp.aiImportFile(
             filePath,
             Assimp.aiProcess_Triangulate or
@@ -40,34 +40,30 @@ object ModelLoader {
             val texturePaths = ArrayList<String?>()
             val materialCount = scene.mNumMaterials()
 
-            // Loop through all materials in the .mtl file
             for (i in 0 until materialCount) {
                 val material = AIMaterial.create(scene.mMaterials()!!.get(i))
 
-                // Allocate a buffer to hold the color data
                 val texturePath = AIString.create()
-                val textureResult = Assimp.aiGetMaterialTexture(material, Assimp.aiTextureType_DIFFUSE, 0, texturePath,
+                val textureResult = Assimp.aiGetMaterialTexture(material, Assimp.aiTextureType_DIFFUSE, DIFFUSE_TEXTURE_INDEX, texturePath,
                     null as java.nio.IntBuffer?, null, null, null, null, null)
                 texturePaths.add(if (textureResult == Assimp.aiReturn_SUCCESS) texturePath.dataString() else null)
                 val colorWrapper = AIColor4D.create()
 
-                // "Get Material Color" - looking for Diffuse Color (Target, 0, 0, Output)
                 val result = Assimp.aiGetMaterialColor(
                     material,
                     Assimp.AI_MATKEY_COLOR_DIFFUSE,
                     Assimp.aiTextureType_NONE,
-                    0,
+                    DIFFUSE_TEXTURE_INDEX,
                     colorWrapper
                 )
 
-                if (result == 0) { // 0 means Success in Assimp
+                if (result == Assimp.aiReturn_SUCCESS) {
                     materials.add(Vector3f(colorWrapper.r(), colorWrapper.g(), colorWrapper.b()))
                 } else {
-                    materials.add(Vector3f(1.0f, 1.0f, 1.0f)) // Default to White if missing
+                    materials.add(Vector3f(DEFAULT_COLOR_CHANNEL))
                 }
             }
 
-            // 2. PROCESS ALL MESHES
             val meshList = ArrayList<Mesh>()
             val meshCount = scene.mMeshes()?.remaining() ?: 0
 
@@ -93,10 +89,9 @@ object ModelLoader {
         val normals = ArrayList<Float>()
         val indices = ArrayList<Int>()
 
-        // A. Extract Vertices, Normals, UVs
         val bufferPos = aiMesh.mVertices()
         val bufferNorm = aiMesh.mNormals()
-        val bufferTex = aiMesh.mTextureCoords(0) // UV Channel 0
+        val bufferTex = aiMesh.mTextureCoords(PRIMARY_UV_CHANNEL)
 
         while (bufferPos.remaining() > 0) {
             val pos = bufferPos.get()
@@ -109,7 +104,6 @@ object ModelLoader {
             normals.add(norm.y())
             normals.add(norm.z())
 
-            // Assimp supports multiple UV channels, we only care about the first one
             if (bufferTex != null) {
                 val tex = bufferTex.get()
                 textures.add(tex.x())
@@ -120,11 +114,9 @@ object ModelLoader {
             }
         }
 
-        // B. Extract Indices (Faces)
         val bufferFaces = aiMesh.mFaces()
         while (bufferFaces.remaining() > 0) {
             val face = bufferFaces.get()
-            // Assume triangles because we used aiProcess_Triangulate
             val bufferIndices = face.mIndices()
             while (bufferIndices.remaining() > 0) {
                 indices.add(bufferIndices.get())
@@ -135,10 +127,9 @@ object ModelLoader {
         val meshColor = if (materialIdx >= 0 && materialIdx < materials.size) {
             materials[materialIdx]
         } else {
-            Vector3f(1.0f, 1.0f, 1.0f) // Default White
+            Vector3f(DEFAULT_COLOR_CHANNEL)
         }
 
-        // Convert lists to primitive arrays for our com.kotlin.game.engine.graphics.Mesh class
         return Mesh(
             vertices.toFloatArray(),
             textures.toFloatArray(),

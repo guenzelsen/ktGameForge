@@ -1,0 +1,103 @@
+package com.kotlin.game.engine.scene
+
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParseException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.UUID
+
+/** Reads, writes, and validates scene documents. */
+object SceneFiles {
+    private const val VECTOR_COMPONENTS = 3
+    private const val SKYBOX_FACES = 6
+    private const val MINIMUM_VERSION = 1
+    private const val MAXIMUM_SHADOW_BIAS = 0.05f
+    private val shadowResolutions = setOf(512, 1024, 2048, 4096)
+    private val gson = GsonBuilder().setPrettyPrinting().create()
+
+    /** Reads and validates a scene file. */
+    fun read(path: Path): SceneFile = try {
+        decode(Files.readString(path))
+    } catch (error: java.io.IOException) {
+        throw IllegalArgumentException("Could not read scene '$path': ${error.message}", error)
+    }
+
+    /** Validates and writes a scene file. */
+    fun write(path: Path, file: SceneFile) {
+        validate(file)
+        Files.writeString(path, encode(file))
+    }
+
+    /** Validates and serializes a scene to JSON. */
+    fun encode(file: SceneFile): String {
+        validate(file)
+        return gson.toJson(file)
+    }
+
+    /** Parses and validates scene JSON. */
+    fun decode(json: String): SceneFile {
+        val file = try { gson.fromJson(json, SceneFile::class.java) }
+        catch (error: JsonParseException) { throw IllegalArgumentException("Invalid scene JSON: ${error.message}", error) }
+        requireNotNull(file) { "Scene file is empty" }
+        try { validate(file) }
+        catch (error: NullPointerException) { throw IllegalArgumentException("Scene contains null for a required field", error) }
+        return file
+    }
+
+    /** Rejects malformed scene data before loading or saving. */
+    fun validate(file: SceneFile) {
+        require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) { "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}" }
+        file.settings?.let {
+            require(it.spawn.size == VECTOR_COMPONENTS && it.spawn.all(Float::isFinite)) { "Invalid player spawn" }
+            require(it.shadowResolution in shadowResolutions) { "Invalid shadow resolution" }
+            require(it.shadowBias.isFinite() && it.shadowBias in 0f..MAXIMUM_SHADOW_BIAS && it.shadowExtent.isFinite() && it.shadowExtent > 0f) { "Invalid shadow settings" }
+        }
+        val ids = HashSet<UUID>()
+        fun check(objectFile: ObjectFile) {
+            val id = try { UUID.fromString(objectFile.id) } catch (error: Exception) { throw IllegalArgumentException("Invalid object ID '${objectFile.id}'", error) }
+            require(ids.add(id)) { "Duplicate object ID $id" }
+            require(objectFile.position.size == VECTOR_COMPONENTS && objectFile.rotation.size == VECTOR_COMPONENTS && objectFile.scale.size == VECTOR_COMPONENTS) { "Object $id needs three transform values per vector" }
+            require((objectFile.position + objectFile.rotation + objectFile.scale).all { it.isFinite() }) { "Object $id has a nonfinite transform" }
+            objectFile.geometry?.let { geometry ->
+                when (geometry.type) {
+                    GeometryTypes.CUBE -> Unit
+                    GeometryTypes.FLOOR -> require(geometry.size != null && geometry.size.isFinite() && geometry.size > 0f) { "Floor size must be positive" }
+                    GeometryTypes.MODEL -> {
+                        require(geometry.path != null && geometry.mesh != null && geometry.mesh >= 0) { "Model needs a path and mesh index" }
+                        assetPath(geometry.path)
+                    }
+                    else -> throw IllegalArgumentException("Unknown geometry type '${geometry.type}'")
+                }
+            }
+            objectFile.texture?.let(::assetPath)
+            objectFile.components?.let { components ->
+                require(components.map { it.type }.distinct().size == components.size) { "Duplicate component type on $id" }
+                components.forEach { c ->
+                    require(c.type in ComponentTypes.ALL) { "Unknown component '${c.type}'" }
+                    require(c.body in BodyTypes.ALL) { "Unknown body type '${c.body}'" }
+                    require(c.lightKind in LightKinds.ALL) { "Unknown light type" }
+                    require(c.center.size == VECTOR_COMPONENTS && c.center.all(Float::isFinite)) { "Invalid collider center" }
+                    require(c.halfExtents.size == VECTOR_COMPONENTS && c.halfExtents.all { it.isFinite() && it > 0f }) { "Collider extents must be positive" }
+                    require(c.color.size == VECTOR_COMPONENTS && c.color.all { it.isFinite() && it in 0f..1f }) { "Invalid component color" }
+                    require(listOf(c.range, c.distance, c.shininess).all { it.isFinite() && it > 0f }) { "Component ranges must be positive" }
+                    require(listOf(c.intensity, c.specular, c.travel).all { it.isFinite() && it >= 0f }) { "Invalid component value" }
+                    if (c.type == ComponentTypes.BEHAVIOR) require(Components.knownBehavior(c.behavior)) { "Unknown behavior '${c.behavior}'" }
+                    c.target?.let { UUID.fromString(it) }
+                    c.texture?.let(::assetPath)
+                }
+            }
+            objectFile.children.forEach(::check)
+        }
+        file.objects.forEach(::check)
+        file.skybox?.let { paths ->
+            require(paths.size == SKYBOX_FACES) { "Skybox needs six image paths" }
+            paths.forEach(::assetPath)
+        }
+    }
+
+    /** Checks that a classpath asset path stays within the asset catalog. */
+    fun assetPath(path: String): String {
+        require(path.isNotBlank() && !path.startsWith('/') && !path.contains('\\') && path.split('/').all { it != ".." && it != "." && it.isNotBlank() }) { "Invalid asset path '$path'" }
+        return path
+    }
+}

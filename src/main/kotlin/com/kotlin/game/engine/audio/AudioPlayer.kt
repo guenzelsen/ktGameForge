@@ -8,6 +8,7 @@ class AudioPlayer : AutoCloseable {
     private val clips = mutableMapOf<String, Clip>()
     var error: String? = null
         private set
+    /** Starts playback of a classpath audio asset. */
     fun play(path: String) {
         try {
             val clip = clips.getOrPut(path) {
@@ -19,6 +20,7 @@ class AudioPlayer : AutoCloseable {
             clip.stop(); clip.framePosition = 0; clip.start()
         } catch (e: Exception) { error = "Audio unavailable: ${e.message}" }
     }
+    /** Stops all currently playing audio clips. */
     fun stop() { clips.values.forEach { it.stop() } }
     override fun close() { clips.values.forEach { it.close() }; clips.clear() }
 }

@@ -7,27 +7,37 @@ import com.kotlin.game.engine.scene.*
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
 
+/** Handles player movement and interaction during simulation. */
 class PlayerController(
     private val camera: Camera, // We control the camera's position
     private val input: Input,
     private val scene: Scene,
     private val actions: InputActions = InputActions(),
 ) {
+    private companion object {
+        const val WALK_SPEED = 5f
+        const val PLAYER_WIDTH = 0.5f
+        const val PLAYER_HEIGHT = 1.8f
+        const val HOLD_DISTANCE = 2.5f
+        const val THROW_SPEED = 25f
+    }
     // --- SETTINGS ---
-    private val walkSpeed = 5.0f
-    private val colliderSize = Vector3f(0.5f, 1.8f, 0.5f)
+    private val walkSpeed = WALK_SPEED
+    private val colliderSize = Vector3f(PLAYER_WIDTH, PLAYER_HEIGHT, PLAYER_WIDTH)
 
     // --- STATE ---
     private var verticalVelocity = 0f
     private var isGrounded = false
     val interaction = ObjectInteraction(scene, actions.interactionDistance)
 
+    /** Clears movement and interaction state after loading a scene. */
     fun resetSceneState() {
         interaction.release()
         verticalVelocity = 0f
         isGrounded = false
     }
 
+    /** Updates player movement and collision response. */
     fun update(dt: Float, uiBusy: Boolean) {
         val canControl = input.isCursorLocked && !uiBusy
         handleMovement(dt, canControl)
@@ -45,12 +55,12 @@ class PlayerController(
             forward.normalize()
             val right = camera.getRight()
 
-            if (input.isKeyPressed(actions.key("forward"))) walkVel.add(Vector3f(forward).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key("back"))) walkVel.sub(Vector3f(forward).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key("right"))) walkVel.add(Vector3f(right).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key("left"))) walkVel.sub(Vector3f(right).mul(moveSpeed))
+            if (input.isKeyPressed(actions.key(InputActionNames.FORWARD))) walkVel.add(Vector3f(forward).mul(moveSpeed))
+            if (input.isKeyPressed(actions.key(InputActionNames.BACK))) walkVel.sub(Vector3f(forward).mul(moveSpeed))
+            if (input.isKeyPressed(actions.key(InputActionNames.RIGHT))) walkVel.add(Vector3f(right).mul(moveSpeed))
+            if (input.isKeyPressed(actions.key(InputActionNames.LEFT))) walkVel.sub(Vector3f(right).mul(moveSpeed))
 
-            if (isGrounded && input.isKeyPressed(actions.key("jump"))) {
+            if (isGrounded && input.isKeyPressed(actions.key(InputActionNames.JUMP))) {
                 verticalVelocity = PhysicsSystem.JUMP_FORCE
                 isGrounded = false
             }
@@ -74,15 +84,16 @@ class PlayerController(
         }
     }
 
+    /** Handles player pickup and release input. */
     fun handleInteraction(keyboardCaptured: Boolean, mouseCaptured: Boolean) {
         if (!input.isCursorLocked) return
-        interaction.moveHeld(Vector3f(camera.position).add(camera.getForward().mul(2.5f)))
-        if (input.isKeyJustPressed(actions.key("interact"), keyboardCaptured)) {
+        interaction.moveHeld(Vector3f(camera.position).add(camera.getForward().mul(HOLD_DISTANCE)))
+        if (input.isKeyJustPressed(actions.key(InputActionNames.INTERACT), keyboardCaptured)) {
             if (interaction.held == null) interaction.pickUp(Ray(camera.position, camera.getForward()))
             else interaction.release()
         }
         if (input.isMouseButtonJustPressed(actions.throwButton, mouseCaptured)) {
-            interaction.release(camera.getForward().mul(25f))
+            interaction.release(camera.getForward().mul(THROW_SPEED))
         }
     }
 }

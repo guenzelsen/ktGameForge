@@ -3,6 +3,7 @@ package com.kotlin.game.engine.math
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
+/** Stores local position, rotation, scale, and hierarchy. */
 class Transform {
     // Local data relative to parent
     val position = Vector3f(0f, 0f, 0f)
@@ -11,6 +12,7 @@ class Transform {
 
     var parent: Transform? = null
 
+    /** Builds a transform matrix without the parent transform. */
     fun getLocalMatrix(): Matrix4f {
         val matrix = Matrix4f()
         matrix.identity()
@@ -22,6 +24,7 @@ class Transform {
         return matrix
     }
 
+    /** Builds a transform matrix including ancestors. */
     fun getWorldMatrix(): Matrix4f {
         val localMat = getLocalMatrix()
         return if (parent != null) {

@@ -9,6 +9,7 @@ import org.joml.Vector3f
 
 /** Runs the bundled puzzle through the same interaction and fixed-step APIs as the player. */
 object GameplaySmokeTest {
+    /** Runs the built-in diagnostic. */
     fun run(editor: EditorSession, assets: AssetManager, renderer: MasterRenderer) {
         editor.stop()
         val original = ScenePersistence.capture(editor.scene)

@@ -1,17 +1,23 @@
 package com.kotlin.game.engine.gui
 
+import com.kotlin.game.engine.scene.BodyTypes
+import com.kotlin.game.engine.scene.ComponentTypes
+import com.kotlin.game.engine.scene.LightKinds
+
 import com.kotlin.game.engine.scene.*
 import imgui.ImGui
 import imgui.type.ImInt
 
+/** Draws controls for the selected object’s components. */
 class ComponentInspector(private val assets: AssetManager) {
     private val textures = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }
         .orEmpty().filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
     var error: String? = null
+    /** Draws editable controls for an object’s components. */
     fun render(obj: GameObject, scene: Scene) {
         ImGui.text("Components")
         if (ImGui.beginCombo("Add component", "Choose type")) {
-            for (type in listOf("meshRenderer", "collider", "rigidBody", "light", "interactable", "behavior")) {
+            for (type in listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY, ComponentTypes.LIGHT, ComponentTypes.INTERACTABLE, ComponentTypes.BEHAVIOR)) {
                 if (obj.components.none { it.config.type == type } && ImGui.selectable(type)) {
                     obj.components.add(Components.create(ComponentFile(type = type)))
                 }
@@ -24,7 +30,7 @@ class ComponentInspector(private val assets: AssetManager) {
             if (ImGui.collapsingHeader(c.type)) {
                 if (ImGui.button("Remove")) obj.components.remove(component)
                 when (c.type) {
-                    "collider" -> {
+                    ComponentTypes.COLLIDER -> {
                         val center = c.center.toFloatArray()
                         if (ImGui.dragFloat3("Center", center, 0.05f)) c = c.copy(center = center.toList())
                         val extents = c.halfExtents.toFloatArray()
@@ -33,17 +39,17 @@ class ComponentInspector(private val assets: AssetManager) {
                         if (ImGui.inputInt("Layer bits", layer)) c = c.copy(layer = layer.get())
                         if (ImGui.inputInt("Mask bits", mask)) c = c.copy(mask = mask.get())
                     }
-                    "rigidBody" -> {
+                    ComponentTypes.RIGID_BODY -> {
                         if (ImGui.beginCombo("Body", c.body)) {
-                            for (body in listOf("static", "dynamic", "trigger")) if (ImGui.selectable(body)) c = c.copy(body = body)
+                            for (body in listOf(BodyTypes.STATIC, BodyTypes.DYNAMIC, BodyTypes.TRIGGER)) if (ImGui.selectable(body)) c = c.copy(body = body)
                             ImGui.endCombo()
                         }
                         if (ImGui.checkbox("Gravity", c.gravity)) c = c.copy(gravity = !c.gravity)
                     }
-                    "meshRenderer", "light" -> {
+                    ComponentTypes.MESH_RENDERER, ComponentTypes.LIGHT -> {
                         val color = c.color.toFloatArray()
                         if (ImGui.colorEdit3("Color", color)) c = c.copy(color = color.toList())
-                        if (c.type == "meshRenderer") {
+                        if (c.type == ComponentTypes.MESH_RENDERER) {
                             c = c.copy(specular = number("Specular", c.specular, 0f, 1f), shininess = number("Shininess", c.shininess, 1f, 256f))
                             if (ImGui.beginCombo("Texture", c.texture ?: "None")) {
                                 if (ImGui.selectable("None")) { c = c.copy(texture = null); obj.texture = null; obj.textureRef = null }
@@ -55,15 +61,15 @@ class ComponentInspector(private val assets: AssetManager) {
                             }
                         } else {
                             if (ImGui.beginCombo("Kind", c.lightKind)) {
-                                for (kind in listOf("directional", "point")) if (ImGui.selectable(kind)) c = c.copy(lightKind = kind)
+                                for (kind in listOf(LightKinds.DIRECTIONAL, LightKinds.POINT)) if (ImGui.selectable(kind)) c = c.copy(lightKind = kind)
                                 ImGui.endCombo()
                             }
                             c = c.copy(intensity = number("Intensity", c.intensity, 0f, 10f), range = number("Range", c.range, 0.1f, 1000f))
                             ImGui.textWrapped("Directional rays follow the object's local -Z axis.")
                         }
                     }
-                    "interactable" -> c = c.copy(distance = number("Pickup distance", c.distance, 0.1f, 20f))
-                    "behavior" -> {
+                    ComponentTypes.INTERACTABLE -> c = c.copy(distance = number("Pickup distance", c.distance, 0.1f, 20f))
+                    ComponentTypes.BEHAVIOR -> {
                         if (ImGui.beginCombo("Behavior", c.behavior)) {
                             for (name in Components.behaviorNames()) if (ImGui.selectable(name)) c = c.copy(behavior = name)
                             ImGui.endCombo()
@@ -78,7 +84,7 @@ class ComponentInspector(private val assets: AssetManager) {
                 }
             }
             if (c != component.config) {
-                if (c.type == "behavior" && c.behavior != component.config.behavior) obj.components[obj.components.indexOf(component)] = Components.create(c)
+                if (c.type == ComponentTypes.BEHAVIOR && c.behavior != component.config.behavior) obj.components[obj.components.indexOf(component)] = Components.create(c)
                 else component.config = c
             }
             ImGui.popID()

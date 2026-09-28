@@ -3,12 +3,24 @@ package com.kotlin.game.engine.scene
 import org.joml.Vector3f
 import java.util.UUID
 
+/** Converts between runtime scenes and scene documents. */
 object ScenePersistence {
+    private const val LEGACY_VERSION = 1
+    private const val LEGACY_LIGHT_NAME = "Legacy light"
+    private const val LEGACY_LIGHT_ID = "legacy-scene-light"
+    private const val LEGACY_LIGHT_INTENSITY = 2f
+    private const val LEGACY_LIGHT_RANGE = 100f
+    private val legacyLightPosition = Vector3f(10f, 20f, 2f)
+    private const val BOUNDS_HALF = 0.5f
+    private const val MINIMUM_COLLIDER_EXTENT = 0.01f
+
+    /** Captures the current scene as serializable data. */
     fun capture(scene: Scene): SceneFile = SceneFile(
         objects = scene.gameObjects.map(::captureObject),
         skybox = scene.skyboxRefs, settings = scene.settings
     )
 
+    /** Captures an object and its children as serializable data. */
     fun captureObject(obj: GameObject): ObjectFile = ObjectFile(
         id = obj.id.toString(), name = obj.name,
         position = obj.transform.position.toList(), rotation = obj.transform.rotation.toList(), scale = obj.transform.scale.toList(),
@@ -22,10 +34,10 @@ object ScenePersistence {
     fun apply(scene: Scene, file: SceneFile, assets: AssetManager) {
         SceneFiles.validate(file)
         val roots = file.objects.map { buildObject(it, assets) }.toMutableList()
-        if (file.version == 1) {
-            roots.add(GameObject(null, name = "Legacy light", id = UUID.nameUUIDFromBytes("legacy-scene-light".toByteArray())).also {
-                it.transform.position.set(10f, 20f, 2f)
-                it.components.add(Light(ComponentFile(type = "light", intensity = 2f, range = 100f)))
+        if (file.version == LEGACY_VERSION) {
+            roots.add(GameObject(null, name = LEGACY_LIGHT_NAME, id = UUID.nameUUIDFromBytes(LEGACY_LIGHT_ID.toByteArray())).also {
+                it.transform.position.set(legacyLightPosition)
+                it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, intensity = LEGACY_LIGHT_INTENSITY, range = LEGACY_LIGHT_RANGE)))
             })
         }
         val skybox = file.skybox?.let(assets::skybox)
@@ -37,11 +49,12 @@ object ScenePersistence {
         scene.settings = file.settings ?: SceneSettings()
     }
 
+    /** Builds one runtime object from serialized data. */
     fun buildObject(file: ObjectFile, assets: AssetManager): GameObject {
         val mesh = when (file.geometry?.type) {
-            "model" -> assets.model(file.geometry.path!!, file.geometry.mesh!!)
-            "cube" -> assets.cube()
-            "floor" -> assets.floor(file.geometry.size!!)
+            GeometryTypes.MODEL -> assets.model(file.geometry.path!!, file.geometry.mesh!!)
+            GeometryTypes.CUBE -> assets.cube()
+            GeometryTypes.FLOOR -> assets.floor(file.geometry.size!!)
             else -> null
         }
         val obj = GameObject(mesh, file.texture?.let(assets::texture), file.name, UUID.fromString(file.id))
@@ -51,14 +64,14 @@ object ScenePersistence {
         obj.transform.rotation.set(file.rotation[0], file.rotation[1], file.rotation[2])
         obj.transform.scale.set(file.scale[0], file.scale[1], file.scale[2])
         obj.useGravity = file.useGravity
-        val importedTexture = if (file.geometry?.type == "model" && mesh != null) assets.importedTexture(file.geometry.path!!, mesh) else null
+        val importedTexture = if (file.geometry?.type == GeometryTypes.MODEL && mesh != null) assets.importedTexture(file.geometry.path!!, mesh) else null
         val components = file.components ?: buildList {
-            if (mesh != null) add(ComponentFile(type = "meshRenderer", color = listOf(mesh.color.x, mesh.color.y, mesh.color.z), texture = file.texture ?: importedTexture))
+            if (mesh != null) add(ComponentFile(type = ComponentTypes.MESH_RENDERER, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z), texture = file.texture ?: importedTexture))
             if (mesh != null || file.useGravity) {
-                val half = mesh?.let { Vector3f(it.max).sub(it.min).mul(0.5f) } ?: Vector3f(0.5f)
-                val center = mesh?.let { Vector3f(it.max).add(it.min).mul(0.5f) } ?: Vector3f()
-                add(ComponentFile(type = "collider", center = listOf(center.x, center.y, center.z), halfExtents = listOf(half.x.coerceAtLeast(0.01f), half.y.coerceAtLeast(0.01f), half.z.coerceAtLeast(0.01f))))
-                add(ComponentFile(type = "rigidBody", body = if (file.useGravity) "dynamic" else "static", gravity = file.useGravity))
+                val half = mesh?.let { Vector3f(it.max).sub(it.min).mul(BOUNDS_HALF) } ?: Vector3f(BOUNDS_HALF)
+                val center = mesh?.let { Vector3f(it.max).add(it.min).mul(BOUNDS_HALF) } ?: Vector3f()
+                add(ComponentFile(type = ComponentTypes.COLLIDER, center = listOf(center.x, center.y, center.z), halfExtents = listOf(half.x.coerceAtLeast(MINIMUM_COLLIDER_EXTENT), half.y.coerceAtLeast(MINIMUM_COLLIDER_EXTENT), half.z.coerceAtLeast(MINIMUM_COLLIDER_EXTENT))))
+                add(ComponentFile(type = ComponentTypes.RIGID_BODY, body = if (file.useGravity) BodyTypes.DYNAMIC else BodyTypes.STATIC, gravity = file.useGravity))
             }
         }
         obj.setComponents(components)
@@ -83,10 +96,10 @@ object ScenePersistence {
             }
             collect(obj, org.joml.Matrix4f())
             if (hasBounds) {
-                val center = Vector3f(min).add(max).mul(0.5f)
-                val half = Vector3f(max).sub(min).mul(0.5f)
+                val center = Vector3f(min).add(max).mul(BOUNDS_HALF)
+                val half = Vector3f(max).sub(min).mul(BOUNDS_HALF)
                 obj.component<Collider>()!!.config = ComponentFile(center = center.toList(),
-                    halfExtents = listOf(half.x.coerceAtLeast(0.01f), half.y.coerceAtLeast(0.01f), half.z.coerceAtLeast(0.01f)))
+                    halfExtents = listOf(half.x.coerceAtLeast(MINIMUM_COLLIDER_EXTENT), half.y.coerceAtLeast(MINIMUM_COLLIDER_EXTENT), half.z.coerceAtLeast(MINIMUM_COLLIDER_EXTENT)))
             }
         }
         return obj

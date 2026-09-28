@@ -16,6 +16,8 @@ Use the Gradle wrapper and JDK 25, as configured in `build.gradle.kts`. Run Grad
 
 Follow the official Kotlin style (`kotlin.code.style=official`): four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for functions and properties. Match existing package names under `com.kotlin.game.engine`. Keep OpenGL resource creation and cleanup paired when adding rendering code. No formatter or lint task is configured; use IDE formatting and review the diff before committing.
 
+Avoid magic strings and numbers. Give domain values, asset paths, serialized identifiers, and tuning constants descriptive names; use library constants for API values. Keep one top-level class or object per Kotlin file, with the file named after it. Write short, meaningful KDoc for public functions and types, describing behavior or constraints that the name alone does not explain.
+
 ## Testing Guidelines
 
 Add tests under `src/test/kotlin` in a package mirroring production code. Name focused test classes after the subject, such as `AABBTest`, and run them with `./gradlew test`. JUnit 5 and Kotlin test are configured. There is no coverage threshold. For rendering or UI changes, also verify the behavior manually in a supported desktop environment.

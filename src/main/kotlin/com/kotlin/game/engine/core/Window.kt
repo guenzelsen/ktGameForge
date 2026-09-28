@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL11
 import org.lwjgl.opengl.GL11.glViewport
 import org.lwjgl.system.MemoryUtil
 
+/** Owns the GLFW window and OpenGL context. */
 class Window(
     private val title: String,
     width: Int,
@@ -36,6 +37,7 @@ class Window(
         GL11.glEnable(GL11.GL_DEPTH_TEST)
     }
 
+    /** Registers a callback for framebuffer size changes. */
     fun onResize(action: (width: Int, height: Int) -> Unit) {
         GLFW.glfwSetFramebufferSizeCallback(handle) { _, w, h ->
             glViewport(0, 0, w, h)
@@ -43,12 +45,15 @@ class Window(
         }
     }
 
+    /** Reports whether the window was asked to close. */
     fun shouldClose(): Boolean = GLFW.glfwWindowShouldClose(handle)
 
+    /** Requests window shutdown. */
     fun requestClose() {
         GLFW.glfwSetWindowShouldClose(handle, true)
     }
 
+    /** Swaps buffers and polls window events. */
     fun update() {
         GLFW.glfwSwapBuffers(handle)
         GLFW.glfwPollEvents()
@@ -57,6 +62,7 @@ class Window(
     private var frameCount = 0
     private var timer = 0.0
 
+    /** Updates the title with the measured frame rate. */
     fun updateTitleWithFPS() {
         val currentTime = glfwGetTime()
         frameCount++
@@ -67,6 +73,7 @@ class Window(
         }
     }
 
+    /** Releases resources owned by this instance. */
     fun cleanup() {
         Callbacks.glfwFreeCallbacks(handle)
         GLFW.glfwDestroyWindow(handle)

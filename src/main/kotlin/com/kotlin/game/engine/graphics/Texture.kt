@@ -17,7 +17,8 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil
 import java.nio.ByteBuffer
 
-class Texture{
+/** Loads and owns an OpenGL texture. */
+class Texture {
     companion object {
         // We can't initialize this immediately because OpenGL isn't ready at startup.
         // We will initialize it lazily or manually.
@@ -32,6 +33,7 @@ class Texture{
             }
 
         // Call this when the game closes to clean up the static texture
+        /** Releases resources owned by this instance. */
         fun cleanup() {
             _WHITE?.cleanup()
             _WHITE = null
@@ -100,11 +102,13 @@ class Texture{
         MemoryUtil.memFree(buffer)
     }
 
+    /** Activates this graphics resource for rendering. */
     fun bind() {
         // Activate "Slot 0" and put this texture there
         GL13.glActiveTexture(GL13.GL_TEXTURE0)
         GL11.glBindTexture(GL_TEXTURE_2D, id)
     }
 
+    /** Releases resources owned by this instance. */
     fun cleanup() = GL11.glDeleteTextures(id)
 }

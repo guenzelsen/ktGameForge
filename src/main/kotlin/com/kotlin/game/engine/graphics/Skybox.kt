@@ -7,6 +7,7 @@ import org.lwjgl.stb.STBImage
 import org.lwjgl.system.MemoryStack
 import java.nio.ByteBuffer
 
+/** Owns the cubemap used for the scene background. */
 class Skybox(filePaths: List<String>) {
     val id: Int
 
@@ -52,11 +53,13 @@ class Skybox(filePaths: List<String>) {
         }
     }
 
+    /** Activates this graphics resource for rendering. */
     fun bind() {
         GL13.glActiveTexture(GL13.GL_TEXTURE0)
         GL11.glBindTexture(GL13.GL_TEXTURE_CUBE_MAP, id)
     }
 
+    /** Releases resources owned by this instance. */
     fun cleanup() {
         GL11.glDeleteTextures(id)
     }

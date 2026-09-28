@@ -17,8 +17,12 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW.*
 
+/** Renders the scene into an editor panel and handles viewport input. */
 class EditorViewport(private val session: EditorSession, private val input: Input) : AutoCloseable {
-    val camera = Camera(1280, 720).also { it.position.set(0f, 5f, 12f); it.rotation.x = 15f }
+    val camera = Camera(INITIAL_WIDTH, INITIAL_HEIGHT).also {
+        it.position.set(0f, INITIAL_CAMERA_HEIGHT, INITIAL_CAMERA_DISTANCE)
+        it.rotation.x = INITIAL_CAMERA_PITCH
+    }
     private val target = ViewportTarget()
     private var operation = Operation.TRANSLATE
     private var local = false
@@ -28,7 +32,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     private var colliders = false
     private var rays = false
     private var lights = false
-    private val shaderDirectory = ImString("src/main/resources/shaders", 512)
+    private val shaderDirectory = ImString(DEFAULT_SHADER_DIRECTORY, SHADER_DIRECTORY_CAPACITY)
     private var lastRay: Ray? = null
     private var x = 0f
     private var y = 0f
@@ -36,6 +40,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     private var height = 1f
     private var viewProjection = Matrix4f()
 
+    /** Renders the scene texture and handles viewport tools. */
     fun render(renderer: MasterRenderer, playerCamera: Camera, dt: Float, onPlay: () -> Unit) {
         ImGui.begin("Viewport")
         if (ImGui.button("Play")) { if (session.mode == EditorSession.Mode.EDIT) onPlay(); session.play() }
@@ -55,7 +60,9 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         if (ImGui.checkbox("Local", local)) local = !local
         ImGui.sameLine()
         if (ImGui.checkbox("Snap", snapping)) snapping = !snapping
-        ImGui.setNextItemWidth(90f); ImGui.sameLine(); ImGui.dragFloat("Step##snap", snap, 0.1f, 0.01f, 90f)
+        ImGui.setNextItemWidth(SNAP_CONTROL_WIDTH)
+        ImGui.sameLine()
+        ImGui.dragFloat("Step##snap", snap, SNAP_DRAG_SPEED, MINIMUM_SNAP, MAXIMUM_SNAP)
         if (ImGui.checkbox("Grid", grid)) grid = !grid
         ImGui.sameLine(); if (ImGui.checkbox("Colliders", colliders)) colliders = !colliders
         ImGui.sameLine(); if (ImGui.checkbox("Raycasts", rays)) rays = !rays
@@ -67,7 +74,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
             if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
             if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
             if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
-                for (size in listOf(512, 1024, 2048, 4096)) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
+                for (size in shadowResolutions) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
                 ImGui.endCombo()
             }
             settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
@@ -79,11 +86,11 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
             renderer.shaderError?.let { ImGui.textWrapped(it) }
             if (ImGui.checkbox("Frustum culling", renderer.culling)) renderer.culling = !renderer.culling
         }
-        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * 1000, session.scene.physicsMilliseconds, RenderStats.drawCalls, RenderStats.triangles, renderer.culledObjects))
+        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds, RenderStats.drawCalls, RenderStats.triangles, renderer.culledObjects))
         ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
         x = ImGui.getCursorScreenPosX(); y = ImGui.getCursorScreenPosY()
-        width = ImGui.getContentRegionAvailX().coerceAtLeast(1f)
-        height = ImGui.getContentRegionAvailY().coerceAtLeast(1f)
+        width = ImGui.getContentRegionAvailX().coerceAtLeast(MINIMUM_VIEWPORT_SIZE)
+        height = ImGui.getContentRegionAvailY().coerceAtLeast(MINIMUM_VIEWPORT_SIZE)
         val activeCamera = if (session.mode == EditorSession.Mode.EDIT) camera else playerCamera
         activeCamera.updateProjection(width.toInt(), height.toInt())
         target.bind(width.toInt(), height.toInt())
@@ -96,10 +103,10 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         if (input.isKeyJustPressed(GLFW_KEY_ESCAPE)) input.setCursorMode(false)
         if (session.mode == EditorSession.Mode.EDIT) {
             if (input.isCursorLocked) input.setCursorMode(false)
-            val flying = hovered && ImGui.isMouseDown(1) && !ImGui.getIO().wantTextInput
+            val flying = hovered && ImGui.isMouseDown(GLFW_MOUSE_BUTTON_RIGHT) && !ImGui.getIO().wantTextInput
             input.updateMouse(camera, flying)
             if (flying) {
-                val distance = dt * 10f
+                val distance = dt * EDITOR_CAMERA_SPEED
                 if (input.isKeyPressed(GLFW_KEY_W)) camera.position.add(camera.getForward().mul(distance))
                 if (input.isKeyPressed(GLFW_KEY_S)) camera.position.sub(camera.getForward().mul(distance))
                 if (input.isKeyPressed(GLFW_KEY_A)) camera.position.sub(camera.getRight().mul(distance))
@@ -107,7 +114,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
                 if (input.isKeyPressed(GLFW_KEY_Q)) camera.position.y -= distance
                 if (input.isKeyPressed(GLFW_KEY_E)) camera.position.y += distance
             }
-        } else if (hovered && ImGui.isMouseClicked(0) && session.mode == EditorSession.Mode.PLAY) input.setCursorMode(true)
+        } else if (hovered && ImGui.isMouseClicked(GLFW_MOUSE_BUTTON_LEFT) && session.mode == EditorSession.Mode.PLAY) input.setCursorMode(true)
         val view = activeCamera.getViewMatrix().get(FloatArray(16))
         val projection = activeCamera.getProjectionMatrix().get(FloatArray(16))
         viewProjection = Matrix4f(activeCamera.getProjectionMatrix()).mul(activeCamera.getViewMatrix())
@@ -134,7 +141,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
                     }
                 }
             }
-            if (hovered && ImGui.isMouseClicked(0) && !ImGuizmo.isOver() && !ImGuizmo.isUsing()) {
+            if (hovered && ImGui.isMouseClicked(GLFW_MOUSE_BUTTON_LEFT) && !ImGuizmo.isOver() && !ImGuizmo.isUsing()) {
                 val nx = (ImGui.getMousePosX() - x) / width * 2f - 1f
                 val ny = 1f - (ImGui.getMousePosY() - y) / height * 2f
                 val inverse = Matrix4f(viewProjection).invert()
@@ -153,6 +160,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         if (!ImGui.isAnyItemActive() && !ImGuizmo.isUsing()) session.commit()
     }
 
+    /** Projects a world-space point into viewport coordinates. */
     fun screenPosition(point: Vector3f): Vector2f? {
         val clip = viewProjection.transform(Vector4f(point, 1f))
         if (clip.w <= 0f) return null
@@ -173,6 +181,22 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     override fun close() = target.close()
 
     companion object {
+        private const val INITIAL_WIDTH = 1280
+        private const val INITIAL_HEIGHT = 720
+        private const val INITIAL_CAMERA_HEIGHT = 5f
+        private const val INITIAL_CAMERA_DISTANCE = 12f
+        private const val INITIAL_CAMERA_PITCH = 15f
+        private const val EDITOR_CAMERA_SPEED = 10f
+        private const val SHADER_DIRECTORY_CAPACITY = 512
+        private const val DEFAULT_SHADER_DIRECTORY = "src/main/resources/shaders"
+        private const val MINIMUM_VIEWPORT_SIZE = 1f
+        private const val MILLISECONDS_PER_SECOND = 1000f
+        private const val SNAP_CONTROL_WIDTH = 90f
+        private const val SNAP_DRAG_SPEED = 0.1f
+        private const val MINIMUM_SNAP = 0.01f
+        private const val MAXIMUM_SNAP = 90f
+        private val shadowResolutions = listOf(512, 1024, 2048, 4096)
+
         /** Decompose in the same XYZ rotation order as Transform. */
         fun applyLocalMatrix(transform: Transform, matrix: Matrix4f) {
             val scale = matrix.getScale(Vector3f())

@@ -1,0 +1,12 @@
+package com.kotlin.game.engine.scene
+
+/** Component names stored in scene files. */
+object ComponentTypes {
+    const val MESH_RENDERER = "meshRenderer"
+    const val COLLIDER = "collider"
+    const val RIGID_BODY = "rigidBody"
+    const val LIGHT = "light"
+    const val INTERACTABLE = "interactable"
+    const val BEHAVIOR = "behavior"
+    val ALL = setOf(MESH_RENDERER, COLLIDER, RIGID_BODY, LIGHT, INTERACTABLE, BEHAVIOR)
+}

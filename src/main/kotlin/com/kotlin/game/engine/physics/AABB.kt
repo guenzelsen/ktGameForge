@@ -2,12 +2,15 @@ package com.kotlin.game.engine.physics
 
 import org.joml.Vector3f
 
+/** An axis-aligned box used for overlap and ray tests. */
 class AABB(val min: Vector3f, val max: Vector3f) {
+    /** Checks whether two axis-aligned boxes overlap. */
     fun intersects(other: AABB): Boolean =
         min.x <= other.max.x && max.x >= other.min.x &&
             min.y <= other.max.y && max.y >= other.min.y &&
             min.z <= other.max.z && max.z >= other.min.z
 
+    /** Returns the distance to the first ray hit, if any. */
     fun intersectRay(ray: Ray): Float? {
         var near = Float.NEGATIVE_INFINITY
         var far = Float.POSITIVE_INFINITY

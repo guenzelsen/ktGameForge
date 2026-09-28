@@ -9,6 +9,7 @@ class BroadPhase(objects: List<GameObject>) {
     var pairChecks = 0
         private set
 
+    /** Finds candidate object pairs whose bounds overlap. */
     fun overlaps(): Set<Pair<GameObject, GameObject>> {
         pairChecks = 0
         val result = mutableSetOf<Pair<GameObject, GameObject>>()

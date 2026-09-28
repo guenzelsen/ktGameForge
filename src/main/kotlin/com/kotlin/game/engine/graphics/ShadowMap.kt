@@ -2,10 +2,12 @@ package com.kotlin.game.engine.graphics
 
 import org.lwjgl.opengl.GL30.*
 
+/** Owns the depth target for shadow rendering. */
 class ShadowMap : AutoCloseable {
     private val framebuffer = glGenFramebuffers()
     val texture = glGenTextures()
     private var resolution = 0
+    /** Activates this graphics resource for rendering. */
     fun bind(size: Int) {
         glBindFramebuffer(GL_FRAMEBUFFER, framebuffer)
         if (resolution != size) {

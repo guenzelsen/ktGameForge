@@ -7,6 +7,7 @@ import org.lwjgl.opengl.GL20
 import org.lwjgl.system.MemoryUtil
 import java.nio.FloatBuffer
 
+/** Compiles and manages an OpenGL shader program. */
 class ShaderProgram(
     vertexSource: String,
     fragmentSource: String,
@@ -40,6 +41,7 @@ class ShaderProgram(
         }
     }
 
+    /** Caches the location of a shader uniform. */
     fun createUniform(uniformName: String) {
         val uniformLocation = GL20.glGetUniformLocation(programId, uniformName)
         if (uniformLocation < 0) {
@@ -48,20 +50,24 @@ class ShaderProgram(
         uniforms[uniformName] = uniformLocation
     }
 
+    /** Sets a cached shader uniform. */
     fun setUniform(uniformName: String, value: Float) {
         uniforms[uniformName]?.let { GL20.glUniform1f(it, value) }
     }
 
+    /** Sets a cached shader uniform. */
     fun setUniform(uniformName: String, value: Int) {
         val location = uniforms[uniformName] ?: return
         GL20.glUniform1i(location, value)
     }
 
+    /** Sets a cached shader uniform. */
     fun setUniform(uniformName: String, value: Vector3f) {
         val location = uniforms[uniformName] ?: return
         GL20.glUniform3f(location, value.x, value.y, value.z)
     }
 
+    /** Sets a cached shader uniform. */
     fun setUniform(uniformName: String, value: Matrix4f) {
         val location = uniforms[uniformName] ?: return
         value.get(matrixBuffer)
@@ -70,10 +76,13 @@ class ShaderProgram(
         GL20.glUniformMatrix4fv(location, false, matrixBuffer)
     }
 
+    /** Activates this graphics resource for rendering. */
     fun bind() = GL20.glUseProgram(programId)
 
+    /** Restores the default graphics binding. */
     fun unbind() = GL20.glUseProgram(0)
 
+    /** Releases resources owned by this instance. */
     fun cleanup() {
         unbind()
         if (programId != 0) GL20.glDeleteProgram(programId)
@@ -97,6 +106,7 @@ class ShaderProgram(
     }
 }
 
+/** Loads shader source from the classpath. */
 fun loadShader(fileName: String): String {
     return object {}.javaClass.getResource("/shaders/$fileName")?.readText()
         ?: throw RuntimeException("Shader not found: $fileName")

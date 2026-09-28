@@ -2,6 +2,7 @@ package com.kotlin.game.engine.data
 
 import com.kotlin.game.engine.graphics.Mesh
 
+/** Contains built-in mesh data. */
 object Data {
     // Cube Vertices (x, y, z)
     val vertices = floatArrayOf(
@@ -104,6 +105,7 @@ object Data {
     )
 
     // A helper to generate a flat floor mesh (Width x Depth)
+    /** Creates a square floor mesh of the requested size. */
     fun generateFloorMesh(size: Float): Mesh {
         val s = size / 2f
         val y = 0f // Flat on the ground

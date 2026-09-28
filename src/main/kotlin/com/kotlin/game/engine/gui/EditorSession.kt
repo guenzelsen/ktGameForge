@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.gui
 
+import com.kotlin.game.engine.scene.GeometryTypes
+
 import com.kotlin.game.engine.scene.*
 import java.util.UUID
 
@@ -19,6 +21,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         private set
     val dirty: Boolean get() = (playSnapshot ?: ScenePersistence.capture(scene)) != saved
 
+    /** Returns all scene objects, including descendants. */
     fun objects(): List<GameObject> = buildList {
         fun visit(obj: GameObject) { add(obj); obj.children.forEach(::visit) }
         scene.gameObjects.forEach(::visit)
@@ -27,10 +30,10 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     /** Pick imported models as a unit; individual meshes remain editable in the hierarchy. */
     fun selectFromViewport(hit: GameObject?) {
         val parent = hit?.let { mesh -> objects().firstOrNull { mesh in it.children } }
-        val model = hit?.geometryRef?.takeIf { it.type == "model" }
+        val model = hit?.geometryRef?.takeIf { it.type == GeometryTypes.MODEL }
         val modelRoot = parent?.takeIf { root ->
             model != null && root.mesh == null && root.geometryRef == null &&
-                root.children.all { it.geometryRef?.type == "model" && it.geometryRef?.path == model.path }
+                root.children.all { it.geometryRef?.type == GeometryTypes.MODEL && it.geometryRef?.path == model.path }
         }
         selectedId = (modelRoot ?: hit)?.id
     }
@@ -47,25 +50,33 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         }
     }
 
+    /** Applies an editor change and records undo state. */
     fun edit(action: () -> Unit) { if (mode == Mode.EDIT) { commit(); action(); commit() } }
+    /** Restores the previous editor state. */
     fun undo() {
         if (mode != Mode.EDIT) return
         commit()
         if (undo.isNotEmpty()) { redo.addLast(baseline); restore(undo.removeLast()); baseline = ScenePersistence.capture(scene) }
     }
+    /** Restores the next editor state. */
     fun redo() {
         if (mode != Mode.EDIT || redo.isEmpty()) return
         undo.addLast(baseline); restore(redo.removeLast()); baseline = ScenePersistence.capture(scene)
     }
+    /** Clears accumulated state. */
     fun reset() { undo.clear(); redo.clear(); selectedId = null; baseline = ScenePersistence.capture(scene); saved = baseline }
+    /** Marks the current scene state as saved. */
     fun markSaved() { commit(); saved = ScenePersistence.capture(scene) }
+    /** Adds an object through the editor history. */
     fun create(obj: GameObject) = edit { scene.add(obj); selectedId = obj.id }
+    /** Removes the selected object through the editor history. */
     fun delete() = edit { selected?.let { remove(it); selectedId = null } }
     private fun remove(obj: GameObject) {
         scene.gameObjects.remove(obj)
         objects().forEach { it.children.remove(obj) }
         obj.transform.parent = null
     }
+    /** Moves the selected object beneath another object. */
     fun reparent(parent: GameObject?) = edit {
         val obj = selected ?: return@edit
         require(parent == null || objects().contains(parent)) { "Parent is not in this scene" }
@@ -77,6 +88,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         remove(obj)
         if (parent == null) scene.add(obj) else parent.addChild(obj)
     }
+    /** Copies the selected object with fresh identifiers. */
     fun duplicate() = edit {
         fun copy(source: GameObject): GameObject = GameObject(source.mesh, source.texture, source.name).also {
             it.setComponents(source.components.map { component -> component.config }); it.geometryRef = source.geometryRef; it.textureRef = source.textureRef
@@ -96,13 +108,18 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
             selectedId = clone.id
         }
     }
+    /** Starts playback of a classpath audio asset. */
     fun play() {
         if (mode == Mode.EDIT) { commit(); playSnapshot = baseline; restore(baseline) }
         mode = Mode.PLAY
     }
+    /** Pauses simulation at the current state. */
     fun pause() { if (mode == Mode.PLAY) mode = Mode.PAUSED }
+    /** Requests one simulation step while paused. */
     fun step() { if (mode == Mode.PAUSED) stepRequested = true }
+    /** Consumes a pending single-step request. */
     fun consumeStep(): Boolean = stepRequested.also { stepRequested = false }
+    /** Stops active playback and restores the saved scene state. */
     fun stop() {
         playSnapshot?.let(restore)
         playSnapshot = null; stepRequested = false; mode = Mode.EDIT

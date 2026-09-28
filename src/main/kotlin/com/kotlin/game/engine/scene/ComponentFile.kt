@@ -1,0 +1,25 @@
+package com.kotlin.game.engine.scene
+
+/** Stores serializable settings for a runtime component. */
+data class ComponentFile(
+    val type: String = ComponentTypes.COLLIDER,
+    val body: String = BodyTypes.STATIC,
+    val gravity: Boolean = true,
+    val layer: Int = 1,
+    val mask: Int = -1,
+    val center: List<Float> = listOf(0f, 0f, 0f),
+    val halfExtents: List<Float> = listOf(0.5f, 0.5f, 0.5f),
+    val color: List<Float> = listOf(1f, 1f, 1f),
+    val intensity: Float = 1f,
+    val range: Float = 20f,
+    val lightKind: String = LightKinds.POINT,
+    val behavior: String = BehaviorTypes.PRESSURE_PLATE,
+    val target: String? = null,
+    val distance: Float = 4f,
+    val travel: Float = 3f,
+    val texture: String? = null,
+    val specular: Float = 0.3f,
+    val shininess: Float = 32f
+)
+
+/** Hooks run only during simulation. Removal/replacement pairs every creation with destruction. */

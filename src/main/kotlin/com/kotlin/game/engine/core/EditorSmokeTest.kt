@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.core
 
+import com.kotlin.game.engine.scene.GeometryTypes
+
 import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.gui.EditorViewport
 import imgui.ImGui
@@ -20,10 +22,11 @@ class EditorSmokeTest(
     private val original = ScenePersistence.capture(editor.scene)
     private var editable: SceneFile? = null
 
+    /** Processes elapsed time in fixed simulation steps. */
     fun advance(frame: Int) {
         when (frame) {
             1 -> {
-                editor.create(GameObject(assets.cube(), name = "Smoke cube").also { it.geometryRef = GeometryFile("cube") })
+                editor.create(GameObject(assets.cube(), name = "Smoke cube").also { it.geometryRef = GeometryFile(GeometryTypes.CUBE) })
                 editor.edit { editor.selected!!.transform.position.set(0f, 2f, 0f); editor.selected!!.useGravity = true }
                 editor.duplicate()
                 editor.delete()
@@ -61,6 +64,7 @@ class EditorSmokeTest(
         }
     }
 
+    /** Queues scripted input for an editor smoke-test frame. */
     fun queueInput(frame: Int) {
         if (frame < 40) return
         val box = editor.objects().first { it.name == "Cactus mesh" }.getAABB()!!
@@ -72,6 +76,7 @@ class EditorSmokeTest(
     }
 
     companion object {
+        /** Captures the current framebuffer as a PNG image. */
         fun screenshot(path: Path, width: Int, height: Int) {
             val pixels = MemoryUtil.memAlloc(width * height * 4)
             try {
