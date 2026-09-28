@@ -1,5 +1,7 @@
 # Kotlin graphic engine
 
+See [Architecture](docs/ARCHITECTURE.md) for the current runtime structure, package responsibilities, data flow, and resource ownership.
+
 The demo uses JDK 25 and a desktop with OpenGL. From the repository root, run:
 
 ```sh

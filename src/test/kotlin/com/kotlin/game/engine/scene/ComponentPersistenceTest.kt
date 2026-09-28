@@ -55,4 +55,19 @@ class ComponentPersistenceTest {
         assertEquals(listOf(1f, 1f, 1f), file.objects.single().scale)
         assertTrue(file.objects.single().children.isEmpty())
     }
+
+    @Test fun `legacy gravity migrates to rigid body while components remain authoritative`() {
+        AssetManager(UnusedGraphicsResources).use { assets ->
+            val legacy = ObjectFile(id = java.util.UUID.randomUUID().toString(), useGravity = true)
+            val migrated = ScenePersistence.buildObject(legacy, assets)
+            val body = migrated.component<RigidBody>()!!.config
+            assertEquals(BodyTypes.DYNAMIC, body.body)
+            assertTrue(body.gravity)
+
+            val modern = legacy.copy(components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC)))
+            val loaded = ScenePersistence.buildObject(modern, assets)
+            assertEquals(BodyTypes.STATIC, loaded.component<RigidBody>()!!.config.body)
+            assertFalse(ScenePersistence.captureObject(loaded).useGravity)
+        }
+    }
 }

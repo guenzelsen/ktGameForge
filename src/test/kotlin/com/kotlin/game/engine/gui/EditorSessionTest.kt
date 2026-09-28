@@ -20,7 +20,11 @@ class EditorSessionTest {
         val obj = GameObject(null, name = "Room")
         editor.create(obj)
         editor.markSaved()
-        editor.edit { obj.name = "Renamed"; obj.transform.position.x = 4f; obj.useGravity = true }
+        editor.edit {
+            obj.name = "Renamed"
+            obj.transform.position.x = 4f
+            obj.components.add(RigidBody(ComponentFile(type = ComponentTypes.RIGID_BODY)))
+        }
         assertTrue(editor.dirty)
         editor.undo()
         assertEquals("Room", editor.selected!!.name)
@@ -32,7 +36,7 @@ class EditorSessionTest {
         assertTrue(scene.gameObjects.isEmpty())
         editor.undo()
         assertEquals(obj.id, scene.gameObjects.single().id)
-        assertTrue(scene.gameObjects.single().useGravity)
+        assertTrue(scene.gameObjects.single().component<RigidBody>()!!.config.gravity)
     }
 
     @Test fun `duplicate subtree has unique ids and independent transforms`() = withSession { scene, editor ->

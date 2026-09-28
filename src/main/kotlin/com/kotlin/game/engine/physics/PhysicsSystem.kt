@@ -19,12 +19,12 @@ object PhysicsSystem {
     fun updateGameObject(obj: GameObject, dt: Float, scene: Scene) {
         if (obj.held) return
         val body = obj.component<RigidBody>()?.config
-        if (body?.body != BodyTypes.DYNAMIC && !obj.useGravity) return
+        if (body?.body != BodyTypes.DYNAMIC) return
         // Dynamic bodies operate in world space; convert the final position back to local space.
         val parent = obj.transform.parent?.getWorldMatrix()
         if (parent != null && kotlin.math.abs(parent.determinant()) < MINIMUM_PARENT_DETERMINANT) return
         val position = obj.transform.getWorldMatrix().getTranslation(Vector3f())
-        if (obj.useGravity) obj.velocity.y -= GRAVITY * dt
+        if (body.gravity) obj.velocity.y -= GRAVITY * dt
         val drag = AIR_DRAG.pow(dt / REFERENCE_STEP)
         obj.velocity.x *= drag
         obj.velocity.z *= drag

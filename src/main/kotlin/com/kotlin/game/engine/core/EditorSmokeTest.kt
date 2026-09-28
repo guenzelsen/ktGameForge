@@ -23,7 +23,10 @@ class EditorSmokeTest(
         when (frame) {
             1 -> {
                 editor.create(GameObject(assets.cube(), name = "Smoke cube").also { it.geometryRef = GeometryFile(GeometryTypes.CUBE) })
-                editor.edit { editor.selected!!.transform.position.set(0f, 2f, 0f); editor.selected!!.useGravity = true }
+                editor.edit {
+                    editor.selected!!.transform.position.set(0f, 2f, 0f)
+                    editor.selected!!.components.add(RigidBody(ComponentFile(type = ComponentTypes.RIGID_BODY)))
+                }
                 editor.duplicate()
                 editor.delete()
                 editor.undo()

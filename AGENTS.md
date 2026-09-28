@@ -4,6 +4,10 @@
 
 This is a single-module Kotlin/JVM graphics engine. Source lives in `src/main/kotlin/com/kotlin/game/engine/`, grouped by responsibility: `core` starts the application, `graphics` renders, `scene` holds objects, `physics` handles collisions, and `gui` provides the editor UI. Keep new classes in the matching package. Shaders, OBJ models, and textures live in `src/main/resources/{shaders,models,textures}`. The entry point is `core/Main.kt`; focused tests live under `src/test/kotlin`.
 
+## Architecture Documentation
+
+Keep `docs/ARCHITECTURE.md` up to date with every change that affects the architecture. Update it in the same change as the code when responsibilities, dependencies, runtime flow, data formats, or resource ownership change. Check the document for accuracy after other changes and update it if they make any description stale.
+
 ## Build, Test, and Development Commands
 
 - `./gradlew build` compiles the application and runs available checks.

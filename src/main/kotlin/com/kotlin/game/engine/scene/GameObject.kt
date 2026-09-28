@@ -30,14 +30,6 @@ class GameObject(
     val children = ArrayList<GameObject>()
 
     val velocity = Vector3f(0f, 0f, 0f)
-    private var legacyGravity = false
-    var useGravity: Boolean
-        get() = component<RigidBody>()?.config?.let { it.body == BodyTypes.DYNAMIC && it.gravity } ?: legacyGravity
-        set(value) {
-            legacyGravity = value
-            component<RigidBody>()?.let { it.config = it.config.copy(gravity = value) }
-        }
-
     /** Returns this object’s collider bounds in world space. */
     fun colliderBounds(): AABB? {
         val collider = component<Collider>() ?: return null

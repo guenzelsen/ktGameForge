@@ -24,7 +24,8 @@ object ScenePersistence {
     fun captureObject(obj: GameObject): ObjectFile = ObjectFile(
         id = obj.id.toString(), name = obj.name,
         position = obj.transform.position.toList(), rotation = obj.transform.rotation.toList(), scale = obj.transform.scale.toList(),
-        geometry = obj.geometryRef, texture = obj.textureRef, useGravity = obj.useGravity,
+        geometry = obj.geometryRef, texture = obj.textureRef,
+        useGravity = obj.component<RigidBody>()?.config?.let { it.body == BodyTypes.DYNAMIC && it.gravity } ?: false,
         children = obj.children.map(::captureObject), components = obj.components.map { it.config }
     )
 
@@ -63,7 +64,6 @@ object ScenePersistence {
         obj.transform.position.set(file.position[0], file.position[1], file.position[2])
         obj.transform.rotation.set(file.rotation[0], file.rotation[1], file.rotation[2])
         obj.transform.scale.set(file.scale[0], file.scale[1], file.scale[2])
-        obj.useGravity = file.useGravity
         val importedTexture = if (file.geometry?.type == GeometryTypes.MODEL && mesh != null) assets.importedTexture(file.geometry.path!!, mesh) else null
         val components = file.components ?: buildList {
             if (mesh != null) add(ComponentFile(type = ComponentTypes.MESH_RENDERER, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z), texture = file.texture ?: importedTexture))
@@ -89,7 +89,6 @@ object ScenePersistence {
                     min.min(bounds.min); max.max(bounds.max); hasBounds = true
                 }
                 part.children.forEach { child ->
-                    child.useGravity = false
                     child.components.removeAll { it is Collider || it is RigidBody || it is Interactable }
                     collect(child, org.joml.Matrix4f(matrix).mul(child.transform.getLocalMatrix()))
                 }

@@ -198,11 +198,6 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
         componentInspector.render(obj, scene)
 
-        // PHYSICS CONTROLS
-        // ImGui.checkbox returns true if the value changed
-        if (ImGui.checkbox("Use Gravity", obj.useGravity)) {
-            obj.useGravity = !obj.useGravity
-        }
     }
 
     private fun createGeometry(type: String) {

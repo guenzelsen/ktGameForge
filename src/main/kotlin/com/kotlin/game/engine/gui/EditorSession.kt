@@ -22,10 +22,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     val dirty: Boolean get() = (playSnapshot ?: ScenePersistence.capture(scene)) != saved
 
     /** Returns all scene objects, including descendants. */
-    fun objects(): List<GameObject> = buildList {
-        fun visit(obj: GameObject) { add(obj); obj.children.forEach(::visit) }
-        scene.gameObjects.forEach(::visit)
-    }
+    fun objects(): List<GameObject> = scene.objects()
 
     /** Pick imported models as a unit; individual meshes remain editable in the hierarchy. */
     fun selectFromViewport(hit: GameObject?) {
@@ -93,7 +90,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         fun copy(source: GameObject): GameObject = GameObject(source.mesh, source.texture, source.name).also {
             it.setComponents(source.components.map { component -> component.config }); it.geometryRef = source.geometryRef; it.textureRef = source.textureRef
             it.transform.position.set(source.transform.position); it.transform.rotation.set(source.transform.rotation)
-            it.transform.scale.set(source.transform.scale); it.useGravity = source.useGravity
+            it.transform.scale.set(source.transform.scale)
             source.children.forEach { child -> it.addChild(copy(child)) }
         }
         selected?.let { source ->
