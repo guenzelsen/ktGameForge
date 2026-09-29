@@ -154,4 +154,67 @@ class EditorSessionTest {
             assertTrue(source.getLocalMatrix().equals(result.getLocalMatrix(), 0.0001f))
         }
     }
+    @Test fun `group duplicate and delete are single undo entries`() = withSession { scene, editor ->
+        val a = GameObject(null, name = "A")
+        val b = GameObject(null, name = "B")
+        editor.create(a); editor.create(b)
+        editor.selectedId = a.id; editor.toggle(b)
+        editor.duplicate()
+        assertEquals(4, scene.gameObjects.size)
+        assertEquals(2, editor.selection.size)
+        editor.undo()
+        assertEquals(2, scene.gameObjects.size)
+        editor.redo()
+        assertEquals(4, scene.gameObjects.size)
+        editor.delete()
+        assertEquals(2, scene.gameObjects.size)
+        editor.undo()
+        assertEquals(4, scene.gameObjects.size)
+    }
+
+    @Test fun `group movement uses shared pivot and one history entry`() = withSession { scene, editor ->
+        val a = GameObject(null).also { it.transform.position.x = -2f }
+        val b = GameObject(null).also { it.transform.position.x = 2f }
+        editor.create(a); editor.create(b)
+        editor.selectedId = a.id; editor.toggle(b)
+        editor.transformGroup(Matrix4f(), Matrix4f().translate(3f, 0f, 0f))
+        editor.commit()
+        assertEquals(1f, a.transform.position.x)
+        assertEquals(5f, b.transform.position.x)
+        editor.undo()
+        assertEquals(-2f, scene.gameObjects.first().transform.position.x)
+        assertEquals(2f, scene.gameObjects.last().transform.position.x)
+    }
+
+    @Test fun `preserve world reparent rejects shear without changing hierarchy`() = withSession { scene, editor ->
+        val child = GameObject(null).also { it.transform.position.set(3f, 2f, 1f) }
+        val parent = GameObject(null).also { it.transform.position.set(5f, 0f, 0f); it.transform.rotation.y = 30f }
+        editor.create(child); editor.create(parent)
+        val world = Matrix4f(child.transform.getWorldMatrix())
+        editor.selectedId = child.id
+        editor.reparent(parent, preserveWorld = true)
+        assertTrue(world.equals(child.transform.getWorldMatrix(), 0.001f))
+        editor.reparent(null, preserveWorld = true)
+        assertTrue(world.equals(child.transform.getWorldMatrix(), 0.001f))
+        val shearingParent = GameObject(null).also { it.transform.scale.set(2f, 1f, 1f); it.transform.rotation.y = 30f }
+        editor.create(shearingParent)
+        child.transform.rotation.y = 45f
+        editor.selectedId = child.id
+        assertFailsWith<IllegalArgumentException> { editor.reparent(shearingParent, preserveWorld = true) }
+        assertNull(child.transform.parent)
+        assertTrue(child in scene.gameObjects)
+    }
+
+    @Test fun `recovery is dirty and never replaces the saved baseline`() = withSession { scene, editor ->
+        editor.create(GameObject(null, name = "Saved"))
+        editor.markSaved()
+        val recovered = ScenePersistence.capture(scene).copy(objects = listOf(ScenePersistence.captureObject(scene.gameObjects.first()).copy(name = "Recovered")))
+        editor.recover(recovered)
+        assertTrue(editor.dirty)
+        assertEquals("Recovered", scene.gameObjects.first().name)
+        editor.undo()
+        assertFalse(editor.dirty)
+        assertEquals("Saved", scene.gameObjects.first().name)
+    }
+
 }

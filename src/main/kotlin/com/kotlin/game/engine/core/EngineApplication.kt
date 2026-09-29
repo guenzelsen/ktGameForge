@@ -6,6 +6,7 @@ import com.kotlin.game.engine.core.port.WindowPort
 import com.kotlin.game.engine.graphics.Camera
 import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.gui.EditorUi
+import com.kotlin.game.engine.gui.EditorPreferences
 import com.kotlin.game.engine.gui.EditorViewport
 import com.kotlin.game.engine.gui.GameplayHud
 import com.kotlin.game.engine.gui.GuiSystem
@@ -44,6 +45,7 @@ class EngineApplication(
     }
 
     private val audio = AudioPlayer()
+    private val preferences = EditorPreferences()
     private val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     private val scene = Scene()
     private val assets = AssetManager(graphics)
@@ -66,9 +68,16 @@ class EngineApplication(
         try {
             initialize()
             Time.init()
-            while (!window.shouldClose()) runFrame()
+            while (true) {
+                if (window.shouldClose()) {
+                    if (smokeTest || settings.gameMode || !editorUi.requestClose()) break
+                    window.cancelClose()
+                }
+                runFrame()
+            }
             if (smokeTest) reportSmokeMetrics()
         } finally {
+            if (!smokeTest && !settings.gameMode) viewport?.let { runCatching { preferences.save(it.camera.position, it.camera.rotation) } }
             audio.close()
             viewport?.close()
             scene.cleanup()
@@ -82,11 +91,12 @@ class EngineApplication(
 
     private fun initialize() {
         scene.playSound = audio::play
-        if (smokeTest) gui.disableIniPersistence()
+        if (smokeTest) gui.disableIniPersistence() else if (!settings.gameMode) gui.useLayout(preferences.layoutPath)
         input.setCursorMode(false)
         window.onResize { width, height -> camera.updateProjection(width, height) }
         val project = settings.projectPath?.let(ProjectFiles::open)
         assets.project = project
+        if (!smokeTest && !settings.gameMode) project?.let { preferences.openedProject(it.root) }
         val scenePath = settings.scenePath ?: project?.startupScene
         val sceneFile = if (scenePath != null) SceneFiles.read(scenePath) else {
             val path = if (EDITOR_SMOKE_TEST_FLAG in args) SAMPLE_SCENE else settings.startupScene
@@ -96,8 +106,11 @@ class EngineApplication(
         }
         ScenePersistence.apply(scene, sceneFile, assets)
         resetPlayer()
-        editorUi = EditorUi(scene, assets, scenePath, ::resetPlayer)
-        if (!settings.gameMode) viewport = EditorViewport(editorUi.session, input, graphics, gui)
+        editorUi = EditorUi(scene, assets, scenePath, ::resetPlayer, input, preferences, window::requestClose)
+        if (!settings.gameMode) viewport = EditorViewport(editorUi.session, input, graphics, gui).also { view ->
+            preferences.data.cameraPosition.takeIf { it.size == 3 }?.let { view.camera.position.set(it[0], it[1], it[2]) }
+            preferences.data.cameraRotation.takeIf { it.size == 3 }?.let { view.camera.rotation.set(it[0], it[1], it[2]) }
+        }
         if (settings.gameMode) {
             editorUi.session.play()
             input.setCursorMode(true)

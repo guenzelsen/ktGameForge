@@ -27,14 +27,16 @@ A Vulkan backend would implement these ports and provide a Vulkan window and ImG
 
 ## Level editor
 
-The application starts in Edit mode with docked Hierarchy, Inspector, Assets, and Viewport panels. Drag panel tabs to rearrange them; the default layout is restored on launch.
+The application starts in Edit mode with docked Hierarchy, Inspector, Assets, and Viewport panels. Drag panel tabs to rearrange them; the layout is saved in `~/.kotlin-graphic-engine/layout.ini`. Camera position and recent projects are saved in `~/.kotlin-graphic-engine/editor.json`.
 
-- Create an Empty, Cube, or Floor in the hierarchy. Rename it in the Inspector, duplicate or delete it with the hierarchy buttons, and choose its Parent in the Inspector. Reparenting preserves local transform values; cycles are rejected with a visible error.
+- Create an Empty, Cube, or Floor in the hierarchy. Rename it in the Inspector, duplicate or delete it with the hierarchy buttons, and choose its Parent in the Inspector. Use the Preserve world checkbox to keep the world transform when changing Parent or dragging a hierarchy item onto another item or Scene root. Cycles, zero-scale parents, and transforms requiring shear are rejected with a visible error.
 - Click a bundled model in Assets to insert all its meshes as a hierarchy. Bundled OBJ resources remain available beside project imports. Add OBJ/MTL files under `src/main/resources/models` and rebuild only when extending the bundled catalog.
-- Select objects in the hierarchy or click their bounds in the viewport. The nearest mesh identifies the object to select and outline in orange. Imported models are selected as a whole; expand their hierarchy entries to select individual meshes. Empty hierarchy/viewport space clears selection.
-- Use Move, Rotate, or Scale handles. Local toggles between local and world axes; Snap enables the Step increment (world units, degrees, or scale increments for the selected operation). The Inspector also accepts numeric transforms. Transforms use translation, XYZ Euler rotation, and scale; arbitrary shear is not represented.
+- Select objects in the hierarchy or click their bounds in the viewport. Ctrl-click toggles multiple objects; the last selected object is active for the Inspector. Find objects filters the hierarchy while keeping matching ancestors visible. Focus selected (or F in the viewport) frames the selected group. The nearest mesh identifies the object to select and outline in orange. Imported models are selected as a whole; expand their hierarchy entries to select individual meshes. Empty hierarchy/viewport space clears selection.
+- Use Move, Rotate, or Scale handles. Multiple selected roots transform around their average world position; group rotation and scale use world axes. Duplicate and Delete act on selected roots in one undo step. Local toggles between local and world axes; Snap enables the Step increment (world units, degrees, or scale increments for the selected operation). The Inspector also accepts numeric transforms. Transforms use translation, XYZ Euler rotation, and scale; arbitrary shear is not represented.
 - Undo and Redo restore scene edits, including creation, duplication, deletion, parenting, names, transforms, and gravity. A continuous drag is one history entry. History holds the last 100 edits and resets on New/Open; saving preserves it.
 - Grid, Colliders, Raycasts, and Light toggle overlays. Raycasts shows the last viewport selection ray; Light marks scene light objects.
+
+Ctrl+S saves, Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes, Ctrl+D duplicates, and Delete removes the selection while the hierarchy or viewport is active. Shortcuts yield to text fields. Closing or switching projects asks whether to save unsaved edits. Saved scenes and project catalogs use atomic replacement; a `.recovery` sidecar is offered on reopening (untitled scenes use the user state directory) and never overwrites the saved scene automatically.
 
 Hold the right mouse button over the viewport to look around with the independent editor camera. While holding it, use WASD to fly and Q/E to descend/ascend. Editing never runs physics.
 
@@ -48,6 +50,8 @@ Play starts a scene snapshot with the player at the saved Player spawn position 
 - `Space`: jump.
 - `E`: pick up or drop an explicitly interactable dynamic body within four units ahead of the camera.
 - Left mouse button: throw a held object.
+
+For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-benchmark"`.
 
 For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks OpenGL errors, and closes after 60 frames. Add `--screenshot=/absolute/path/editor.png` inside the args string to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
 

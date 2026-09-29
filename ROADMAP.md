@@ -139,14 +139,16 @@ Progress: project catalogs store UUID references and relative files; existing bu
 
 Make arranging a room comfortable once projects contain more than a few objects.
 
-- [ ] Add hierarchy search, focus selected object, and shortcuts for save, undo/redo, duplicate, and delete, respecting text fields and viewport input capture.
-- [ ] Add multi-selection with grouped move/rotate/scale, duplicate, and delete. Define active-object and shared-pivot behavior; each gesture should remain one undo entry.
-- [ ] Add hierarchy drag-and-drop and a preserve-world-transform reparent option. Reject cycles and explain transforms that cannot be represented without shear.
-- [ ] Persist editor layout, camera, and recent projects separately from scene content.
-- [ ] Add atomic scene/project saves, recovery snapshots, and an unsaved-work prompt on closing or switching projects. Offer recovery explicitly without overwriting the last saved scene.
-- [ ] Measure editor latency and history memory on a documented larger scene. Keep snapshot undo unless measurements justify a change; introduce edit commands only for operations that need them.
+- [x] Add hierarchy search, focus selected object, and shortcuts for save, undo/redo, duplicate, and delete, respecting text fields and viewport input capture.
+- [x] Add multi-selection with grouped move/rotate/scale, duplicate, and delete. Define active-object and shared-pivot behavior; each gesture should remain one undo entry.
+- [x] Add hierarchy drag-and-drop and a preserve-world-transform reparent option. Reject cycles and explain transforms that cannot be represented without shear.
+- [x] Persist editor layout, camera, and recent projects separately from scene content.
+- [x] Add atomic scene/project saves, recovery snapshots, and an unsaved-work prompt on closing or switching projects. Offer recovery explicitly without overwriting the last saved scene.
+- [x] Measure editor latency and history memory on a documented larger scene. Keep snapshot undo unless measurements justify a change; introduce edit commands only for operations that need them.
 
 **Supporting refactoring:** separate project/file actions and hierarchy/asset panels from `EditorUi` as these workflows grow. Give completed edit gestures an explicit commit/revision boundary so dirty-state checks do not need to capture the whole scene every frame. Keep save, undo/redo, continuous drags, and Play/Stop semantics covered by regression tests.
+
+Progress: hierarchy search, focus, shortcuts, group transforms, grouped duplicate/delete, drag-and-drop reparenting, user layout/camera/recent-project state, atomic documents, recovery sidecars, and unsaved-work prompts are implemented. A 520-object benchmark measured 0.151 ms per committed edit and about 26.54 MiB for 60 retained snapshots, so snapshot history remains. Build, regression tests, and Linux editor smoke passed. Hands-on verification of every new mouse/keyboard gesture remains pending.
 
 **Done when:** build a room from imported props, arrange and duplicate a group, undo the operation, reparent without an unexpected jump, recover unsaved work after interruption, and reopen the preferred editor layout.
 

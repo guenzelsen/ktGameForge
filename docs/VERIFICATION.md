@@ -1,3 +1,9 @@
+## Milestone 8 — September 28, 2026
+
+`./gradlew test --offline --no-daemon` passed, including grouped edit, preserve-world reparent, and saved/untitled recovery tests. `./gradlew run --args=--editor-smoke-test --offline --no-daemon` passed 60 frames and the existing editor integration assertions with no OpenGL errors. The new hierarchy drag, shortcut capture, recovery prompt, and layout persistence controls still need hands-on mouse/keyboard verification.
+
+`./gradlew run --args=--editor-benchmark --offline --no-daemon` created 20 rooms with 25 child props each (520 objects total), warmed up ten edits, then measured 50 committed property edits. Mean commit time was 0.151 ms; 60 retained undo snapshots used approximately 26.54 MiB of UTF-16 JSON strings. Machine: Linux amd64, Java 25.0.4.1, 16 logical CPUs. This measures serialization and history retention without GPU rendering or pointer interaction; it does not justify replacing snapshot undo.
+
 # Roadmap verification — September 27, 2026
 
 ## Milestone 7 — September 28, 2026

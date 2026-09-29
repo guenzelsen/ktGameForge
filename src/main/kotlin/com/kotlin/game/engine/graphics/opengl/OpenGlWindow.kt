@@ -54,6 +54,9 @@ class OpenGlWindow(
         GLFW.glfwSetWindowShouldClose(handle, true)
     }
 
+    /** Cancels a close request while the editor asks about unsaved work. */
+    override fun cancelClose() { GLFW.glfwSetWindowShouldClose(handle, false) }
+
     /** Swaps buffers and polls window events. */
     override fun update() {
         GLFW.glfwSwapBuffers(handle)

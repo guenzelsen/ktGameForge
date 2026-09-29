@@ -27,6 +27,8 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     }
     private val target: ViewportSurface = graphics.createViewport()
     private var operation = Operation.TRANSLATE
+    var errorMessage: String? = null
+    private var pendingEdit = false
     private var local = false
     private var snapping = false
     private val snap = floatArrayOf(1f)
@@ -53,6 +55,8 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         ImGui.sameLine()
         if (ImGui.button("Stop")) { session.stop(); input.setCursorMode(false) }
         ImGui.sameLine(); ImGui.text(session.mode.name)
+        if (ImGui.button("Focus selected") || (ImGui.isWindowFocused() && input.isKeyJustPressed(GLFW_KEY_F) && !ImGui.getIO().wantTextInput)) focusSelection()
+        ImGui.sameLine()
         if (ImGui.radioButton("Move", operation == Operation.TRANSLATE)) operation = Operation.TRANSLATE
         ImGui.sameLine()
         if (ImGui.radioButton("Rotate", operation == Operation.ROTATE)) operation = Operation.ROTATE
@@ -81,6 +85,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
             }
             settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
                 shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
+            if (settings != session.scene.settings) pendingEdit = true
             session.scene.settings = settings
             ImGui.endDisabled()
             ImGui.inputText("Shader directory", shaderDirectory)
@@ -88,6 +93,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
             graphics.shaderError?.let { ImGui.textWrapped(it) }
             if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
         }
+        errorMessage?.let { ImGui.textWrapped(it) }
         ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds, graphics.drawCalls, graphics.triangles, graphics.culledObjects))
         ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
         x = ImGui.getCursorScreenPosX(); y = ImGui.getCursorScreenPosY()
@@ -132,15 +138,28 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         }
         if (rays) lastRay?.let { line(it.origin, Vector3f(it.origin).add(Vector3f(it.direction).mul(100f)), 0xffee66ff.toInt()) }
         if (session.mode == EditorSession.Mode.EDIT) {
+            if (hovered && input.isKeyJustPressed(GLFW_KEY_DELETE) && !ImGui.getIO().wantTextInput) session.delete()
             session.selected?.let { obj ->
-                val matrix = obj.transform.getWorldMatrix().get(FloatArray(16))
-                if (snapping) ImGuizmo.manipulate(view, projection, operation, if (local) Mode.LOCAL else Mode.WORLD, matrix, FloatArray(16), FloatArray(3) { snap[0].coerceAtLeast(0.01f) })
-                else ImGuizmo.manipulate(view, projection, operation, if (local) Mode.LOCAL else Mode.WORLD, matrix)
+                val roots = session.rootsOfSelection()
+                val grouped = roots.size > 1
+                val matrix = if (grouped) Matrix4f().translation(groupPivot(roots)) else obj.transform.getWorldMatrix()
+                val before = Matrix4f(matrix)
+                val values = matrix.get(FloatArray(16))
+                if (snapping) ImGuizmo.manipulate(view, projection, operation, if (local && !grouped) Mode.LOCAL else Mode.WORLD,
+                    values, FloatArray(16), FloatArray(3) { snap[0].coerceAtLeast(MINIMUM_SNAP) })
+                else ImGuizmo.manipulate(view, projection, operation, if (local && !grouped) Mode.LOCAL else Mode.WORLD, values)
                 if (ImGuizmo.isUsing()) {
-                    val parent = obj.transform.parent?.getWorldMatrix() ?: Matrix4f()
-                    if (kotlin.math.abs(parent.determinant()) > 1e-6f) {
-                        applyLocalMatrix(obj.transform, parent.invert().mul(Matrix4f().set(matrix)))
-                    }
+                    try {
+                        if (grouped) session.transformGroup(before, Matrix4f().set(values))
+                        else {
+                            val parent = obj.transform.parent?.getWorldMatrix() ?: Matrix4f()
+                            if (kotlin.math.abs(parent.determinant()) > 1e-6f) {
+                                applyLocalMatrix(obj.transform, parent.invert().mul(Matrix4f().set(values)))
+                            }
+                        }
+                        pendingEdit = true
+                        errorMessage = null
+                    } catch (error: IllegalArgumentException) { errorMessage = error.message }
                 }
             }
             if (hovered && ImGui.isMouseClicked(GLFW_MOUSE_BUTTON_LEFT) && !ImGuizmo.isOver() && !ImGuizmo.isUsing()) {
@@ -154,12 +173,29 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
                 val hit = session.objects().mapNotNull { obj ->
                     obj.mesh?.let { Bounds.transform(AABB(it.min, it.max), obj.transform.getWorldMatrix()).intersectRay(ray)?.let { distance -> obj to distance } }
                 }.minByOrNull { it.second }?.first
-                session.selectFromViewport(hit)
+                session.selectFromViewport(hit, ImGui.getIO().keyCtrl)
             }
         }
         ImGui.getWindowDrawList().popClipRect()
         ImGui.end()
-        if (!ImGui.isAnyItemActive() && !ImGuizmo.isUsing()) session.commit()
+        if (pendingEdit && !ImGui.isAnyItemActive() && !ImGuizmo.isUsing()) { session.commit(); pendingEdit = false }
+    }
+
+    private fun groupPivot(objects: List<GameObject>): Vector3f {
+        val center = Vector3f()
+        objects.forEach { center.add(it.transform.getWorldMatrix().getTranslation(Vector3f())) }
+        return center.div(objects.size.toFloat())
+    }
+
+    /** Moves the editor camera to frame the selected group. */
+    fun focusSelection() {
+        val objects = session.rootsOfSelection()
+        if (objects.isEmpty()) return
+        val center = groupPivot(objects)
+        val radius = objects.mapNotNull { it.getAABB() }.maxOfOrNull { box ->
+            maxOf(Vector3f(box.min).distance(center), Vector3f(box.max).distance(center))
+        } ?: 1f
+        camera.position.set(center).sub(camera.getForward().mul((radius * 2.5f).coerceAtLeast(3f)))
     }
 
     /** Projects a world-space point into viewport coordinates. */

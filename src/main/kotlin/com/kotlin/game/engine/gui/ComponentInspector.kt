@@ -15,7 +15,8 @@ class ComponentInspector(private val assets: AssetManager) {
     private val textures get() = bundledTextures + (assets.project?.assets.orEmpty().filter { it.type == ProjectFiles.TEXTURE }.map { "asset:${it.id}" })
     var error: String? = null
     /** Draws editable controls for an object’s components. */
-    fun render(obj: GameObject, scene: Scene) {
+    fun render(obj: GameObject, scene: Scene): Boolean {
+        val before = obj.components.map { it.config }
         ImGui.text("Components")
         if (ImGui.beginCombo("Add component", "Choose type")) {
             for (type in listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY, ComponentTypes.LIGHT, ComponentTypes.INTERACTABLE, ComponentTypes.BEHAVIOR)) {
@@ -91,6 +92,7 @@ class ComponentInspector(private val assets: AssetManager) {
             ImGui.popID()
         }
         error?.let { ImGui.textWrapped(it) }
+        return before != obj.components.map { it.config }
     }
 
     companion object {

@@ -3,6 +3,8 @@ package com.kotlin.game.engine.gui
 import com.kotlin.game.engine.core.port.ViewportSurface
 import imgui.ImGui
 import imgui.flag.ImGuiConfigFlags
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** Manages the ImGui frame and input capture. */
 class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = true) : AutoCloseable {
@@ -79,6 +81,16 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
     override fun close() {
         backend.close()
         ImGui.destroyContext()
+    }
+
+    /** Loads a user-specific layout without rebuilding the default dock tree. */
+    fun useLayout(path: Path) {
+        Files.createDirectories(path.parent)
+        ImGui.getIO().setIniFilename(path.toString())
+        if (Files.exists(path)) {
+            ImGui.loadIniSettingsFromDisk(path.toString())
+            layoutInitialized = true
+        }
     }
 
     /** Disables saved UI layout for deterministic smoke runs. */

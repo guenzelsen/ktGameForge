@@ -25,7 +25,7 @@ object SceneFiles {
     /** Validates and writes a scene file. */
     fun write(path: Path, file: SceneFile) {
         validate(file)
-        Files.writeString(path, encode(file))
+        AtomicFiles.write(path, encode(file))
     }
 
     /** Validates and serializes a scene to JSON. */

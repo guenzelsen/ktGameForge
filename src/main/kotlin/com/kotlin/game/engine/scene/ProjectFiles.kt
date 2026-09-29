@@ -59,6 +59,6 @@ object ProjectFiles {
 
     internal fun write(project: Project) {
         validate(project.file)
-        Files.writeString(project.root.resolve(FILE_NAME), gson.toJson(project.file))
+        AtomicFiles.write(project.root.resolve(FILE_NAME), gson.toJson(project.file))
     }
 }
