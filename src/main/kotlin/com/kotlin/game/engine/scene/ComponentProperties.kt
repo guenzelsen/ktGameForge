@@ -1,0 +1,23 @@
+package com.kotlin.game.engine.scene
+
+/** Stable serialized property names used for component overrides. Add migration when renaming one. */
+object ComponentProperties {
+    private val keysByType = mapOf(
+        ComponentTypes.MESH_RENDERER to listOf("color", "texture", "specular", "shininess"),
+        ComponentTypes.COLLIDER to listOf("center", "halfExtents", "layer", "mask"),
+        ComponentTypes.RIGID_BODY to listOf("body", "gravity"),
+        ComponentTypes.LIGHT to listOf("color", "intensity", "range", "lightKind"),
+        ComponentTypes.INTERACTABLE to listOf("distance"),
+        ComponentTypes.BEHAVIOR to listOf("behavior", "target", "travel"),
+    )
+
+    /** Returns persisted properties relevant to a component type. */
+    fun keys(type: String): List<String> = keysByType[type] ?: error("Unknown component type '$type'")
+
+    /** Ensures every serialized component property has a stable override identifier. */
+    fun validateSchema() {
+        val persisted = ComponentFile::class.java.declaredFields.map { it.name }.toSet() - "type"
+        val covered = keysByType.values.flatten().toSet()
+        require(persisted == covered) { "Component override schema does not cover ${persisted - covered}; stale ${covered - persisted}" }
+    }
+}

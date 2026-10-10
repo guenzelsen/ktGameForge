@@ -13,7 +13,7 @@ object SceneFiles {
     private const val MINIMUM_VERSION = 1
     private const val MAXIMUM_SHADOW_BIAS = 0.05f
     private val shadowResolutions = setOf(512, 1024, 2048, 4096)
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val gson = GsonBuilder().registerTypeAdapter(ComponentFile::class.java, ComponentFileCodec).setPrettyPrinting().create()
 
     /** Reads and validates a scene file. */
     fun read(path: Path): SceneFile = try {
@@ -36,10 +36,18 @@ object SceneFiles {
 
     /** Parses and validates scene JSON. */
     fun decode(json: String): SceneFile {
-        val file = try { gson.fromJson(json, SceneFile::class.java) }
+        val parsed = try { gson.fromJson(json, SceneFile::class.java) }
         catch (error: JsonParseException) { throw IllegalArgumentException("Invalid scene JSON: ${error.message}", error) }
-        requireNotNull(file) { "Scene file is empty" }
-        try { validate(file) }
+        requireNotNull(parsed) { "Scene file is empty" }
+        val file = try {
+            parsed.copy(settings = parsed.settings?.let { settings ->
+                settings.copy(
+                    objectives = runCatching { settings.objectives }.getOrNull() ?: emptyList(),
+                    exitText = runCatching { settings.exitText }.getOrNull() ?: "Reach the blue exit.",
+                    completionText = runCatching { settings.completionText }.getOrNull() ?: "Level complete!"
+                )
+            }).also(::validate)
+        }
         catch (error: NullPointerException) { throw IllegalArgumentException("Scene contains null for a required field", error) }
         return file
     }
@@ -49,9 +57,12 @@ object SceneFiles {
         require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) { "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}" }
         file.settings?.let {
             require(it.spawn.size == VECTOR_COMPONENTS && it.spawn.all(Float::isFinite)) { "Invalid player spawn" }
+            require(it.objectives.all { objective -> objective.text.isNotBlank() && (objective.doorId == null || runCatching { UUID.fromString(objective.doorId) }.isSuccess) }) { "Invalid objective" }
+            require(it.exitText.isNotBlank() && it.completionText.isNotBlank()) { "Objective status text is empty" }
             require(it.shadowResolution in shadowResolutions) { "Invalid shadow resolution" }
             require(it.shadowBias.isFinite() && it.shadowBias in 0f..MAXIMUM_SHADOW_BIAS && it.shadowExtent.isFinite() && it.shadowExtent > 0f) { "Invalid shadow settings" }
         }
+        ComponentProperties.validateSchema()
         val ids = HashSet<UUID>()
         fun check(objectFile: ObjectFile) {
             val id = try { UUID.fromString(objectFile.id) } catch (error: Exception) { throw IllegalArgumentException("Invalid object ID '${objectFile.id}'", error) }
@@ -70,6 +81,13 @@ object SceneFiles {
                 }
             }
             objectFile.texture?.let(::assetPath)
+            objectFile.prefabSourceId?.let { UUID.fromString(it) }
+            objectFile.prefabLink?.let { link ->
+                if (!java.nio.file.Path.of(link.asset).isAbsolute) assetPath(link.asset)
+                require(objectFile.prefabSourceId == link.base.id) { "Prefab root source ID mismatch" }
+                require(link.base.prefabLink == null && link.base.prefabSourceId == null) { "Invalid prefab baseline" }
+                require(link.base.children.none { it.prefabLink != null || it.prefabSourceId != null }) { "Invalid prefab baseline child" }
+            }
             objectFile.components?.let { components ->
                 require(components.map { it.type }.distinct().size == components.size) { "Duplicate component type on $id" }
                 components.forEach { c ->
@@ -89,6 +107,19 @@ object SceneFiles {
             objectFile.children.forEach(::check)
         }
         file.objects.forEach(::check)
+        fun linked(root: ObjectFile) {
+            if (root.prefabLink != null) {
+                require(file.version >= 3) { "Linked prefabs require scene version 3" }
+                val sources = HashSet<String>()
+                fun collect(node: ObjectFile) {
+                    node.prefabSourceId?.let { require(sources.add(it)) { "Duplicate prefab source ID $it" } }
+                    if (node !== root) require(node.prefabLink == null) { "Nested prefabs are not supported" }
+                    node.children.forEach(::collect)
+                }
+                collect(root)
+            } else root.children.forEach(::linked)
+        }
+        file.objects.forEach(::linked)
         file.skybox?.let { paths ->
             require(paths.size == SKYBOX_FACES) { "Skybox needs six image paths" }
             paths.forEach(::assetPath)

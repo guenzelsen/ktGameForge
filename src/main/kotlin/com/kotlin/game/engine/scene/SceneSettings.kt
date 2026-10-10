@@ -6,5 +6,8 @@ data class SceneSettings(
     val shadows: Boolean = true,
     val shadowResolution: Int = 2048,
     val shadowBias: Float = 0.002f,
-    val shadowExtent: Float = 25f
+    val shadowExtent: Float = 25f,
+    val objectives: List<ObjectiveSettings> = emptyList(),
+    val exitText: String = "Reach the blue exit.",
+    val completionText: String = "Level complete!"
 )

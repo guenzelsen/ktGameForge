@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "startupScene": "scenes/main.scene.json",
+  "assets": [
+    {
+      "id": "c0d49506-cc77-59ec-8c6b-9938f6fd755f",
+      "name": "Linked puzzle room",
+      "type": "prefab",
+      "path": "assets/c0d49506-cc77-59ec-8c6b-9938f6fd755f.prefab.json",
+      "source": "assets/c0d49506-cc77-59ec-8c6b-9938f6fd755f.prefab.json",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "c7b687e9-d988-5cd7-9042-15f74820f2f2",
+      "name": "Imported textured panel",
+      "type": "model",
+      "path": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/models/textured-panel.obj",
+      "settings": {
+        "format": "obj",
+        "triangulate": "true",
+        "generateNormals": "true"
+      },
+      "source": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/models/textured-panel.obj",
+      "meshNames": []
+    },
+    {
+      "id": "05ec9bc6-a87d-5033-b547-3baeb7ed0a28",
+      "name": "Panel diffuse texture",
+      "type": "texture",
+      "path": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/textures/texture.png",
+      "source": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/textures/texture.png",
+      "settings": {},
+      "meshNames": []
+    }
+  ]
+}

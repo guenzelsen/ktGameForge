@@ -8,6 +8,8 @@ import org.joml.Vector3f
 
 /** Owns scene objects and advances their simulation. */
 class Scene {
+    val prefabDiagnostics = mutableListOf<String>()
+
     private companion object {
         const val PLAYER_HALF_WIDTH = 0.25f
         const val PLAYER_FEET_OFFSET = -1.6f
@@ -19,8 +21,9 @@ class Scene {
     var skyboxRefs: List<String>? = null
     var settings = SceneSettings()
     val playerPosition = Vector3f()
-    var completed = false
-    var plateActive = false
+    val gameplay = SampleGameplay()
+    val completed get() = gameplay.completed
+    val plateActive get() = gameplay.plateActive
     var playSound: (String) -> Unit = {}
     var collisionPairChecks = 0
         private set
@@ -78,16 +81,9 @@ class Scene {
         overlaps = next
         val plates = live.keys.filterIsInstance<PressurePlate>()
         plates.forEach { it.onUpdate(live.getValue(it), this, deltaTime) }
-        scenePlateState(plates)
+        gameplay.update(this, objects, live)
         live.filterKeys { it !is PressurePlate }.forEach { (component, owner) -> component.onUpdate(owner, this, deltaTime) }
         physicsMilliseconds = (System.nanoTime() - start) / NANOSECONDS_PER_MILLISECOND
-    }
-
-    private fun scenePlateState(plates: List<PressurePlate>) {
-        plateActive = plates.any { it.active }
-        objects().forEach { obj ->
-            obj.component<Door>()?.open = plates.any { it.config.target == obj.id.toString() && it.active }
-        }
     }
 
     /** Adds a root object to the scene. */
@@ -100,7 +96,6 @@ class Scene {
         started.clear()
         contacts.clear()
         overlaps = emptySet()
-        completed = false
-        plateActive = false
+        gameplay.reset()
     }
 }

@@ -40,6 +40,8 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private var pendingNew = false
     private var pendingOpen = false
     private val projectPathInput = ImString(512)
+    private val exportPathInput = ImString(512)
+    private var showExport = false
     private var showProjectPath = false
     private var pendingProject: Boolean? = null
     private var pendingClose = false
@@ -76,6 +78,22 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (ImGui.button("Save As")) showSaveAs = true
         ImGui.text(currentPath?.toString() ?: "Untitled scene")
         ImGui.text(assets.project?.root?.toString() ?: "Bundled assets")
+        if (assets.project != null && ImGui.button("Validate / Export Project")) showExport = !showExport
+        if (showExport && assets.project != null) {
+            ImGui.inputText("Export folder", exportPathInput)
+            if (ImGui.button("Validate project")) {
+                val issues = ProjectExports.validate(assets.project!!)
+                errorMessage = if (issues.isEmpty()) "Project validation passed" else issues.joinToString("\n")
+            }
+            ImGui.sameLine()
+            if (ImGui.button("Export playable project")) {
+                try {
+                    require(!dirty) { "Save the scene before exporting" }
+                    val destination = Path.of(exportPathInput.get())
+                    errorMessage = "Exported to ${ProjectExports.export(assets.project!!, destination)}"
+                } catch (error: Exception) { errorMessage = error.message ?: "Export failed" }
+            }
+        }
         if (ImGui.button("New Project")) showProjectPath = true
         ImGui.sameLine()
         if (ImGui.button("Open Project")) showProjectPath = true
@@ -117,6 +135,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             if (ImGui.button("Ignore recovery")) recoveryOffer = null
         }
         errorMessage?.let { ImGui.textColored(1f, 0.45f, 0.45f, 1f, it) }
+        scene.prefabDiagnostics.forEach { ImGui.textWrapped("Scene issue: $it") }
         if (pendingNew) {
             ImGui.text("Save unsaved changes before creating a new scene?")
             if (ImGui.button("Save and New")) { save(); if (!dirty) { newScene(); pendingNew = false } }
@@ -146,12 +165,13 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (ImGui.button("Cube")) createGeometry(GeometryTypes.CUBE)
         if (ImGui.button("Floor")) createGeometry(GeometryTypes.FLOOR)
         ImGui.sameLine()
-        if (ImGui.button("Undo")) session.undo()
+        if (ImGui.button("Undo")) historyAction { session.undo() }
         ImGui.sameLine()
-        if (ImGui.button("Redo")) session.redo()
+        if (ImGui.button("Redo")) historyAction { session.redo() }
         if (ImGui.button("Duplicate")) session.duplicate()
         ImGui.sameLine()
         if (ImGui.button("Delete")) session.delete()
+        drawObjectives()
         ImGui.inputText("Find objects", hierarchySearch)
         if (ImGui.checkbox("Preserve world on reparent", preserveWorld)) preserveWorld = !preserveWorld
         ImGui.button("Scene root (drop here)")
@@ -185,12 +205,31 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (ImGui.button("Save selected prefab")) {
             try {
                 val obj = requireNotNull(selectedObject) { "Select an object first" }
-                SceneFiles.write(Path.of(prefabPath.get()), SceneFile(objects = listOf(ScenePersistence.captureObject(obj))))
+                val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
+                SceneFiles.write(path, SceneFile(objects = listOf(ScenePersistence.captureObject(obj).let(Prefabs::unpack))))
+                assets.project?.registerPrefab(path)
+                errorMessage = null
             } catch (e: Exception) { errorMessage = e.message }
         }
-        if (ImGui.button("Instantiate prefab")) {
+        if (ImGui.button("Instantiate linked")) {
+            try {
+                val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
+                val file = SceneFiles.read(path)
+                val asset = assets.project?.registerPrefab(path)?.let(assets.project!!::reference) ?: path.toString()
+                session.create(ScenePersistence.buildObject(Prefabs.instantiate(file, asset), assets))
+                errorMessage = null
+            } catch (e: Exception) { errorMessage = e.message }
+        }
+        ImGui.sameLine()
+        if (ImGui.button("Instantiate copy")) {
             try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(Path.of(prefabPath.get()))), assets)) }
             catch (e: Exception) { errorMessage = e.message }
+        }
+        assets.project?.assets?.filter { it.type == ProjectFiles.PREFAB }?.forEach { prefab ->
+            if (ImGui.button("Insert linked ${prefab.name}##${prefab.id}")) {
+                try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(assets.project!!.resolve(prefab.path)), assets.project!!.reference(prefab)), assets)) }
+                catch (e: Exception) { errorMessage = e.message }
+            }
         }
         assetPanel.render()
         if (ImGui.treeNode("Bundled samples")) {
@@ -217,6 +256,56 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
     private fun switchProject(create: Boolean) {
         if (dirty) pendingProject = create else projectAction(create)
+    }
+
+    private fun drawObjectives() {
+        if (!ImGui.collapsingHeader("Scene objectives")) return
+        val settings = scene.settings
+        val exitText = ImString(settings.exitText, 256)
+        if (ImGui.inputText("Exit instruction", exitText)) {
+            scene.settings = scene.settings.copy(exitText = exitText.get()); pendingEdit = true
+        }
+        val completionText = ImString(scene.settings.completionText, 256)
+        if (ImGui.inputText("Completion text", completionText)) {
+            scene.settings = scene.settings.copy(completionText = completionText.get()); pendingEdit = true
+        }
+        if (ImGui.button("Add objective")) {
+            scene.settings = scene.settings.copy(objectives = scene.settings.objectives + ObjectiveSettings("Open the next gate."))
+            session.commit()
+        }
+        scene.settings.objectives.toList().forEachIndexed { index, objective ->
+            ImGui.pushID(index)
+            val text = ImString(objective.text, 256)
+            if (ImGui.inputText("Instruction", text)) {
+                scene.settings = scene.settings.copy(objectives = scene.settings.objectives.toMutableList().also {
+                    it[index] = objective.copy(text = text.get())
+                })
+                pendingEdit = true
+            }
+            val selectedDoor = scene.find(objective.doorId)
+            if (ImGui.beginCombo("Opens after", selectedDoor?.name ?: "No door")) {
+                if (ImGui.selectable("No door", objective.doorId == null)) setObjectiveDoor(index, null)
+                scene.objects().filter { it.component<Door>() != null }.forEach { door ->
+                    if (ImGui.selectable("${door.name}##${door.id}", objective.doorId == door.id.toString()))
+                        setObjectiveDoor(index, door.id.toString())
+                }
+                ImGui.endCombo()
+            }
+            if (ImGui.button("Remove objective")) {
+                scene.settings = scene.settings.copy(objectives = scene.settings.objectives.filterIndexed { i, _ -> i != index })
+                session.commit()
+                ImGui.popID()
+                return
+            }
+            ImGui.popID()
+        }
+    }
+
+    private fun setObjectiveDoor(index: Int, doorId: String?) {
+        scene.settings = scene.settings.copy(objectives = scene.settings.objectives.toMutableList().also {
+            it[index] = it[index].copy(doorId = doorId)
+        })
+        session.commit()
     }
 
     private fun projectAction(create: Boolean, discard: Boolean = false) {
@@ -260,6 +349,27 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         if (isOpen) { obj.children.toList().forEach(::drawObjectNode); ImGui.treePop() }
     }
 
+    private fun prefabRoot(obj: GameObject): GameObject? {
+        var current: GameObject? = obj
+        while (current != null) {
+            if (current.prefabLink != null) return current
+            val parent = current.transform.parent
+            current = session.objects().firstOrNull { it.transform === parent }
+        }
+        return null
+    }
+
+    private fun prefabDocumentPath(asset: String): Path {
+        if (asset.startsWith("asset:")) {
+            val project = requireNotNull(assets.project) { "Missing project for prefab $asset" }
+            return project.resolve(project.asset(asset.removePrefix("asset:")).path)
+        }
+        return Path.of(asset)
+    }
+
+    private fun loadPrefab(asset: String): SceneFile = SceneFiles.read(prefabDocumentPath(asset))
+    private fun savePrefab(asset: String, file: SceneFile) = SceneFiles.write(prefabDocumentPath(asset), file)
+
     private fun matchesSearch(obj: GameObject, query: String): Boolean =
         obj.name.contains(query, true) || obj.children.any { matchesSearch(it, query) }
 
@@ -275,6 +385,53 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             }
             ImGui.endCombo()
         }
+        val prefabRoot = prefabRoot(obj)
+        prefabRoot?.prefabLink?.let { link ->
+            val rootFile = ScenePersistence.captureObject(prefabRoot)
+            ImGui.textWrapped("Linked prefab: ${link.asset}")
+            val changed = Prefabs.overrides(rootFile)
+            ImGui.textWrapped("Overrides: ${if (changed.isEmpty()) "None" else changed.joinToString()}")
+            if (ImGui.button("Revert instance")) {
+                try { val file = loadPrefab(link.asset); session.replaceObjects { if (it.id == rootFile.id) Prefabs.revert(rootFile, file) else it }; errorMessage = null }
+                catch (error: Exception) { errorMessage = error.message }
+            }
+            ImGui.sameLine()
+            if (ImGui.button("Apply to prefab")) {
+                try {
+                    val source = Prefabs.asSource(rootFile)
+                    val path = prefabDocumentPath(link.asset)
+                    val previous = java.nio.file.Files.readString(path)
+                    val updated = SceneFiles.encode(SceneFile(objects = listOf(source)))
+                    val nextFile = SceneFiles.decode(updated)
+                    require(nextFile != SceneFiles.read(path)) { "No prefab changes to apply" }
+                    session.objects().filter { it.prefabLink?.asset == link.asset }.forEach {
+                        Prefabs.refresh(ScenePersistence.captureObject(it), nextFile)
+                    }
+                    savePrefab(link.asset, nextFile)
+                    try {
+                        session.replaceObjects { if (it.prefabLink?.asset == link.asset) Prefabs.refresh(it, nextFile) else it }
+                        session.attachExternalEdit(
+                            revert = { require(java.nio.file.Files.readString(path) == updated) { "Prefab source changed outside the editor" }; AtomicFiles.write(path, previous) },
+                            apply = { require(java.nio.file.Files.readString(path) == previous) { "Prefab source changed outside the editor" }; AtomicFiles.write(path, updated) },
+                        )
+                    } catch (error: Exception) {
+                        AtomicFiles.write(path, previous)
+                        throw error
+                    }
+                    errorMessage = null
+                } catch (error: Exception) { errorMessage = error.message }
+            }
+            ImGui.sameLine()
+            if (ImGui.button("Unpack")) session.replaceObjects { if (it.id == rootFile.id) Prefabs.unpack(it) else it }
+            if (ImGui.button("Refresh linked instances")) {
+                try {
+                    val source = loadPrefab(link.asset)
+                    session.replaceObjects { if (it.prefabLink?.asset == link.asset) Prefabs.refresh(it, source) else it }
+                    errorMessage = null
+                } catch (error: Exception) { errorMessage = error.message }
+            }
+        }
+        scene.prefabDiagnostics.forEach { ImGui.textWrapped("Scene issue: $it") }
         ImGui.textWrapped("ID: ${obj.id}")
         ImGui.textWrapped(if (preserveWorld) "Reparenting preserves world position when the transform has no shear." else "Reparenting keeps the local transform.")
         ImGui.separator()
@@ -348,10 +505,15 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         val control = keys.isKeyPressed(GLFW_KEY_LEFT_CONTROL) || keys.isKeyPressed(GLFW_KEY_RIGHT_CONTROL)
         val shift = keys.isKeyPressed(GLFW_KEY_LEFT_SHIFT) || keys.isKeyPressed(GLFW_KEY_RIGHT_SHIFT)
         if (control && keys.isKeyJustPressed(GLFW_KEY_S)) save()
-        if (control && keys.isKeyJustPressed(GLFW_KEY_Z)) { if (shift) session.redo() else session.undo() }
-        if (control && keys.isKeyJustPressed(GLFW_KEY_Y)) session.redo()
+        if (control && keys.isKeyJustPressed(GLFW_KEY_Z)) historyAction { if (shift) session.redo() else session.undo() }
+        if (control && keys.isKeyJustPressed(GLFW_KEY_Y)) historyAction { session.redo() }
         if (control && keys.isKeyJustPressed(GLFW_KEY_D)) session.duplicate()
         if (keys.isKeyJustPressed(GLFW_KEY_DELETE) && (ImGui.isWindowFocused() || ImGui.isWindowHovered())) session.delete()
+    }
+
+    private fun historyAction(action: () -> Unit) {
+        try { action(); errorMessage = null }
+        catch (error: Exception) { errorMessage = error.message ?: "Could not restore prefab history" }
     }
 
     private fun autosaveRecovery() {

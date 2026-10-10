@@ -92,6 +92,7 @@ distributions {
         contents {
             from("README.md")
             from("docs") { into("docs") }
+            from("samples") { into("samples") }
         }
     }
 }

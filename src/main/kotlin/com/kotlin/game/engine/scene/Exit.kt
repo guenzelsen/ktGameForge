@@ -7,8 +7,8 @@ class Exit(config: ComponentFile) : KotlinBehavior(config) {
     }
 
     override fun onUpdate(owner: GameObject, scene: Scene, dt: Float) {
-        if (!scene.completed && scene.plateActive && owner.colliderBounds()?.intersects(scene.playerBounds()) == true) {
-            scene.completed = true
+        if (!scene.completed && scene.gameplay.canComplete(scene) && owner.colliderBounds()?.intersects(scene.playerBounds()) == true) {
+            scene.gameplay.complete()
             scene.playSound(SUCCESS_SOUND)
         }
     }

@@ -25,7 +25,7 @@ class EditorDocuments(
     /** Loads a scene after validation and asset preparation. */
     fun openScene(path: Path) {
         val absolute = path.toAbsolutePath().normalize()
-        ScenePersistence.apply(scene, SceneFiles.read(absolute), assets)
+        ScenePersistence.apply(scene, SceneFiles.read(absolute), assets, refreshPrefabs = true)
         onSceneReplaced(); currentPath = absolute; session.reset()
     }
 
@@ -51,7 +51,7 @@ class EditorDocuments(
         val project = if (create) ProjectFiles.create(path) else ProjectFiles.open(path)
         val sceneFile = SceneFiles.read(project.startupScene)
         assets.project = project
-        try { ScenePersistence.apply(scene, sceneFile, assets) }
+        try { ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true) }
         catch (error: Exception) { assets.project = previous; throw error }
         if (previous != null && previous.root != project.root) assets.releaseProject(previous, scene)
         onSceneReplaced(); currentPath = project.startupScene; session.reset()

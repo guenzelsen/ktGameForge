@@ -16,8 +16,13 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     val selectedIds = linkedSetOf<UUID>()
     val selected: GameObject? get() = objects().firstOrNull { it.id == selectedId }
     val selection: List<GameObject> get() = objects().filter { it.id in selectedIds }
-    private val undo = ArrayDeque<SceneFile>()
-    private val redo = ArrayDeque<SceneFile>()
+    private data class HistoryEntry(
+        val file: SceneFile,
+        val externalUndo: (() -> Unit)? = null,
+        val externalRedo: (() -> Unit)? = null,
+    )
+    private val undo = ArrayDeque<HistoryEntry>()
+    private val redo = ArrayDeque<HistoryEntry>()
     private var baseline = ScenePersistence.capture(scene)
     private var saved = baseline
     private var playSnapshot: SceneFile? = null
@@ -26,7 +31,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     var stepRequested = false
         private set
     val dirty: Boolean get() = (playSnapshot ?: baseline) != saved
-    val historyBytes: Int get() = (undo.sumOf { SceneFiles.encode(it).length } + redo.sumOf { SceneFiles.encode(it).length }) * 2
+    val historyBytes: Int get() = (undo.sumOf { SceneFiles.encode(it.file).length } + redo.sumOf { SceneFiles.encode(it.file).length }) * 2
 
     /** Returns all scene objects, including descendants. */
     fun objects(): List<GameObject> = scene.objects()
@@ -54,7 +59,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         if (mode != Mode.EDIT) return
         val current = ScenePersistence.capture(scene)
         if (current != baseline) {
-            undo.addLast(baseline)
+            undo.addLast(HistoryEntry(baseline))
             if (undo.size > HISTORY_LIMIT) undo.removeFirst()
             redo.clear(); baseline = current; revision++
         }
@@ -66,13 +71,30 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     fun undo() {
         if (mode != Mode.EDIT) return
         commit()
-        if (undo.isNotEmpty()) { redo.addLast(baseline); restore(undo.removeLast()); baseline = ScenePersistence.capture(scene); revision++ }
+        if (undo.isNotEmpty()) {
+            val entry = undo.last()
+            entry.externalUndo?.invoke()
+            redo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
+            undo.removeLast()
+            restore(entry.file); baseline = ScenePersistence.capture(scene); revision++
+        }
     }
     /** Restores the next editor state. */
     fun redo() {
         if (mode != Mode.EDIT || redo.isEmpty()) return
-        undo.addLast(baseline); restore(redo.removeLast()); baseline = ScenePersistence.capture(scene); revision++
+        val entry = redo.last()
+        entry.externalRedo?.invoke()
+        undo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
+        redo.removeLast()
+        restore(entry.file); baseline = ScenePersistence.capture(scene); revision++
     }
+    /** Couples the most recent scene edit to an external prefab document change. */
+    fun attachExternalEdit(revert: () -> Unit, apply: () -> Unit) {
+        require(undo.isNotEmpty()) { "No edit to attach" }
+        val entry = undo.removeLast()
+        undo.addLast(entry.copy(externalUndo = revert, externalRedo = apply))
+    }
+
     /** Clears accumulated state. */
     fun reset() { undo.clear(); redo.clear(); selectedId = null; baseline = ScenePersistence.capture(scene); saved = baseline; revision++ }
     /** Applies an explicit recovery snapshot without changing the last saved revision. */
@@ -81,6 +103,17 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     fun markSaved() { commit(); saved = baseline }
     /** Adds an object through the editor history. */
     fun create(obj: GameObject) = edit { scene.add(obj); selectedId = obj.id }
+
+    /** Applies a document-level prefab edit as one undoable scene replacement. */
+    fun replaceObjects(change: (ObjectFile) -> ObjectFile) = edit {
+        val file = ScenePersistence.capture(scene)
+        val selected = selectedId
+        fun update(obj: ObjectFile): ObjectFile = change(obj).let { changed ->
+            if (changed === obj) obj.copy(children = obj.children.map(::update)) else changed
+        }
+        restore(file.copy(objects = file.objects.map(::update)))
+        selectedId = selected?.takeIf { scene.find(it.toString()) != null }
+    }
 
     /** Selected objects without selected ancestors, suitable for group transforms. */
     fun rootsOfSelection(): List<GameObject> {
@@ -106,6 +139,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     /** Reparents the active object. Preserve-world rejects matrices requiring shear or singular scale. */
     fun reparent(parent: GameObject?, preserveWorld: Boolean = false) = edit {
         val obj = selected ?: return@edit
+        require(obj.prefabSourceId == null || obj.prefabLink != null) { "Unpack the prefab before reparenting a linked child" }
         require(parent == null || objects().contains(parent)) { "Parent is not in this scene" }
         var ancestor = parent?.transform
         while (ancestor != null) {
@@ -144,16 +178,18 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     fun duplicate() = edit {
         val roots = rootsOfSelection()
         val ids = mutableMapOf<String, String>()
-        fun copy(source: GameObject): GameObject = GameObject(source.mesh, source.texture, source.name).also { clone ->
+        fun copy(source: GameObject, preserveLink: Boolean): GameObject = GameObject(source.mesh, source.texture, source.name).also { clone ->
             ids[source.id.toString()] = clone.id.toString()
             clone.setComponents(source.components.map { it.config }); clone.geometryRef = source.geometryRef; clone.textureRef = source.textureRef
+            clone.prefabSourceId = if (preserveLink) source.prefabSourceId else null
+            clone.prefabLink = if (preserveLink) source.prefabLink else null
             clone.transform.position.set(source.transform.position); clone.transform.rotation.set(source.transform.rotation)
             clone.transform.scale.set(source.transform.scale)
-            source.children.forEach { clone.addChild(copy(it)) }
+            source.children.forEach { clone.addChild(copy(it, preserveLink)) }
         }
-        val clones = roots.map(::copy)
+        val clones = roots.map { copy(it, it.prefabLink != null) }
         fun remap(obj: GameObject) {
-            obj.components.forEach { it.config = it.config.copy(target = ids[it.config.target] ?: it.config.target) }
+            obj.components.forEach { it.config = ComponentReferences.remap(it.config, ids) }
             obj.children.forEach(::remap)
         }
         clones.forEach(::remap)

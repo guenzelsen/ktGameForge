@@ -54,6 +54,17 @@ class Project(val root: Path, internal var file: ProjectFile) {
     /** Persists the project document. */
     fun save() = ProjectFiles.write(this)
 
+    /** Registers a prefab document already located inside the project assets directory. */
+    fun registerPrefab(path: Path): ProjectAsset {
+        val relative = root.relativize(path.toAbsolutePath().normalize()).toString().replace('\\', '/')
+        require(relative.startsWith("${ProjectFiles.ASSETS_DIRECTORY}/")) { "Prefabs must be saved under project assets/" }
+        val existing = assets.firstOrNull { it.path == relative }
+        require(existing == null || existing.type == ProjectFiles.PREFAB) { "Path belongs to a different asset type" }
+        return existing ?: ProjectAsset(
+            UUID.randomUUID().toString(), path.fileName.toString(), ProjectFiles.PREFAB, relative
+        ).also { add(listOf(it)) }
+    }
+
     /** Copies an OBJ, its MTL files, and their diffuse textures into this project. */
     fun importModel(source: Path): ProjectAsset {
         require(source.fileName.toString().endsWith(".obj", true)) { "Choose an OBJ file" }

@@ -37,4 +37,19 @@ class InputActions(path: Path? = null) {
     }
     /** Returns the configured GLFW key for an action. */
     fun key(action: String) = keys.getValue(action)
+
+    /** Human-readable binding for gameplay prompts and controls. */
+    fun label(action: String): String {
+        val code = key(action)
+        return when (code) {
+            GLFW_KEY_SPACE -> "Space"
+            GLFW_KEY_LEFT_SHIFT -> "Left Shift"
+            GLFW_KEY_RIGHT_SHIFT -> "Right Shift"
+            else -> org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0)?.uppercase() ?: "Key $code"
+        }
+    }
+
+    /** Describes current movement and interaction bindings. */
+    fun controls(): String = listOf(InputActionNames.FORWARD, InputActionNames.LEFT, InputActionNames.BACK, InputActionNames.RIGHT)
+        .joinToString("") { label(it) } + " move | Mouse look | ${label(InputActionNames.JUMP)} jump | ${label(InputActionNames.INTERACT)} pick up/drop | Mouse ${throwButton + 1} throw"
 }

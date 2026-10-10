@@ -77,6 +77,47 @@ class GameplayTest {
         scene.update(0f); assertFalse(scene.plateActive)
         crate.held = false; scene.update(0f); assertTrue(scene.plateActive)
     }
+
+    @Test fun `checkpoint remembers spawn while puzzle reset clears doors`() {
+        val scene = Scene()
+        val crate = body("dynamic", 4f)
+        val plate = body("trigger")
+        val door = body("static", 8f)
+        door.components.add(Door(ComponentFile(type = "behavior", behavior = BehaviorTypes.DOOR)))
+        plate.components.add(PressurePlate(ComponentFile(type = "behavior", target = door.id.toString())))
+        val checkpoint = body("trigger", 12f)
+        checkpoint.components.add(Checkpoint(ComponentFile(type = "behavior", behavior = BehaviorTypes.CHECKPOINT)))
+        listOf(crate, plate, door, checkpoint).forEach(scene::add)
+        scene.settings = SceneSettings(objectives = listOf(ObjectiveSettings("Open the gate", door.id.toString())))
+        scene.update(0f)
+        crate.transform.position.x = 0f; scene.update(0f)
+        assertTrue(door.component<Door>()!!.open)
+        scene.playerPosition.set(12f, 1.8f, 0f); scene.update(0f)
+        val saved = scene.gameplay.checkpointSpawn
+        assertEquals(listOf(12f, 1.8f, 0f), saved)
+        scene.cleanup()
+        crate.transform.position.x = 4f; scene.playerPosition.zero(); scene.update(0f)
+        assertFalse(door.component<Door>()!!.open)
+        scene.gameplay.restoreCheckpoint(saved!!)
+        assertEquals(saved, scene.gameplay.checkpointSpawn)
+    }
+
+    @Test fun `one active plate keeps a shared door open`() {
+        val scene = Scene()
+        val door = body("static", 10f)
+        door.components.add(Door(ComponentFile(type = "behavior", behavior = BehaviorTypes.DOOR)))
+        val first = body("trigger", 0f)
+        val second = body("trigger", 5f)
+        listOf(first, second).forEach { it.components.add(PressurePlate(ComponentFile(type = "behavior", target = door.id.toString()))) }
+        val crate = body("dynamic", 0f)
+        listOf(first, second, door, crate).forEach(scene::add)
+        scene.update(0f)
+        assertTrue(door.component<Door>()!!.open)
+        crate.transform.position.x = 5f; scene.update(0f)
+        assertTrue(door.component<Door>()!!.open)
+        crate.transform.position.x = 8f; scene.update(0f)
+        assertFalse(door.component<Door>()!!.open)
+    }
     @Test fun `resolved solid contact emits enter and exit`() {
         val scene = Scene()
         val floor = body("static").also { it.transform.position.y = -1f }

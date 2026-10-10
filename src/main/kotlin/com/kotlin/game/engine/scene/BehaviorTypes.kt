@@ -5,4 +5,5 @@ object BehaviorTypes {
     const val PRESSURE_PLATE = "pressurePlate"
     const val DOOR = "door"
     const val EXIT = "exit"
+    const val CHECKPOINT = "checkpoint"
 }

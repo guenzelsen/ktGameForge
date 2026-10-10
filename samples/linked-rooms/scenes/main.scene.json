@@ -1,0 +1,1915 @@
+{
+  "version": 3,
+  "objects": [
+    {
+      "id": "8db48b2e-79a7-5560-9869-66d049802adb",
+      "name": "Puzzle room 1",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [
+        {
+          "id": "2c9a1289-6333-5966-af6c-b2039d03b7ea",
+          "name": "Room floor",
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            16,
+            1,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "7a3c5478-13e1-5369-8150-4ee08c44e312"
+        },
+        {
+          "id": "0658adc7-1d49-57d9-ab28-a70e1eacccab",
+          "name": "Room left wall",
+          "position": [
+            -8,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "116083a5-a0a5-5bc7-bcf2-1fcb1e7db74c"
+        },
+        {
+          "id": "ee3b51ed-453a-5597-a9d2-816b76e4eb0a",
+          "name": "Room right wall",
+          "position": [
+            8,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "99660ea4-5e28-52f6-b05c-392fc8c511fa"
+        },
+        {
+          "id": "e8d9bc61-b8b2-5ac6-b4e8-27af29e28cd3",
+          "name": "Room gate left",
+          "position": [
+            -4.8,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            6.4,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "b9816efd-944e-5b61-82cd-d521ce8064fc"
+        },
+        {
+          "id": "4e2e4cdc-09bc-562a-8f2f-7dca34f39c12",
+          "name": "Room gate right",
+          "position": [
+            4.8,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            6.4,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "fae09c4e-8f50-5b0c-a860-762fee9419e8"
+        },
+        {
+          "id": "f5982351-30f6-50a5-98cf-a39a545149f7",
+          "name": "Puzzle crate",
+          "position": [
+            -1,
+            0.6,
+            3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.75,
+                0.36,
+                0.18
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "dynamic",
+              "gravity": true
+            },
+            {
+              "type": "interactable"
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "879ec3bf-017c-5297-9350-bcd20a9da6f4"
+        },
+        {
+          "id": "2f0ce6d5-af81-55a3-9bf7-3020993fffbe",
+          "name": "Pressure plate",
+          "position": [
+            2,
+            0.12,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2,
+            0.24,
+            2
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.2,
+                0.7,
+                0.28
+              ]
+            },
+            {
+              "type": "collider",
+              "halfExtents": [
+                0.5,
+                2,
+                0.5
+              ]
+            },
+            {
+              "type": "rigidBody",
+              "body": "trigger",
+              "gravity": false
+            },
+            {
+              "type": "behavior",
+              "behavior": "pressurePlate",
+              "target": "633a8cb4-3122-5d78-8a83-1bf7e8161d4a"
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "4319e7b8-1d3e-5f62-8f21-2ce306660118"
+        },
+        {
+          "id": "633a8cb4-3122-5d78-8a83-1bf7e8161d4a",
+          "name": "Gate",
+          "position": [
+            0,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            3.2,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.65,
+                0.2,
+                0.17
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            },
+            {
+              "type": "behavior",
+              "behavior": "door",
+              "travel": 3.5
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f"
+        }
+      ],
+      "components": [],
+      "prefabSourceId": "0f7f0c3f-97a4-5c86-b01c-32c8b9fe324d",
+      "prefabLink": {
+        "asset": "asset:c0d49506-cc77-59ec-8c6b-9938f6fd755f",
+        "base": {
+          "id": "0f7f0c3f-97a4-5c86-b01c-32c8b9fe324d",
+          "name": "Linked puzzle room",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "children": [
+            {
+              "id": "7a3c5478-13e1-5369-8150-4ee08c44e312",
+              "name": "Room floor",
+              "position": [
+                0,
+                -0.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                16,
+                1,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "116083a5-a0a5-5bc7-bcf2-1fcb1e7db74c",
+              "name": "Room left wall",
+              "position": [
+                -8,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                0.4,
+                3,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "99660ea4-5e28-52f6-b05c-392fc8c511fa",
+              "name": "Room right wall",
+              "position": [
+                8,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                0.4,
+                3,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "b9816efd-944e-5b61-82cd-d521ce8064fc",
+              "name": "Room gate left",
+              "position": [
+                -4.8,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                6.4,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "fae09c4e-8f50-5b0c-a860-762fee9419e8",
+              "name": "Room gate right",
+              "position": [
+                4.8,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                6.4,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "879ec3bf-017c-5297-9350-bcd20a9da6f4",
+              "name": "Puzzle crate",
+              "position": [
+                -1,
+                0.6,
+                3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.75,
+                    0.36,
+                    0.18
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "dynamic",
+                  "gravity": true
+                },
+                {
+                  "type": "interactable"
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "4319e7b8-1d3e-5f62-8f21-2ce306660118",
+              "name": "Pressure plate",
+              "position": [
+                2,
+                0.12,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                2,
+                0.24,
+                2
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.2,
+                    0.7,
+                    0.28
+                  ]
+                },
+                {
+                  "type": "collider",
+                  "halfExtents": [
+                    0.5,
+                    2,
+                    0.5
+                  ]
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "trigger",
+                  "gravity": false
+                },
+                {
+                  "type": "behavior",
+                  "behavior": "pressurePlate",
+                  "target": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f"
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f",
+              "name": "Gate",
+              "position": [
+                0,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                3.2,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.65,
+                    0.2,
+                    0.17
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                },
+                {
+                  "type": "behavior",
+                  "behavior": "door",
+                  "travel": 3.5
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            }
+          ],
+          "components": []
+        }
+      }
+    },
+    {
+      "id": "7210b99e-f203-5487-9883-6f0537d05122",
+      "name": "Puzzle room 2",
+      "position": [
+        0,
+        0,
+        -16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [
+        {
+          "id": "aa951b9f-c6d1-5ac1-879a-3e545eb09b15",
+          "name": "Room floor",
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            16,
+            1,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "7a3c5478-13e1-5369-8150-4ee08c44e312"
+        },
+        {
+          "id": "4864b219-3c97-559e-9362-13425f1a6a79",
+          "name": "Room left wall",
+          "position": [
+            -8,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "116083a5-a0a5-5bc7-bcf2-1fcb1e7db74c"
+        },
+        {
+          "id": "90a1e603-872f-5c20-9f11-e2d286cd0401",
+          "name": "Room right wall",
+          "position": [
+            8,
+            1.5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            16
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "99660ea4-5e28-52f6-b05c-392fc8c511fa"
+        },
+        {
+          "id": "87cdbae1-1b02-54d2-9184-96145cd87e23",
+          "name": "Room gate left",
+          "position": [
+            -4.8,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            6.4,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "b9816efd-944e-5b61-82cd-d521ce8064fc"
+        },
+        {
+          "id": "19707bfb-ba13-5d97-b47a-c4bb544f5e02",
+          "name": "Room gate right",
+          "position": [
+            4.8,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            6.4,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.42,
+                0.47,
+                0.52
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "fae09c4e-8f50-5b0c-a860-762fee9419e8"
+        },
+        {
+          "id": "af0e21d8-08c6-5b36-8502-85493c693fce",
+          "name": "Puzzle crate",
+          "position": [
+            -1,
+            0.6,
+            3
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.75,
+                0.36,
+                0.18
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "dynamic",
+              "gravity": true
+            },
+            {
+              "type": "interactable"
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "879ec3bf-017c-5297-9350-bcd20a9da6f4"
+        },
+        {
+          "id": "a1c47d35-35ff-52ec-8e5f-20388f26f07c",
+          "name": "Pressure plate",
+          "position": [
+            2,
+            0.12,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            2,
+            0.24,
+            2
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.2,
+                0.7,
+                0.28
+              ]
+            },
+            {
+              "type": "collider",
+              "halfExtents": [
+                0.5,
+                2,
+                0.5
+              ]
+            },
+            {
+              "type": "rigidBody",
+              "body": "trigger",
+              "gravity": false
+            },
+            {
+              "type": "behavior",
+              "behavior": "pressurePlate",
+              "target": "00ed22ff-ede9-56e8-bcc0-72617c4fe91e"
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "4319e7b8-1d3e-5f62-8f21-2ce306660118"
+        },
+        {
+          "id": "00ed22ff-ede9-56e8-bcc0-72617c4fe91e",
+          "name": "Gate",
+          "position": [
+            0,
+            1.5,
+            -7.8
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            3.2,
+            3,
+            0.4
+          ],
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "color": [
+                0.65,
+                0.2,
+                0.17
+              ]
+            },
+            {
+              "type": "collider"
+            },
+            {
+              "type": "rigidBody",
+              "body": "static",
+              "gravity": false
+            },
+            {
+              "type": "behavior",
+              "behavior": "door",
+              "travel": 3.5
+            }
+          ],
+          "geometry": {
+            "type": "cube"
+          },
+          "prefabSourceId": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f"
+        }
+      ],
+      "components": [],
+      "prefabSourceId": "0f7f0c3f-97a4-5c86-b01c-32c8b9fe324d",
+      "prefabLink": {
+        "asset": "asset:c0d49506-cc77-59ec-8c6b-9938f6fd755f",
+        "base": {
+          "id": "0f7f0c3f-97a4-5c86-b01c-32c8b9fe324d",
+          "name": "Linked puzzle room",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ],
+          "children": [
+            {
+              "id": "7a3c5478-13e1-5369-8150-4ee08c44e312",
+              "name": "Room floor",
+              "position": [
+                0,
+                -0.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                16,
+                1,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "116083a5-a0a5-5bc7-bcf2-1fcb1e7db74c",
+              "name": "Room left wall",
+              "position": [
+                -8,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                0.4,
+                3,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "99660ea4-5e28-52f6-b05c-392fc8c511fa",
+              "name": "Room right wall",
+              "position": [
+                8,
+                1.5,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                0.4,
+                3,
+                16
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "b9816efd-944e-5b61-82cd-d521ce8064fc",
+              "name": "Room gate left",
+              "position": [
+                -4.8,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                6.4,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "fae09c4e-8f50-5b0c-a860-762fee9419e8",
+              "name": "Room gate right",
+              "position": [
+                4.8,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                6.4,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.42,
+                    0.47,
+                    0.52
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "879ec3bf-017c-5297-9350-bcd20a9da6f4",
+              "name": "Puzzle crate",
+              "position": [
+                -1,
+                0.6,
+                3
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.75,
+                    0.36,
+                    0.18
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "dynamic",
+                  "gravity": true
+                },
+                {
+                  "type": "interactable"
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "4319e7b8-1d3e-5f62-8f21-2ce306660118",
+              "name": "Pressure plate",
+              "position": [
+                2,
+                0.12,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                2,
+                0.24,
+                2
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.2,
+                    0.7,
+                    0.28
+                  ]
+                },
+                {
+                  "type": "collider",
+                  "halfExtents": [
+                    0.5,
+                    2,
+                    0.5
+                  ]
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "trigger",
+                  "gravity": false
+                },
+                {
+                  "type": "behavior",
+                  "behavior": "pressurePlate",
+                  "target": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f"
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            },
+            {
+              "id": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f",
+              "name": "Gate",
+              "position": [
+                0,
+                1.5,
+                -7.8
+              ],
+              "rotation": [
+                0,
+                0,
+                0
+              ],
+              "scale": [
+                3.2,
+                3,
+                0.4
+              ],
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "color": [
+                    0.65,
+                    0.2,
+                    0.17
+                  ]
+                },
+                {
+                  "type": "collider"
+                },
+                {
+                  "type": "rigidBody",
+                  "body": "static",
+                  "gravity": false
+                },
+                {
+                  "type": "behavior",
+                  "behavior": "door",
+                  "travel": 3.5
+                }
+              ],
+              "geometry": {
+                "type": "cube"
+              }
+            }
+          ],
+          "components": []
+        }
+      }
+    },
+    {
+      "id": "33e7ca09-bde1-5a65-adae-1d3a64fc99f8",
+      "name": "Finish floor",
+      "position": [
+        0,
+        -0.5,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        1,
+        16
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.42,
+            0.47,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "d97be1b9-b6ac-5168-95a8-6887687566a6",
+      "name": "Finish left wall",
+      "position": [
+        -8,
+        1.5,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        3,
+        16
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.42,
+            0.47,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "4c141936-8196-58a0-a0e9-451a8850e022",
+      "name": "Finish right wall",
+      "position": [
+        8,
+        1.5,
+        -32
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        3,
+        16
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.42,
+            0.47,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "6b002fef-0b64-59de-a5ab-cd6c7982f0fe",
+      "name": "Finish back wall",
+      "position": [
+        0,
+        1.5,
+        -40
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        3,
+        0.4
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.42,
+            0.47,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "03e39c79-99ce-5d46-a8a4-3b934cadb693",
+      "name": "Midpoint checkpoint",
+      "position": [
+        0,
+        1,
+        -12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2,
+        2,
+        2
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.9,
+            0.72,
+            0.18
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "trigger",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "checkpoint"
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "c60516a0-4472-5b54-91f2-c673d68c248b",
+      "name": "Final exit",
+      "position": [
+        0,
+        1,
+        -35
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        2,
+        2,
+        2
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.12,
+            0.58,
+            0.85
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "trigger",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "exit"
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "f8c9882b-16a0-5711-bda1-3743c9a6c5e1",
+      "name": "Imported panel 1",
+      "position": [
+        -7.7,
+        1.1,
+        2
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        3,
+        2,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:c7b687e9-d988-5cd7-9042-15f74820f2f2",
+        "mesh": 0
+      }
+    },
+    {
+      "id": "5baa94e0-a9cb-57ad-ab8e-31fd1e9356bb",
+      "name": "Imported panel 2",
+      "position": [
+        7.7,
+        1.1,
+        -14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        3,
+        2,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:c7b687e9-d988-5cd7-9042-15f74820f2f2",
+        "mesh": 0
+      }
+    },
+    {
+      "id": "1af43795-1fa0-5fe4-bbd8-195ea63f28be",
+      "name": "Imported panel 3",
+      "position": [
+        -7.7,
+        1.1,
+        -30
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        3,
+        2,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:c7b687e9-d988-5cd7-9042-15f74820f2f2",
+        "mesh": 0
+      }
+    },
+    {
+      "id": "b64af91b-e30e-5236-b4e9-547f7b4f2dd5",
+      "name": "Sun",
+      "position": [
+        0,
+        10,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "lightKind": "directional",
+          "intensity": 0.9,
+          "color": [
+            1,
+            0.94,
+            0.82
+          ]
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "spawn": [
+      0,
+      1.8,
+      6
+    ],
+    "shadows": true,
+    "shadowResolution": 2048,
+    "shadowBias": 0.002,
+    "shadowExtent": 50,
+    "objectives": [
+      {
+        "text": "Room 1: place the crate on the green plate to open the gate.",
+        "doorId": "633a8cb4-3122-5d78-8a83-1bf7e8161d4a"
+      },
+      {
+        "text": "Room 2: place the next crate on its plate.",
+        "doorId": "00ed22ff-ede9-56e8-bcc0-72617c4fe91e"
+      }
+    ],
+    "exitText": "Both gates are open. Reach the blue exit.",
+    "completionText": "All rooms complete!"
+  }
+}

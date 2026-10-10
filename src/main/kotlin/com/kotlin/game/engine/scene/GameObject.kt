@@ -17,6 +17,8 @@ class GameObject(
 ) {
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null
+    var prefabSourceId: String? = null
+    var prefabLink: PrefabLink? = null
     val components = ArrayList<Component>()
     /** Returns the first component of the requested type. */
     inline fun <reified T : Component> component(): T? = components.filterIsInstance<T>().firstOrNull()

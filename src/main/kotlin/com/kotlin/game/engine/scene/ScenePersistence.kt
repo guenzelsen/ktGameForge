@@ -26,15 +26,19 @@ object ScenePersistence {
         position = obj.transform.position.toList(), rotation = obj.transform.rotation.toList(), scale = obj.transform.scale.toList(),
         geometry = obj.geometryRef, texture = obj.textureRef,
         useGravity = obj.component<RigidBody>()?.config?.let { it.body == BodyTypes.DYNAMIC && it.gravity } ?: false,
-        children = obj.children.map(::captureObject), components = obj.components.map { it.config }
+        children = obj.children.map(::captureObject), components = obj.components.map { it.config },
+        prefabSourceId = obj.prefabSourceId, prefabLink = obj.prefabLink
     )
 
     private fun Vector3f.toList() = listOf(x, y, z)
 
     /** Build first, then replace the active scene, so a failed load leaves it intact. */
-    fun apply(scene: Scene, file: SceneFile, assets: AssetManager) {
+    fun apply(scene: Scene, file: SceneFile, assets: AssetManager, refreshPrefabs: Boolean = false) {
         SceneFiles.validate(file)
-        val roots = file.objects.map { buildObject(it, assets) }.toMutableList()
+        val issues = mutableListOf<String>()
+        val loaded = if (refreshPrefabs) Prefabs.refreshAvailable(file, assets.project, issues) else file
+        issues += ComponentReferences.missing(loaded)
+        val roots = loaded.objects.map { buildObject(it, assets) }.toMutableList()
         if (file.version == LEGACY_VERSION) {
             roots.add(GameObject(null, name = LEGACY_LIGHT_NAME, id = UUID.nameUUIDFromBytes(LEGACY_LIGHT_ID.toByteArray())).also {
                 it.transform.position.set(legacyLightPosition)
@@ -45,6 +49,7 @@ object ScenePersistence {
         scene.cleanup()
         scene.gameObjects.clear()
         scene.gameObjects.addAll(roots)
+        scene.prefabDiagnostics.clear(); scene.prefabDiagnostics.addAll(issues)
         scene.skybox = skybox
         scene.skyboxRefs = file.skybox
         scene.settings = file.settings ?: SceneSettings()
@@ -62,6 +67,8 @@ object ScenePersistence {
         val obj = GameObject(mesh, file.texture?.let(assets::texture), file.name, UUID.fromString(file.id))
         obj.geometryRef = file.geometry
         obj.textureRef = file.texture
+        obj.prefabSourceId = file.prefabSourceId
+        obj.prefabLink = file.prefabLink
         obj.transform.position.set(file.position[0], file.position[1], file.position[2])
         obj.transform.rotation.set(file.rotation[0], file.rotation[1], file.rotation[2])
         obj.transform.scale.set(file.scale[0], file.scale[1], file.scale[2])

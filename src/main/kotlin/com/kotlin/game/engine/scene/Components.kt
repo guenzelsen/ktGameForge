@@ -5,7 +5,8 @@ object Components {
     private val behaviors = mutableMapOf<String, (ComponentFile) -> KotlinBehavior>(
         BehaviorTypes.PRESSURE_PLATE to ::PressurePlate,
         BehaviorTypes.DOOR to ::Door,
-        BehaviorTypes.EXIT to ::Exit
+        BehaviorTypes.EXIT to ::Exit,
+        BehaviorTypes.CHECKPOINT to ::Checkpoint
     )
 
     /** Registers a behavior factory for scene loading. */

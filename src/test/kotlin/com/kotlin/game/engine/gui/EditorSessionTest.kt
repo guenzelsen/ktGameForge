@@ -5,6 +5,7 @@ import com.kotlin.game.engine.scene.*
 import com.kotlin.game.engine.math.Transform
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 import kotlin.test.*
 
 class EditorSessionTest {
@@ -203,6 +204,35 @@ class EditorSessionTest {
         assertFailsWith<IllegalArgumentException> { editor.reparent(shearingParent, preserveWorld = true) }
         assertNull(child.transform.parent)
         assertTrue(child in scene.gameObjects)
+    }
+
+    @Test fun `duplicated linked child becomes a local addition`() = withSession { scene, editor ->
+        val rootId = java.util.UUID.randomUUID().toString()
+        val childId = java.util.UUID.randomUUID().toString()
+        val source = SceneFile(objects = listOf(ObjectFile(id = rootId, children = listOf(ObjectFile(id = childId)))))
+        val linked = Prefabs.instantiate(source, "assets/room.prefab.json")
+        editor.create(ScenePersistence.buildObject(linked, AssetManager(UnusedGraphicsResources)))
+        val child = scene.gameObjects.single().children.single()
+        editor.selectedId = child.id
+        editor.duplicate()
+        assertNull(editor.selected!!.prefabSourceId)
+        assertEquals(2, scene.gameObjects.single().children.size)
+    }
+
+    @Test fun `external prefab edit follows scene undo and redo`() = withSession { scene, editor ->
+        val path = Files.createTempFile("prefab-history", ".json")
+        Files.writeString(path, "old")
+        editor.create(GameObject(null, name = "Room"))
+        editor.markSaved()
+        editor.replaceObjects { if (it.name == "Room") it.copy(name = "Revised") else it }
+        Files.writeString(path, "new")
+        editor.attachExternalEdit({ Files.writeString(path, "old") }, { Files.writeString(path, "new") })
+        editor.undo()
+        assertEquals("old", Files.readString(path))
+        assertEquals("Room", scene.gameObjects.single().name)
+        editor.redo()
+        assertEquals("new", Files.readString(path))
+        assertEquals("Revised", scene.gameObjects.single().name)
     }
 
     @Test fun `recovery is dirty and never replaces the saved baseline`() = withSession { scene, editor ->

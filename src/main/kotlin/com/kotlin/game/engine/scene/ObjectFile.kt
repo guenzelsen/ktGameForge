@@ -11,5 +11,7 @@ data class ObjectFile(
     val texture: String? = null,
     val useGravity: Boolean = false,
     val children: List<ObjectFile> = emptyList(),
-    val components: List<ComponentFile>? = null
+    val components: List<ComponentFile>? = null,
+    val prefabSourceId: String? = null,
+    val prefabLink: PrefabLink? = null
 )

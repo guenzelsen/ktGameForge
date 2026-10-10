@@ -76,7 +76,7 @@ class ComponentInspector(private val assets: AssetManager) {
                             for (name in Components.behaviorNames()) if (ImGui.selectable(name)) c = c.copy(behavior = name)
                             ImGui.endCombo()
                         }
-                        if (ImGui.beginCombo("Target", scene.find(c.target)?.name ?: "None")) {
+                        if (ImGui.beginCombo("Target", scene.find(c.target)?.name ?: if (c.target == null) "None" else "Missing: ${c.target}")) {
                             if (ImGui.selectable("None")) c = c.copy(target = null)
                             for (target in scene.objects()) if (ImGui.selectable("${target.name}##${target.id}")) c = c.copy(target = target.id.toString())
                             ImGui.endCombo()

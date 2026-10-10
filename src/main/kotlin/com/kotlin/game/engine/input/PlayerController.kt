@@ -30,6 +30,20 @@ class PlayerController(
     private var isGrounded = false
     val interaction = ObjectInteraction(scene, actions.interactionDistance)
 
+    /** Shows a reusable prompt for a held or reachable object. */
+    fun interactionPrompt(): String? {
+        interaction.held?.let { return "${actions.label(InputActionNames.INTERACT)} drop ${it.name}" }
+        val ray = Ray(camera.position, camera.getForward())
+        val obj = PhysicsSystem.raycast(ray, scene, actions.interactionDistance) ?: return null
+        val interactable = obj.component<Interactable>() ?: return null
+        if (obj.component<RigidBody>()?.config?.body != BodyTypes.DYNAMIC) return null
+        if ((obj.colliderBounds()?.intersectRay(ray) ?: return null) > interactable.config.distance) return null
+        return "${actions.label(InputActionNames.INTERACT)} pick up ${obj.name}"
+    }
+
+    /** Describes current gameplay bindings. */
+    fun controlLabels(): String = actions.controls()
+
     /** Clears movement and interaction state after loading a scene. */
     fun resetSceneState() {
         interaction.release()

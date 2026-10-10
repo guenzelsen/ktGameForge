@@ -2,18 +2,30 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated after a source review and planning discussion on September 28, 2026. The chosen direction is **level creation: external assets, better editor tools, and reusable prefabs**. Milestones 8–10 describe proposed implementation scope in dependency order, not time estimates. Milestones 1–7 are completed history; Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Updated October 10, 2026. The next direction is **a clearer, polished editor and early experimental Vulkan support**. Milestones 7–10 established project assets, editing tools, prefabs, and export. Milestone 10 implementation and Linux export smoke checks are in place; hands-on release checks remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Next target
 
-Build and share a small level using imported assets and reusable room or puzzle prefabs, without rebuilding the engine. The next step is milestone 8: faster and safer editing of the project assets and scenes introduced in milestone 7.
+Start with the editor redesign in milestone 11, then prove a small Vulkan path before expanding backend abstractions. Complete the remaining milestone 10 hands-on checks alongside this work; unavailable Windows/macOS machines do not block the prototype, but those platforms remain explicitly unverified.
 
 | Order | Milestone | User-visible result |
 | --- | --- | --- |
-| 7 | Project folders and external assets | Import models and textures, reopen the project, and move it to another directory. |
-| 8 | Faster and safer level editing | Find and arrange groups of objects, recover work, and keep a preferred editor layout. |
-| 9 | Linked prefabs | Update a reusable room or puzzle while preserving intentional instance edits. |
-| 10 | Build and share a larger sample | Export a playable project with all required assets and verify the complete workflow. |
+| 11 | Editor layout and visual design | A readable workspace with clear menus, consistent controls, and more room for the scene. |
+| 12 | Early Vulkan prototype | An opt-in Vulkan window renders a textured mesh and proves ImGui image display. |
+| 13 | Backend contracts and Vulkan editor viewport | The same editor opens a basic scene using either OpenGL or Vulkan. |
+| 14 | Vulkan sample coverage and release verification | The linked-rooms sample runs with documented feature coverage and platform results. |
+
+## GUI and graphics direction
+
+The engine already renders the scene inside the editor: `EditorViewport` draws into an offscreen `ViewportSurface`, then `GuiBackend.image` displays it in a docked ImGui panel. Game mode renders directly to the window. A new embedded scene viewport is therefore unnecessary; the immediate work is layout, typography, spacing, and interaction design.
+
+The current GUI renderer is bound to OpenGL: `OpenGlImGuiBackend` uses `ImGuiImplGl3`, and `Main` always constructs OpenGL adapters. The editor widgets themselves use ImGui rather than OpenGL calls. Dear ImGui supports separate platform and renderer backends, including Vulkan, so retaining ImGui is compatible with adding Vulkan. See the [upstream backend guide](https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md).
+
+Keep ImGui for this cycle and build a deliberate editor design on top of it. A replacement desktop toolkit would require evaluating docking, gizmos, focus/input, packaging, and GPU image sharing; revisit that choice if the redesigned workspace still fails its usability checks. Changing graphics APIs alone will not improve the appearance.
+
+Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode should render the scene into a Vulkan image sampled by the Vulkan GUI renderer. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. Keep OpenGL as the default while Vulkan is experimental.
+
+Existing ports are a starting point, not proof of Vulkan readiness. `ViewportSurface.bind/unbind` assumes implicit render state, `WindowPort.update` currently combines buffer swapping and event polling, and asset thumbnails pass `TextureResource.previewHandle` straight to `ImGui.image`. Frame submission, presentation, image registration, synchronization, and resource retirement need explicit ownership. The project pins imgui-java 1.90.0; upstream C++ Vulkan support does not establish that this Java dependency provides a usable Vulkan adapter. Verify the exact binding and native artifacts in milestone 12; the [imgui-java documentation](https://github.com/SpaiR/imgui-java) describes its GLFW/OpenGL integration and custom backend route.
 
 ## Current foundation
 
@@ -21,11 +33,11 @@ Build and share a small level using imported assets and reusable room or puzzle 
 - Assimp model loading, including mesh geometry and diffuse material colors.
 - Scene objects with IDs, parent/child relationships, and local/world transforms.
 - AABB collisions, gravity, raycasts, walking, jumping, and object pickup/throwing.
-- Component-based gameplay, versioned scene persistence, and independent prefab copies.
+- Component-based gameplay, versioned scene persistence, and linked or independent prefab instances.
 - Docked ImGui editor with asset browsing, component/material inspection, gizmos, undo/redo, and isolated Play mode.
 - Editable lights, directional shadows, shader reload, rendering diagnostics, and packaged game mode.
 
-Current limits motivating the next milestones: assets come from the classpath catalog generated at build time; prefab instances lose their source relationship; selection holds one object; undo stores whole-scene snapshots; and scene simulation directly coordinates the sample puzzle.
+Current limits: snapshot undo remains in use because measured edit latency is low; hands-on input, audible output, and Windows/macOS desktop runs remain unverified.
 
 The Gradle entry point and LWJGL native selection cover Linux, macOS, and Windows. The corresponding notes in `AGENTS.md` have been updated. Linux startup and shutdown passed; macOS and Windows runtime checks remain.
 
@@ -156,16 +168,18 @@ Progress: hierarchy search, focus, shortcuts, group transforms, grouped duplicat
 
 Make repeated room sections and puzzles maintainable as their design changes.
 
-- [ ] Preserve prefab asset identity and stable IDs for objects within the prefab when instantiating it. Keep independent-copy instantiation available.
-- [ ] Track instance property overrides and show them in the inspector. Support revert, explicit apply-to-prefab, and unpack actions with undo.
-- [ ] Propagate prefab changes to instances while preserving overrides. Define behavior for deleted source objects, added/removed components, missing prefab assets, and conflicting edits.
-- [ ] Remap internal object references per instance and validate external references. Show missing targets through object pickers and scene diagnostics.
-- [ ] Version prefab/scene data and migrate existing independent copies without inventing a source link. Start with one level of prefab instances; nested prefabs follow only when needed.
-- [ ] Test propagation, apply/revert, undo, save/reopen, and Play/Stop with two instances whose internal door/plate links must remain separate.
+- [x] Preserve prefab asset identity and stable IDs for objects within the prefab when instantiating it. Keep independent-copy instantiation available.
+- [x] Track instance property overrides and show them in the inspector. Support revert, explicit apply-to-prefab, and unpack actions with undo.
+- [x] Propagate prefab changes to instances while preserving overrides. Define behavior for deleted source objects, added/removed components, missing prefab assets, and conflicting edits.
+- [x] Remap internal object references per instance and validate external references. Show missing targets through object pickers and scene diagnostics.
+- [x] Version prefab/scene data and migrate existing independent copies without inventing a source link. Start with one level of prefab instances; nested prefabs follow only when needed.
+- [x] Test propagation, apply/revert, undo, save/reopen, and Play/Stop with two instances whose internal door/plate links must remain separate.
 
 **Supporting refactoring:** `ComponentFile` currently puts all component settings in one record, and duplication/prefabs each remap `target` themselves. Introduce component-specific serialization/validation and shared reference traversal before adding override paths. Specify stable property identifiers and migration rules so later component changes cannot silently invalidate saved overrides.
 
 **Depends on:** project asset identity from milestone 7 and edit transaction handling from milestone 8.
+
+Progress: version 3 scenes serialize component-specific settings and retain prefab asset references, source node IDs, and a source baseline; existing version 1–2 copies remain independent. The editor can insert linked or independent copies, list overrides, revert, apply, refresh, and unpack. Source changes merge property by property across instances; instance values win conflicts. Missing source files and missing object targets are visible diagnostics. Regression tests cover two isolated door/plate instances, material override propagation, source structure changes, undo, and Play/Stop. Build and Linux editor smoke verification are recorded in `docs/VERIFICATION.md`. Hands-on mouse interaction remains pending.
 
 **Done when:** place two instances of a room prefab, override a material in one, change the source room, and verify both instances update while the material override and independent gameplay links survive save/reopen.
 
@@ -173,18 +187,72 @@ Make repeated room sections and puzzles maintainable as their design changes.
 
 Use a level with several connected rooms to prove the new authoring workflow.
 
-- [ ] Move pressure-plate/door coordination and puzzle status out of generic `Scene` simulation into a sample gameplay coordinator or behaviors. Preserve the existing demo, including multiple plates controlling one door.
-- [ ] Add reusable interaction prompts and configurable objectives so the HUD can describe the authored level and current input bindings.
-- [ ] Author several rooms using imported assets and linked puzzle prefabs; include a checkpoint/restart flow with clearly defined reset behavior.
-- [ ] Add project validation for missing assets and broken object references, followed by export of the startup scene, required assets/prefabs, and launch configuration for the existing game distribution.
-- [ ] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness, rendering/physics measurements, and manual import/edit/prefab/play checks.
+- [x] Move pressure-plate/door coordination and puzzle status out of generic `Scene` simulation into a sample gameplay coordinator or behaviors. Preserve the existing demo, including multiple plates controlling one door.
+- [x] Add reusable interaction prompts and configurable objectives so the HUD can describe the authored level and current input bindings.
+- [x] Author several rooms using imported assets and linked puzzle prefabs; include a checkpoint/restart flow with clearly defined reset behavior.
+- [x] Add project validation for missing assets and broken object references, followed by export of the startup scene, required assets/prefabs, and launch configuration for the existing game distribution.
+- [ ] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness, rendering/physics measurements, and manual import/edit/prefab/play checks. Linux export launch and measurements are complete; hands-on checks remain.
 - [ ] Complete Windows/macOS desktop checks where supported machines are available; report unverified platforms explicitly. Check audible output and hands-on editor input as part of release verification.
+
+Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objectives, and a checkpoint are included in `samples/linked-rooms` and the distributions. Project export copies the startup scene and reachable assets after validating references and dependencies. An automated playthrough completes both rooms and restarts from the checkpoint; the installed Linux game and editor each rendered 60 frames from the exported project outside the checkout. The final 62-test suite, full build and distributions, editor benchmark, rendering and physics measurements, and visual screenshot inspection are recorded in `docs/VERIFICATION.md`. Windows/macOS desktop interaction, hands-on editor gestures, and audible output remain unverified.
 
 **Done when:** another person can open the project in the installed editor or launch its exported game, complete the rooms, restart at the documented checkpoint, and exit cleanly without access to the author's source assets.
 
-## Later candidates — choose after the authoring milestone
+## 11. Redesign the editor workspace
 
-These remain options, not commitments for milestones 7–10.
+Make the editor comfortable for sustained level editing before adding more controls.
+
+- [ ] Capture the existing linked-rooms workspace and define a reference layout: top menu and play toolbar, hierarchy on the left, scene viewport in the center, inspector on the right, and Assets/Console tabs below. Keep diagnostics and rendering settings in dedicated panels or popovers.
+- [ ] Define shared theme values for a restrained dark palette, readable contrast, spacing, control heights, selection/focus states, and aligned property labels. Bundle a licensed readable font and consistent icons with text/tooltips; replace the fixed global font scale with deliberate font sizes and DPI-aware sizing.
+- [ ] Move project/file/export actions out of the hierarchy into menus and dialogs. Put unsaved state and project/scene names in a consistent header; give success messages, warnings, and errors distinct presentation.
+- [ ] Simplify the viewport toolbar into play controls and compact transform tools; move overlay toggles and rendering options into menus. Preserve the current embedded viewport, camera controls, picking, and gizmos.
+- [ ] Group inspector properties into clear component sections with consistent field widths. Improve asset browsing with predictable thumbnails, readable names, selection states, and empty/error states.
+- [ ] Preserve saved docking layouts, provide Reset Layout, and handle narrow panels gracefully. Verify text and image sizing at 100%, 150%, and 200% display scaling, including accurate viewport picking after resize.
+- [ ] Capture before/after screenshots at 1280×720 and 1920×1080; manually exercise import, selection, property editing, undo, save/reopen, and Play/Stop. Check keyboard focus, mouse capture, and confirmation dialogs, then record results in `docs/VERIFICATION.md`.
+
+**Done when:** the linked-rooms workflow is usable at both reference sizes without clipped primary controls, the scene is the main workspace, and file actions and common editing tools are easy to find. Review the actual screenshots before calling the redesign complete.
+
+## 12. Prove early Vulkan support
+
+Build a narrow technical prototype immediately after the first editor design pass. This milestone does not promise scene-rendering parity.
+
+- [ ] Add an explicit experimental Vulkan launch path and LWJGL Vulkan dependencies. Keep OpenGL as the default; report missing loader/device/features clearly and show how to launch OpenGL. Record the minimum Vulkan version, required extensions, test GPU, and driver.
+- [ ] Create a GLFW window without an OpenGL context, instance, surface, device/queues, and swapchain. Establish validation output, frame synchronization, resize/minimize/restore behavior, and deterministic cleanup, including partial startup failures.
+- [ ] Render a textured mesh with depth and a movable camera using a reproducible SPIR-V shader build. Package shader outputs so the installed prototype runs outside the checkout without requiring a shader compiler at runtime.
+- [ ] Prove Java ImGui integration early: choose a maintained compatible adapter, a small LWJGL draw-data renderer, or a JNI bridge to the upstream backend after checking binding/native compatibility and packaging cost. Verify font upload, clipping, input callbacks, and a sampled offscreen image in one docked panel.
+- [ ] Document prototype limitations, implementation choice, validation output, screenshots, and startup/shutdown/resize results. Run on an available Vulkan desktop first; list other platforms as unverified.
+
+**Done when:** an installed opt-in prototype shows a textured mesh and an ImGui panel displaying a Vulkan image, survives resizing and minimization, and closes without validation errors. Resolve Java GUI integration feasibility before broad renderer work.
+
+## 13. Integrate Vulkan with the existing editor
+
+Use the prototype to refine the existing boundaries and connect the same editing workflow to both backends.
+
+- [ ] Select matching window, graphics/resource, and GUI adapters at startup. Separate event polling from rendering/presentation; define who acquires a frame, records work, submits it, and presents it.
+- [ ] Replace implicit framebuffer assumptions where necessary with explicit scene-target and frame operations. Define viewport dimensions in framebuffer pixels, image orientation, render-to-sample transitions, and resize behavior for both backends.
+- [ ] Route viewport images and asset thumbnails through a GUI image registration/display abstraction. Keep API handles inside adapters; define registration invalidation and release when assets are reimported, viewports resize, or the editor closes.
+- [ ] Implement Vulkan mesh/texture uploads, depth-tested scene rendering, camera transforms, basic material tint/textures and lighting through the shared resource/rendering ports. Keep scene/project formats and editor session behavior independent of backend selection.
+- [ ] Make GPU resource retirement safe while submitted frames still reference resources. Cover scene replacement, reimport, Play/Stop, resizing, and shutdown; keep input callback forwarding and cursor capture intact.
+- [ ] Expose backend capabilities so unsupported shadows, outlines, shader reload, or diagnostics are clearly unavailable rather than silently ignored. Update `docs/ARCHITECTURE.md` with actual frame flow and resource ownership in the same implementation change.
+- [ ] Run the regression suite and OpenGL smoke checks; add Vulkan desktop smoke coverage for scene display, thumbnails, resize, picking/gizmos, save/reopen, and Play/Stop. Record screenshots and validation results.
+
+**Done when:** the same basic project opens and can be edited, saved, and played under either backend, with working viewport and asset images, no OpenGL context required by Vulkan mode, and explicit reporting of missing rendering features.
+
+## 14. Verify Vulkan against the authored sample
+
+Expand from a working editor viewport to a useful experimental backend.
+
+- [ ] Track a feature matrix for materials, directional/point lights, skybox, shadows, selection outlines, overlays, culling, HUD, screenshots, diagnostics, and shader reload. Implement the missing features needed by linked-rooms; document any remaining differences.
+- [ ] Verify editor and standalone game paths from installed distributions and exported projects outside the checkout. Complete both rooms, restart from the checkpoint, and exercise repeated Play/Stop and asset reload.
+- [ ] Compare screenshots and CPU/GPU timing on the same scene, camera, resolution, machine, and presentation settings. Record frame-time distributions and memory use; Vulkan support carries no assumed performance improvement.
+- [ ] Run validation and sustained resize/reload/shutdown checks. Test Linux and Windows where machines are available; evaluate and document the Vulkan portability route and packaging requirements for macOS before claiming support there.
+- [ ] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature/platform matrix and keep Vulkan opt-in until the required workflow passes.
+
+**Done when:** the exported sample can be completed under Vulkan on each claimed platform, rendering differences are documented, and OpenGL still passes its existing regression and desktop checks.
+
+## Later candidates — choose after the editor and Vulkan milestones
+
+These remain options, not commitments for milestones 11–14.
 
 | Direction | Candidate and reason to schedule it |
 | --- | --- |
@@ -194,7 +262,7 @@ These remain options, not commitments for milestones 7–10.
 | Character games | Capsule movement, slopes/steps, animation blending, navigation and AI once the sample needs characters. |
 | Appearance | Normal maps, richer materials, particles and fog; HDR/bloom requires an HDR target and tone mapping. Choose a visual target before expanding the renderer. |
 | Larger worlds | Instancing, level of detail and streaming when representative scenes exceed measured frame or memory budgets. |
-| Additional backends | Use the existing graphics ports if another backend becomes a project requirement; validate the boundary with that implementation. |
+| Additional backends | Consider APIs beyond OpenGL and Vulkan only when a target platform or game requires them; use the boundaries proven by milestones 12–14. |
 
 Networking, a full ECS redesign, nested prefabs, and a general scripting/visual-graph system need a concrete game requirement before scheduling.
 

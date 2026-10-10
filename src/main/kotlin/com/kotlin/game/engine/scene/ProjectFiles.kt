@@ -12,6 +12,7 @@ object ProjectFiles {
     const val SCENES_DIRECTORY = "scenes"
     const val MODEL = "model"
     const val TEXTURE = "texture"
+    const val PREFAB = "prefab"
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     /** Creates a blank portable project without replacing an existing project document. */
@@ -47,7 +48,7 @@ object ProjectFiles {
         file.assets.forEach { asset ->
             UUID.fromString(asset.id)
             require(ids.add(asset.id)) { "Duplicate asset ID ${asset.id}" }
-            require(asset.type == MODEL || asset.type == TEXTURE) { "Unknown asset type '${asset.type}'" }
+            require(asset.type == MODEL || asset.type == TEXTURE || asset.type == PREFAB) { "Unknown asset type '${asset.type}'" }
             require(asset.name.isNotBlank()) { "Asset name is empty" }
             require(asset.path.startsWith("$ASSETS_DIRECTORY/")) { "Asset must be inside assets/" }
             SceneFiles.assetPath(asset.path)

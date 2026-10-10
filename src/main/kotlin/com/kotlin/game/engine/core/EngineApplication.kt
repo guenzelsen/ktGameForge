@@ -104,7 +104,7 @@ class EngineApplication(
                 .bufferedReader().use { it.readText() }
             SceneFiles.decode(sample)
         }
-        ScenePersistence.apply(scene, sceneFile, assets)
+        ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true)
         resetPlayer()
         editorUi = EditorUi(scene, assets, scenePath, ::resetPlayer, input, preferences, window::requestClose)
         if (!settings.gameMode) viewport = EditorViewport(editorUi.session, input, graphics, gui).also { view ->
@@ -180,10 +180,15 @@ class EngineApplication(
             graphics.render(scene, camera)
         }
         if (editorUi.session.mode != EditorSession.Mode.EDIT) {
-            GameplayHud.render(scene, settings.gameMode, {
+            GameplayHud.render(scene, settings.gameMode, playerController.controlLabels(), playerController.interactionPrompt(), {
+                val checkpoint = scene.gameplay.checkpointSpawn
                 editorUi.session.stop()
                 editorUi.session.play()
                 resetPlayer()
+                checkpoint?.let {
+                    scene.gameplay.restoreCheckpoint(it)
+                    camera.position.set(it[0], it[1], it[2]); scene.playerPosition.set(camera.position)
+                }
             }, window::requestClose)
             audio.error?.let { gui.showError("Audio", it) }
         }
