@@ -9,6 +9,7 @@ import com.kotlin.game.engine.scene.ScenePersistence
 import com.kotlin.game.engine.scene.AssetManager
 import imgui.ImGui
 import imgui.flag.ImGuiTreeNodeFlags
+import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
 import com.kotlin.game.engine.input.Input
 import org.lwjgl.glfw.GLFW.*
@@ -16,7 +17,8 @@ import java.util.UUID
 import java.nio.file.Path
 
 /** Draws the scene hierarchy, inspector, and editor controls. */
-class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}, private val input: Input? = null, private val preferences: EditorPreferences? = null, private val onExit: () -> Unit = {}) {
+class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}, private val input: Input? = null, private val preferences: EditorPreferences? = null, private val onExit: () -> Unit = {}, private val gui: GuiSystem? = null) {
+    private enum class NoticeKind { SUCCESS, WARNING, ERROR }
     val session = EditorSession(scene) { file ->
         ScenePersistence.apply(scene, file, assets)
         onSceneReplaced()
@@ -33,7 +35,14 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private val documents = EditorDocuments(scene, assets, session, initialPath, onSceneReplaced)
     private val currentPath: Path? get() = documents.currentPath
     private val dirty get() = session.dirty
+    private var noticeKind = NoticeKind.ERROR
     private var errorMessage: String? = null
+        set(value) { field = value; if (value != null) noticeKind = NoticeKind.ERROR }
+
+    private fun notice(message: String, kind: NoticeKind) {
+        errorMessage = message
+        noticeKind = kind
+    }
     private val pathInput = ImString(512)
     private var showOpen = false
     private var showSaveAs = false
@@ -52,6 +61,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private val hierarchySearch = ImString(256)
     private var preserveWorld = true
     private var pendingEdit = false
+    private var showSceneSettings = false
 
     /** Intercepts a window close while editable work is unsaved. */
     fun requestClose(): Boolean {
@@ -63,51 +73,188 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
 
     /** Draws the editor panels for the current scene. */
     fun render() {
-        ImGui.begin("Scene Hierarchy")
         shortcuts()
+        drawMenu()
+        drawFileDialogs()
+        drawConsole()
+        ImGui.begin("Scene Hierarchy")
         ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
-        ImGui.text(if (dirty) "Unsaved changes *" else "Saved")
-        if (ImGui.button("New")) {
-            if (dirty) pendingNew = true else newScene()
+        val inlineHistory = ImGui.getContentRegionAvailX() >= 225f * (gui?.uiScale ?: 1f)
+        if (EditorControls.button("+ Create", "Add an empty object or built-in shape")) ImGui.openPopup("Create object")
+        if (inlineHistory) ImGui.sameLine()
+        if (EditorControls.button("< Undo", "Undo the last edit (Ctrl+Z)")) historyAction { session.undo() }
+        if (inlineHistory) ImGui.sameLine()
+        if (EditorControls.button("> Redo", "Redo the last undone edit (Ctrl+Y)")) historyAction { session.redo() }
+        if (ImGui.beginPopup("Create object")) {
+            if (ImGui.menuItem("Empty")) session.create(GameObject(null, name = "Empty"))
+            if (ImGui.menuItem("Cube")) createGeometry(GeometryTypes.CUBE)
+            if (ImGui.menuItem("Floor")) createGeometry(GeometryTypes.FLOOR)
+            ImGui.endPopup()
         }
-        ImGui.sameLine()
-        if (ImGui.button("Open")) showOpen = true
-        ImGui.sameLine()
-        if (ImGui.button("Save")) save()
-        ImGui.sameLine()
-        if (ImGui.button("Save As")) showSaveAs = true
-        ImGui.text(currentPath?.toString() ?: "Untitled scene")
-        ImGui.text(assets.project?.root?.toString() ?: "Bundled assets")
-        if (assets.project != null && ImGui.button("Validate / Export Project")) showExport = !showExport
+        ImGui.setNextItemWidth(-1f)
+        ImGui.inputTextWithHint("##hierarchy-search", "Search hierarchy", hierarchySearch)
+        if (ImGui.checkbox("Preserve world", preserveWorld)) preserveWorld = !preserveWorld
+        EditorControls.tooltip("Keep an object's world transform when reparenting")
+        ImGui.button("Scene root")
+        EditorControls.tooltip("Drop an object here to move it to the scene root")
+        if (ImGui.beginDragDropTarget()) {
+            ImGui.acceptDragDropPayload("SCENE_OBJECT", String::class.java)?.let { id ->
+                try { session.selectedId = UUID.fromString(id); session.reparent(null, preserveWorld); errorMessage = null }
+                catch (error: Exception) { errorMessage = error.message }
+            }
+            ImGui.endDragDropTarget()
+        }
+        for (obj in scene.gameObjects.toList()) drawObjectNode(obj)
+
+        if (ImGui.isMouseClicked(0) && ImGui.isWindowHovered() && !ImGui.isAnyItemHovered()) {
+            selectedObject = null
+        }
+        ImGui.endDisabled()
+        ImGui.end()
+
+        if (showSceneSettings) {
+            ImGui.begin("Scene Settings")
+            ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+            drawObjectives()
+            ImGui.endDisabled()
+            if (ImGui.button("Close##scene-settings")) showSceneSettings = false
+            ImGui.end()
+        }
+
+        ImGui.begin("Inspector")
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        if (selectedObject != null) {
+            drawInspector(selectedObject!!)
+        } else {
+            ImGui.text("No object selected.")
+        }
+        ImGui.endDisabled()
+        ImGui.end()
+        ImGui.begin("Assets")
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        assetPanel.render()
+        if (ImGui.collapsingHeader("Prefab actions")) {
+            ImGui.inputText("Prefab path", prefabPath)
+            if (ImGui.button("Save selected prefab")) {
+                try {
+                    val obj = requireNotNull(selectedObject) { "Select an object first" }
+                    val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
+                    SceneFiles.write(path, SceneFile(objects = listOf(ScenePersistence.captureObject(obj).let(Prefabs::unpack))))
+                    assets.project?.registerPrefab(path)
+                    errorMessage = null
+                } catch (e: Exception) { errorMessage = e.message }
+            }
+            if (ImGui.button("Instantiate linked")) {
+                try {
+                    val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
+                    val file = SceneFiles.read(path)
+                    val asset = assets.project?.registerPrefab(path)?.let(assets.project!!::reference) ?: path.toString()
+                    session.create(ScenePersistence.buildObject(Prefabs.instantiate(file, asset), assets))
+                    errorMessage = null
+                } catch (e: Exception) { errorMessage = e.message }
+            }
+            ImGui.sameLine()
+            if (ImGui.button("Instantiate copy")) {
+                try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(Path.of(prefabPath.get()))), assets)) }
+                catch (e: Exception) { errorMessage = e.message }
+            }
+            assets.project?.assets?.filter { it.type == ProjectFiles.PREFAB }?.forEach { prefab ->
+                if (ImGui.button("Insert linked ${prefab.name}##${prefab.id}")) {
+                    try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(assets.project!!.resolve(prefab.path)), assets.project!!.reference(prefab)), assets)) }
+                    catch (e: Exception) { errorMessage = e.message }
+                }
+            }
+        }
+        if (ImGui.treeNode("Bundled samples")) {
+            for (path in catalog.filter { it.endsWith(".prefab.json") }) {
+                if (ImGui.button("Insert $path")) {
+                    try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.decode(javaClass.getResource("/$path")!!.readText())), assets)) }
+                    catch (e: Exception) { errorMessage = e.message }
+                }
+            }
+            ImGui.text("Models (insert all meshes)")
+            for (path in catalog.filter { it.endsWith(".obj", true) }) {
+                if (ImGui.button(path)) {
+                    try { session.create(assets.modelObject(path)) }
+                    catch (error: Exception) { errorMessage = error.message }
+                }
+            }
+            ImGui.treePop()
+        }
+        ImGui.endDisabled()
+        ImGui.end()
+        if (pendingEdit && !ImGui.isAnyItemActive() && !imgui.extension.imguizmo.ImGuizmo.isUsing()) { session.commit(); pendingEdit = false }
+        autosaveRecovery()
+    }
+
+    private fun drawMenu() {
+        if (!ImGui.beginMainMenuBar()) return
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        if (ImGui.beginMenu("File")) {
+            if (ImGui.menuItem("New scene")) { if (dirty) pendingNew = true else newScene() }
+            if (ImGui.menuItem("Open scene...")) showOpen = true
+            if (ImGui.menuItem("Save scene", "Ctrl+S")) save()
+            if (ImGui.menuItem("Save scene as...")) showSaveAs = true
+            ImGui.separator()
+            if (ImGui.menuItem("New project...")) showProjectPath = true
+            if (ImGui.menuItem("Open project...")) showProjectPath = true
+            preferences?.data?.recentProjects?.takeIf { it.isNotEmpty() }?.let { recent ->
+                if (ImGui.beginMenu("Recent projects")) {
+                    recent.forEach { project -> if (ImGui.menuItem(project)) { projectPathInput.set(project); switchProject(false) } }
+                    ImGui.endMenu()
+                }
+            }
+            if (assets.project != null && ImGui.menuItem("Validate / Export...")) showExport = true
+            ImGui.endMenu()
+        }
+        if (ImGui.beginMenu("Edit")) {
+            if (ImGui.menuItem("Undo", "Ctrl+Z")) historyAction { session.undo() }
+            if (ImGui.menuItem("Redo", "Ctrl+Y")) historyAction { session.redo() }
+            if (ImGui.menuItem("Duplicate", "Ctrl+D")) session.duplicate()
+            if (ImGui.menuItem("Delete", "Delete")) session.delete()
+            ImGui.endMenu()
+        }
+        ImGui.endDisabled()
+        if (ImGui.beginMenu("View")) {
+            if (ImGui.menuItem("Scene settings")) { showSceneSettings = true; ImGui.setWindowFocus("Scene Settings") }
+            if (ImGui.menuItem("Console")) ImGui.setWindowFocus("Console")
+            if (ImGui.menuItem("Diagnostics")) ImGui.setWindowFocus("Diagnostics")
+            if (ImGui.menuItem("Reset layout")) gui?.resetLayout()
+            ImGui.endMenu()
+        }
+        ImGui.separator()
+        ImGui.text("${assets.project?.root?.fileName ?: "Bundled assets"} / ${currentPath?.fileName ?: "Untitled scene"}${if (dirty) " *" else ""}")
+        ImGui.endMainMenuBar()
+    }
+
+    private fun drawFileDialogs() {
+        if (!(showExport || showProjectPath || pendingProject != null || pendingClose || recoveryOffer != null || pendingNew || showOpen || showSaveAs)) return
+        ImGui.begin("File actions", ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoDocking)
         if (showExport && assets.project != null) {
             ImGui.inputText("Export folder", exportPathInput)
             if (ImGui.button("Validate project")) {
                 val issues = ProjectExports.validate(assets.project!!)
-                errorMessage = if (issues.isEmpty()) "Project validation passed" else issues.joinToString("\n")
+                notice(if (issues.isEmpty()) "Project validation passed" else issues.joinToString("\n"),
+                    if (issues.isEmpty()) NoticeKind.SUCCESS else NoticeKind.WARNING)
             }
             ImGui.sameLine()
             if (ImGui.button("Export playable project")) {
                 try {
                     require(!dirty) { "Save the scene before exporting" }
                     val destination = Path.of(exportPathInput.get())
-                    errorMessage = "Exported to ${ProjectExports.export(assets.project!!, destination)}"
+                    notice("Exported to ${ProjectExports.export(assets.project!!, destination)}", NoticeKind.SUCCESS)
                 } catch (error: Exception) { errorMessage = error.message ?: "Export failed" }
             }
+            ImGui.sameLine()
+            if (ImGui.button("Close##export")) showExport = false
         }
-        if (ImGui.button("New Project")) showProjectPath = true
-        ImGui.sameLine()
-        if (ImGui.button("Open Project")) showProjectPath = true
         if (showProjectPath) {
             ImGui.inputText("Project folder or project.json", projectPathInput)
             if (ImGui.button("Create project")) switchProject(true)
             ImGui.sameLine()
             if (ImGui.button("Load project")) switchProject(false)
-        }
-        preferences?.data?.recentProjects?.takeIf { it.isNotEmpty() }?.let { recent ->
-            if (ImGui.beginCombo("Recent projects", "Choose project")) {
-                recent.forEach { project -> if (ImGui.selectable(project)) { projectPathInput.set(project); switchProject(false) } }
-                ImGui.endCombo()
-            }
+            ImGui.sameLine()
+            if (ImGui.button("Cancel##project")) showProjectPath = false
         }
         if (pendingProject != null) {
             ImGui.textWrapped("Save unsaved work before switching projects?")
@@ -134,8 +281,6 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             ImGui.sameLine()
             if (ImGui.button("Ignore recovery")) recoveryOffer = null
         }
-        errorMessage?.let { ImGui.textColored(1f, 0.45f, 0.45f, 1f, it) }
-        scene.prefabDiagnostics.forEach { ImGui.textWrapped("Scene issue: $it") }
         if (pendingNew) {
             ImGui.text("Save unsaved changes before creating a new scene?")
             if (ImGui.button("Save and New")) { save(); if (!dirty) { newScene(); pendingNew = false } }
@@ -158,100 +303,23 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
                 if (ImGui.button("Cancel Open")) pendingOpen = false
             }
             if (showSaveAs && ImGui.button("Write scene")) saveAs()
+            ImGui.sameLine()
+            if (ImGui.button("Cancel##scene")) { showOpen = false; showSaveAs = false; pendingOpen = false }
         }
 
-        if (ImGui.button("Create Empty")) session.create(GameObject(null, name = "Empty"))
-        ImGui.sameLine()
-        if (ImGui.button("Cube")) createGeometry(GeometryTypes.CUBE)
-        if (ImGui.button("Floor")) createGeometry(GeometryTypes.FLOOR)
-        ImGui.sameLine()
-        if (ImGui.button("Undo")) historyAction { session.undo() }
-        ImGui.sameLine()
-        if (ImGui.button("Redo")) historyAction { session.redo() }
-        if (ImGui.button("Duplicate")) session.duplicate()
-        ImGui.sameLine()
-        if (ImGui.button("Delete")) session.delete()
-        drawObjectives()
-        ImGui.inputText("Find objects", hierarchySearch)
-        if (ImGui.checkbox("Preserve world on reparent", preserveWorld)) preserveWorld = !preserveWorld
-        ImGui.button("Scene root (drop here)")
-        if (ImGui.beginDragDropTarget()) {
-            ImGui.acceptDragDropPayload("SCENE_OBJECT", String::class.java)?.let { id ->
-                try { session.selectedId = UUID.fromString(id); session.reparent(null, preserveWorld); errorMessage = null }
-                catch (error: Exception) { errorMessage = error.message }
-            }
-            ImGui.endDragDropTarget()
-        }
-        for (obj in scene.gameObjects.toList()) drawObjectNode(obj)
+        ImGui.end()
+    }
 
-        if (ImGui.isMouseClicked(0) && ImGui.isWindowHovered() && !ImGui.isAnyItemHovered()) {
-            selectedObject = null
-        }
-        ImGui.endDisabled()
+    private fun drawConsole() {
+        ImGui.begin("Console")
+        errorMessage?.let { message -> when (noticeKind) {
+            NoticeKind.SUCCESS -> ImGui.textColored(0.48f, 0.82f, 0.63f, 1f, message)
+            NoticeKind.WARNING -> ImGui.textColored(1f, 0.78f, 0.40f, 1f, message)
+            NoticeKind.ERROR -> ImGui.textColored(1f, 0.46f, 0.42f, 1f, message)
+        } }
+        if (errorMessage == null) ImGui.textDisabled("No recent messages")
+        scene.prefabDiagnostics.forEach { ImGui.textColored(1f, 0.78f, 0.40f, 1f, "Scene issue: $it") }
         ImGui.end()
-
-        ImGui.begin("Inspector")
-        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
-        if (selectedObject != null) {
-            drawInspector(selectedObject!!)
-        } else {
-            ImGui.text("No object selected.")
-        }
-        ImGui.endDisabled()
-        ImGui.end()
-        ImGui.begin("Assets")
-        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
-        ImGui.inputText("Prefab path", prefabPath)
-        if (ImGui.button("Save selected prefab")) {
-            try {
-                val obj = requireNotNull(selectedObject) { "Select an object first" }
-                val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
-                SceneFiles.write(path, SceneFile(objects = listOf(ScenePersistence.captureObject(obj).let(Prefabs::unpack))))
-                assets.project?.registerPrefab(path)
-                errorMessage = null
-            } catch (e: Exception) { errorMessage = e.message }
-        }
-        if (ImGui.button("Instantiate linked")) {
-            try {
-                val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
-                val file = SceneFiles.read(path)
-                val asset = assets.project?.registerPrefab(path)?.let(assets.project!!::reference) ?: path.toString()
-                session.create(ScenePersistence.buildObject(Prefabs.instantiate(file, asset), assets))
-                errorMessage = null
-            } catch (e: Exception) { errorMessage = e.message }
-        }
-        ImGui.sameLine()
-        if (ImGui.button("Instantiate copy")) {
-            try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(Path.of(prefabPath.get()))), assets)) }
-            catch (e: Exception) { errorMessage = e.message }
-        }
-        assets.project?.assets?.filter { it.type == ProjectFiles.PREFAB }?.forEach { prefab ->
-            if (ImGui.button("Insert linked ${prefab.name}##${prefab.id}")) {
-                try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.read(assets.project!!.resolve(prefab.path)), assets.project!!.reference(prefab)), assets)) }
-                catch (e: Exception) { errorMessage = e.message }
-            }
-        }
-        assetPanel.render()
-        if (ImGui.treeNode("Bundled samples")) {
-            for (path in catalog.filter { it.endsWith(".prefab.json") }) {
-                if (ImGui.button("Insert $path")) {
-                    try { session.create(ScenePersistence.buildObject(Prefabs.instantiate(SceneFiles.decode(javaClass.getResource("/$path")!!.readText())), assets)) }
-                    catch (e: Exception) { errorMessage = e.message }
-                }
-            }
-            ImGui.text("Models (insert all meshes)")
-            for (path in catalog.filter { it.endsWith(".obj", true) }) {
-                if (ImGui.button(path)) {
-                    try { session.create(assets.modelObject(path)) }
-                    catch (error: Exception) { errorMessage = error.message }
-                }
-            }
-            ImGui.treePop()
-        }
-        ImGui.endDisabled()
-        ImGui.end()
-        if (pendingEdit && !ImGui.isAnyItemActive() && !imgui.extension.imguizmo.ImGuizmo.isUsing()) { session.commit(); pendingEdit = false }
-        autosaveRecovery()
     }
 
     private fun switchProject(create: Boolean) {
@@ -315,7 +383,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             if (discard) previousPath?.let(SceneRecovery::clear)
             recoveryOffer = currentPath?.takeIf(SceneRecovery::available)
             preferences?.openedProject(project.root)
-            errorMessage = null; showProjectPath = false
+            notice("Opened project ${project.root.fileName}", NoticeKind.SUCCESS); showProjectPath = false
         } catch (error: Exception) { errorMessage = error.message ?: "Could not open project" }
     }
 
@@ -374,6 +442,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         obj.name.contains(query, true) || obj.children.any { matchesSearch(it, query) }
 
     private fun drawInspector(obj: GameObject) {
+        ImGui.pushItemWidth((ImGui.getContentRegionAvailX() * 0.58f).coerceAtLeast(110f * (gui?.uiScale ?: 1f)))
         if (renameObject !== obj) { renameInput.set(obj.name); renameObject = obj }
         if (ImGui.inputText("Name", renameInput)) { obj.name = renameInput.get(); pendingEdit = true }
         if (ImGui.beginCombo("Parent", obj.transform.parent?.let { parent -> session.objects().firstOrNull { it.transform === parent }?.name } ?: "Scene root")) {
@@ -432,32 +501,31 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             }
         }
         scene.prefabDiagnostics.forEach { ImGui.textWrapped("Scene issue: $it") }
-        ImGui.textWrapped("ID: ${obj.id}")
-        ImGui.textWrapped(if (preserveWorld) "Reparenting preserves world position when the transform has no shear." else "Reparenting keeps the local transform.")
-        ImGui.separator()
-
-        // TRANSFORM CONTROLS
-        // We need float arrays for ImGui to write into
-        val pos = floatArrayOf(obj.transform.position.x, obj.transform.position.y, obj.transform.position.z)
-        val rot = floatArrayOf(obj.transform.rotation.x, obj.transform.rotation.y, obj.transform.rotation.z)
-        val scale = floatArrayOf(obj.transform.scale.x, obj.transform.scale.y, obj.transform.scale.z)
-
-        if (ImGui.dragFloat3("Position", pos, 0.1f)) {
-            obj.transform.position.set(pos[0], pos[1], pos[2]); pendingEdit = true
+        if (ImGui.collapsingHeader("Object details")) {
+            ImGui.textWrapped("ID: ${obj.id}")
+            ImGui.textWrapped(if (preserveWorld) "Reparenting preserves world position when the transform has no shear." else "Reparenting keeps the local transform.")
         }
 
-        if (ImGui.dragFloat3("Rotation", rot, 1.0f)) {
-            obj.transform.rotation.set(rot[0], rot[1], rot[2]); pendingEdit = true
-        }
+        if (ImGui.collapsingHeader("Transform", ImGuiTreeNodeFlags.DefaultOpen)) {
+            val pos = floatArrayOf(obj.transform.position.x, obj.transform.position.y, obj.transform.position.z)
+            val rot = floatArrayOf(obj.transform.rotation.x, obj.transform.rotation.y, obj.transform.rotation.z)
+            val scale = floatArrayOf(obj.transform.scale.x, obj.transform.scale.y, obj.transform.scale.z)
 
-        if (ImGui.dragFloat3("Scale", scale, 0.1f)) {
-            obj.transform.scale.set(scale[0], scale[1], scale[2]); pendingEdit = true
+            if (ImGui.dragFloat3("Position", pos, 0.1f)) {
+                obj.transform.position.set(pos[0], pos[1], pos[2]); pendingEdit = true
+            }
+            if (ImGui.dragFloat3("Rotation", rot, 1.0f)) {
+                obj.transform.rotation.set(rot[0], rot[1], rot[2]); pendingEdit = true
+            }
+            if (ImGui.dragFloat3("Scale", scale, 0.1f)) {
+                obj.transform.scale.set(scale[0], scale[1], scale[2]); pendingEdit = true
+            }
         }
 
         ImGui.separator()
 
         if (componentInspector.render(obj, scene)) pendingEdit = true
-
+        ImGui.popItemWidth()
     }
 
     private fun createGeometry(type: String) {
@@ -471,7 +539,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     }
 
     private fun newScene() {
-        documents.newScene(); recoveryOffer = null; errorMessage = null
+        documents.newScene(); recoveryOffer = null; notice("Created a new scene", NoticeKind.SUCCESS)
     }
 
     private fun open(discard: Boolean = false) {
@@ -480,14 +548,14 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             documents.openScene(Path.of(pathInput.get()))
             if (discard) previousPath?.let(SceneRecovery::clear)
             recoveryOffer = currentPath?.takeIf(SceneRecovery::available)
-            errorMessage = null; showOpen = false; pendingOpen = false
+            notice("Opened scene ${currentPath?.fileName}", NoticeKind.SUCCESS); showOpen = false; pendingOpen = false
         } catch (error: Exception) { errorMessage = error.message ?: "Could not open scene" }
     }
 
     private fun save() {
         try {
             if (!documents.save()) { showSaveAs = true; return }
-            recoveryOffer = null; errorMessage = null
+            recoveryOffer = null; notice("Saved scene ${currentPath?.fileName}", NoticeKind.SUCCESS)
         } catch (error: Exception) { errorMessage = error.message ?: "Could not save scene" }
     }
 
@@ -495,7 +563,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         try {
             documents.saveAs(Path.of(pathInput.get()))
             preferences?.untitledScenePath?.let(SceneRecovery::clear)
-            recoveryOffer = null; errorMessage = null; showSaveAs = false
+            recoveryOffer = null; notice("Saved scene ${currentPath?.fileName}", NoticeKind.SUCCESS); showSaveAs = false
         } catch (error: Exception) { errorMessage = error.message ?: "Could not save scene" }
     }
 

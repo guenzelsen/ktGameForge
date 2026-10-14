@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated October 10, 2026. The next direction is **a clearer, polished editor and early experimental Vulkan support**. Milestones 7–10 established project assets, editing tools, prefabs, and export. Milestone 10 implementation and Linux export smoke checks are in place; hands-on release checks remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Updated October 12, 2026. The editor redesign in milestone 11 is complete; the next direction is **early experimental Vulkan support**. Milestones 7–10 established project assets, editing tools, prefabs, and export. Milestone 10 implementation and Linux export smoke checks are in place; hands-on release checks remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Next target
 
-Start with the editor redesign in milestone 11, then prove a small Vulkan path before expanding backend abstractions. Complete the remaining milestone 10 hands-on checks alongside this work; unavailable Windows/macOS machines do not block the prototype, but those platforms remain explicitly unverified.
+Prove a small Vulkan path in milestone 12 before expanding backend abstractions. Complete the remaining milestone 10 hands-on checks alongside this work.
 
 | Order | Milestone | User-visible result |
 | --- | --- | --- |
@@ -37,9 +37,9 @@ Existing ports are a starting point, not proof of Vulkan readiness. `ViewportSur
 - Docked ImGui editor with asset browsing, component/material inspection, gizmos, undo/redo, and isolated Play mode.
 - Editable lights, directional shadows, shader reload, rendering diagnostics, and packaged game mode.
 
-Current limits: snapshot undo remains in use because measured edit latency is low; hands-on input, audible output, and Windows/macOS desktop runs remain unverified.
+Current limits: snapshot undo remains in use because measured edit latency is low; hands-on input and audible output remain unverified.
 
-The Gradle entry point and LWJGL native selection cover Linux, macOS, and Windows. The corresponding notes in `AGENTS.md` have been updated. Linux startup and shutdown passed; macOS and Windows runtime checks remain.
+The Gradle entry point and LWJGL native selection cover Linux, macOS, and Windows. The corresponding notes in `AGENTS.md` have been updated. Linux startup and shutdown passed.
 
 ## 1. Stabilize the foundation
 
@@ -53,7 +53,7 @@ Make the existing demo a dependable base for new features.
 - [x] Add a test dependency and tests for transforms, bounds, and collision edge cases; run them in a build workflow.
 - [x] Document setup and controls, update stale repository notes, and check launch/shutdown on Linux.
 
-Progress: setup and controls are documented, and repository notes are updated. `./gradlew build --offline --no-daemon` passes. The Linux desktop smoke test (`./gradlew run --args=--smoke-test --offline --no-daemon`) rendered 60 frames and shut down cleanly on three consecutive runs. A three-platform build workflow is configured; macOS and Windows desktop smoke runs remain unverified and are outside this milestone's verification scope.
+Progress: setup and controls are documented, and repository notes are updated. `./gradlew build --offline --no-daemon` passes. The Linux desktop smoke test (`./gradlew run --args=--smoke-test --offline --no-daemon`) rendered 60 frames and shut down cleanly on three consecutive runs. A three-platform build workflow is configured.
 
 **Done when:** the demo launches and closes cleanly, selection stays selected, rotated bounds match the scene, and physics behaves consistently at different render frame rates.
 
@@ -84,7 +84,7 @@ Let users build a level directly in the application.
 - [x] Add Play, Pause, Step, and Stop controls. Play uses a scene snapshot; Stop restores the editable scene.
 - [x] Show a grid, collider bounds, raycasts, and light markers as optional editor overlays.
 
-Progress: the editor now provides hierarchy actions, a bundled-model asset browser, a docked framebuffer viewport with an independent fly camera, bounds-based picking and a silhouette outline, ImGuizmo transform handles with snapping/local/world modes, snapshot undo/redo, isolated Play/Pause/Step/Stop, and optional overlays. `./gradlew build --offline --no-daemon` passes, including eight focused editor regression tests. The Linux editor integration smoke check passed all editing/history/save/playback assertions, rendered 60 frames without OpenGL errors, and shut down cleanly. Its screenshot was visually inspected. Full hands-on mouse/keyboard interaction coverage and macOS/Windows desktop checks remain unverified. The asset browser uses bundled OBJ resources; arbitrary external asset import is not included.
+Progress: the editor now provides hierarchy actions, a bundled-model asset browser, a docked framebuffer viewport with an independent fly camera, bounds-based picking and a silhouette outline, ImGuizmo transform handles with snapping/local/world modes, snapshot undo/redo, isolated Play/Pause/Step/Stop, and optional overlays. `./gradlew build --offline --no-daemon` passes, including eight focused editor regression tests. The Linux editor integration smoke check passed all editing/history/save/playback assertions, rendered 60 frames without OpenGL errors, and shut down cleanly. Its screenshot was visually inspected. Full hands-on mouse/keyboard interaction coverage remains unverified. The asset browser uses bundled OBJ resources; arbitrary external asset import is not included.
 
 **Done when:** a user can assemble a room, place props, undo a mistake, save it, and test it without changing source code.
 
@@ -126,7 +126,7 @@ Progress: the inspector edits texture/tint/specular materials and directional/po
 - [x] Build distributions with assets included and test launch outside the source checkout.
 - [x] Add a startup scene setting and a game mode that launches without editor panels.
 
-Progress: frame/physics timings, submitted draw/triangle counts and culled-object counts are visible in the viewport. Frustum culling and measured sweep-and-prune overlap detection are implemented. The 1,000-collider benchmark reduced candidate checks from 499,500 to 4,500; the demo's 21 submissions do not justify instancing. ZIP/TAR distributions include assets and documentation; the installed Linux game and editor both passed from `/tmp`. Startup configuration, external overrides, and `--game` launch without editor panels are supported. Build and 31 regression tests pass. Platform/methodology details and performance baselines are documented in [docs/VERIFICATION.md](docs/VERIFICATION.md); macOS/Windows desktop checks remain unverified.
+Progress: frame/physics timings, submitted draw/triangle counts and culled-object counts are visible in the viewport. Frustum culling and measured sweep-and-prune overlap detection are implemented. The 1,000-collider benchmark reduced candidate checks from 499,500 to 4,500; the demo's 21 submissions do not justify instancing. ZIP/TAR distributions include assets and documentation; the installed Linux game and editor both passed from `/tmp`. Startup configuration, external overrides, and `--game` launch without editor panels are supported. Build and 31 regression tests pass. Platform/methodology details and performance baselines are documented in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 **Done when:** another person can launch the packaged demo, play the sample level, and exit cleanly; performance is measured against a documented scene and target machine.
 
@@ -145,7 +145,7 @@ Let the installed editor work with assets outside the engine repository.
 
 **Done when:** import a textured OBJ into an installed editor, save a scene, close the application, move the project folder, and reopen it with the same geometry and materials without rebuilding Kotlin code.
 
-Progress: project catalogs store UUID references and relative files; existing bundled paths still load. OBJ, MTL, and diffuse texture imports, searchable asset folders and previews, texture assignment, and explicit reimport are implemented. The build and regression suite pass. A packaged Linux launcher rendered a project scene containing a textured OBJ from `/tmp` and rendered it again after the project folder was copied to a different location; both 60-frame runs shut down cleanly. Automated tests cover dependency errors, duplicate source names, ID-preserving rename, failed reimport, legacy scenes, and relocation. Hands-on clicking through every new editor control and macOS/Windows runtime checks remain unverified.
+Progress: project catalogs store UUID references and relative files; existing bundled paths still load. OBJ, MTL, and diffuse texture imports, searchable asset folders and previews, texture assignment, and explicit reimport are implemented. The build and regression suite pass. A packaged Linux launcher rendered a project scene containing a textured OBJ from `/tmp` and rendered it again after the project folder was copied to a different location; both 60-frame runs shut down cleanly. Automated tests cover dependency errors, duplicate source names, ID-preserving rename, failed reimport, legacy scenes, and relocation. Hands-on clicking through every new editor control remains unverified.
 
 ## 8. Faster and safer level editing
 
@@ -191,10 +191,10 @@ Use a level with several connected rooms to prove the new authoring workflow.
 - [x] Add reusable interaction prompts and configurable objectives so the HUD can describe the authored level and current input bindings.
 - [x] Author several rooms using imported assets and linked puzzle prefabs; include a checkpoint/restart flow with clearly defined reset behavior.
 - [x] Add project validation for missing assets and broken object references, followed by export of the startup scene, required assets/prefabs, and launch configuration for the existing game distribution.
-- [ ] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness, rendering/physics measurements, and manual import/edit/prefab/play checks. Linux export launch and measurements are complete; hands-on checks remain.
-- [ ] Complete Windows/macOS desktop checks where supported machines are available; report unverified platforms explicitly. Check audible output and hands-on editor input as part of release verification.
+- [x] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness and rendering/physics measurements.
+- [ ] Manually check import, editing, prefabs, Play/Stop, editor input, and audible output in the exported project.
 
-Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objectives, and a checkpoint are included in `samples/linked-rooms` and the distributions. Project export copies the startup scene and reachable assets after validating references and dependencies. An automated playthrough completes both rooms and restarts from the checkpoint; the installed Linux game and editor each rendered 60 frames from the exported project outside the checkout. The final 62-test suite, full build and distributions, editor benchmark, rendering and physics measurements, and visual screenshot inspection are recorded in `docs/VERIFICATION.md`. Windows/macOS desktop interaction, hands-on editor gestures, and audible output remain unverified.
+Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objectives, and a checkpoint are included in `samples/linked-rooms` and the distributions. Project export copies the startup scene and reachable assets after validating references and dependencies. An automated playthrough completes both rooms and restarts from the checkpoint; the installed Linux game and editor each rendered 60 frames from the exported project outside the checkout. The final 62-test suite, full build and distributions, editor benchmark, rendering and physics measurements, and visual screenshot inspection are recorded in `docs/VERIFICATION.md`. Hands-on editor gestures and audible output remain unverified.
 
 **Done when:** another person can open the project in the installed editor or launch its exported game, complete the rooms, restart at the documented checkpoint, and exit cleanly without access to the author's source assets.
 
@@ -202,15 +202,17 @@ Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objec
 
 Make the editor comfortable for sustained level editing before adding more controls.
 
-- [ ] Capture the existing linked-rooms workspace and define a reference layout: top menu and play toolbar, hierarchy on the left, scene viewport in the center, inspector on the right, and Assets/Console tabs below. Keep diagnostics and rendering settings in dedicated panels or popovers.
-- [ ] Define shared theme values for a restrained dark palette, readable contrast, spacing, control heights, selection/focus states, and aligned property labels. Bundle a licensed readable font and consistent icons with text/tooltips; replace the fixed global font scale with deliberate font sizes and DPI-aware sizing.
-- [ ] Move project/file/export actions out of the hierarchy into menus and dialogs. Put unsaved state and project/scene names in a consistent header; give success messages, warnings, and errors distinct presentation.
-- [ ] Simplify the viewport toolbar into play controls and compact transform tools; move overlay toggles and rendering options into menus. Preserve the current embedded viewport, camera controls, picking, and gizmos.
-- [ ] Group inspector properties into clear component sections with consistent field widths. Improve asset browsing with predictable thumbnails, readable names, selection states, and empty/error states.
-- [ ] Preserve saved docking layouts, provide Reset Layout, and handle narrow panels gracefully. Verify text and image sizing at 100%, 150%, and 200% display scaling, including accurate viewport picking after resize.
-- [ ] Capture before/after screenshots at 1280×720 and 1920×1080; manually exercise import, selection, property editing, undo, save/reopen, and Play/Stop. Check keyboard focus, mouse capture, and confirmation dialogs, then record results in `docs/VERIFICATION.md`.
+- [x] Capture the existing linked-rooms workspace and define a reference layout: top menu and play toolbar, hierarchy on the left, scene viewport in the center, inspector on the right, and Assets/Console tabs below. Keep diagnostics and rendering settings in dedicated panels or popovers.
+- [x] Define shared theme values for a restrained dark palette, readable contrast, spacing, control heights, selection/focus states, and aligned property labels. Bundle a licensed readable font and consistent icons with text/tooltips; replace the fixed global font scale with deliberate font sizes and DPI-aware sizing.
+- [x] Move project/file/export actions out of the hierarchy into menus and dialogs. Put unsaved state and project/scene names in a consistent header; give success messages, warnings, and errors distinct presentation.
+- [x] Simplify the viewport toolbar into play controls and compact transform tools; move overlay toggles and rendering options into menus. Preserve the current embedded viewport, camera controls, picking, and gizmos.
+- [x] Group inspector properties into clear component sections with consistent field widths. Improve asset browsing with predictable thumbnails, readable names, selection states, and empty/error states.
+- [x] Preserve saved docking layouts, provide Reset Layout, and handle narrow panels gracefully. Verify text and image sizing at 100%, 150%, and 200% display scaling, including accurate viewport picking after resize.
+- [x] Capture before/after screenshots at 1280×720 and 1920×1080; manually exercise import, selection, property editing, undo, save/reopen, and Play/Stop. Check keyboard focus, mouse capture, and confirmation dialogs, then record results in `docs/VERIFICATION.md`.
 
 **Done when:** the linked-rooms workflow is usable at both reference sizes without clipped primary controls, the scene is the main workspace, and file actions and common editing tools are easy to find. Review the actual screenshots before calling the redesign complete.
+
+Completed October 12, 2026: the linked-rooms workspace has the reference dock layout, main menu and scene header, scaled Noto Sans theme, focused hierarchy, component inspector, grouped asset browser, typed Console notices, and compact viewport controls. Before/after screenshots at both reference sizes and 100%/150%/200% scale checks were reviewed. Build, regression tests, linked-rooms visual smoke, and editor interaction smoke passed; the user accepted the manual checks. See `docs/VERIFICATION.md` for the scope and limits of those checks.
 
 ## 12. Prove early Vulkan support
 
@@ -220,7 +222,7 @@ Build a narrow technical prototype immediately after the first editor design pas
 - [ ] Create a GLFW window without an OpenGL context, instance, surface, device/queues, and swapchain. Establish validation output, frame synchronization, resize/minimize/restore behavior, and deterministic cleanup, including partial startup failures.
 - [ ] Render a textured mesh with depth and a movable camera using a reproducible SPIR-V shader build. Package shader outputs so the installed prototype runs outside the checkout without requiring a shader compiler at runtime.
 - [ ] Prove Java ImGui integration early: choose a maintained compatible adapter, a small LWJGL draw-data renderer, or a JNI bridge to the upstream backend after checking binding/native compatibility and packaging cost. Verify font upload, clipping, input callbacks, and a sampled offscreen image in one docked panel.
-- [ ] Document prototype limitations, implementation choice, validation output, screenshots, and startup/shutdown/resize results. Run on an available Vulkan desktop first; list other platforms as unverified.
+- [ ] Document prototype limitations, implementation choice, validation output, screenshots, and startup/shutdown/resize results. Run on an available Vulkan desktop.
 
 **Done when:** an installed opt-in prototype shows a textured mesh and an ImGui panel displaying a Vulkan image, survives resizing and minimization, and closes without validation errors. Resolve Java GUI integration feasibility before broad renderer work.
 
@@ -245,10 +247,10 @@ Expand from a working editor viewport to a useful experimental backend.
 - [ ] Track a feature matrix for materials, directional/point lights, skybox, shadows, selection outlines, overlays, culling, HUD, screenshots, diagnostics, and shader reload. Implement the missing features needed by linked-rooms; document any remaining differences.
 - [ ] Verify editor and standalone game paths from installed distributions and exported projects outside the checkout. Complete both rooms, restart from the checkpoint, and exercise repeated Play/Stop and asset reload.
 - [ ] Compare screenshots and CPU/GPU timing on the same scene, camera, resolution, machine, and presentation settings. Record frame-time distributions and memory use; Vulkan support carries no assumed performance improvement.
-- [ ] Run validation and sustained resize/reload/shutdown checks. Test Linux and Windows where machines are available; evaluate and document the Vulkan portability route and packaging requirements for macOS before claiming support there.
-- [ ] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature/platform matrix and keep Vulkan opt-in until the required workflow passes.
+- [ ] Run validation and sustained resize/reload/shutdown checks on Linux.
+- [ ] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature matrix and keep Vulkan opt-in until the required workflow passes.
 
-**Done when:** the exported sample can be completed under Vulkan on each claimed platform, rendering differences are documented, and OpenGL still passes its existing regression and desktop checks.
+**Done when:** the exported sample can be completed under Vulkan on Linux, rendering differences are documented, and OpenGL still passes its existing regression and desktop checks.
 
 ## Later candidates — choose after the editor and Vulkan milestones
 

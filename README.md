@@ -59,6 +59,8 @@ For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-be
 
 For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks OpenGL errors, and closes after 60 frames. Add `--screenshot=/absolute/path/editor.png` inside the args string to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
 
+For editor layout checks, add `--window=1280x720` or `--window=1920x1080` and optionally `--ui-scale=1.5` or `--ui-scale=2` to the run arguments. Without `--ui-scale`, the editor uses the display's content scale at startup. View → Reset Layout restores the default docking arrangement.
+
 ## Play the linked rooms sample
 
 The distribution includes `samples/linked-rooms`. Open it with `bin/kotlin-game-engine --editor --project=/path/to/samples/linked-rooms`, or start the game with `--game --project=/path/to/samples/linked-rooms`. Two linked room prefabs each contain an independent crate, plate, and gate. Move each crate onto its plate, cross the gold checkpoint after room 1, then reach the blue exit after room 2. **Restart at checkpoint** rebuilds all puzzle objects from the startup scene and places the player at the checkpoint. A full restart before reaching it uses the original spawn. The project uses an imported textured OBJ panel and can be exported through the editor or command line.

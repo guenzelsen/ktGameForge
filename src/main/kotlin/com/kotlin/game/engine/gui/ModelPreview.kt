@@ -6,12 +6,15 @@ import kotlin.math.min
 
 /** Draws a compact isometric wireframe thumbnail from imported CPU geometry. */
 object ModelPreview {
-    private const val SIZE = 140f
-    private const val PADDING = 12f
+    private const val BASE_SIZE = 140f
+    private const val BASE_PADDING = 12f
+    private const val BASE_FONT_SIZE = 16f
     private const val MAX_TRIANGLES = 700
     private const val LINE_COLOR = -0x33889901
 
     fun draw(meshes: List<MeshData>) {
+        val size = min(BASE_SIZE * ImGui.getFontSize() / BASE_FONT_SIZE, ImGui.getContentRegionAvailX())
+        val padding = BASE_PADDING * ImGui.getFontSize() / BASE_FONT_SIZE
         val segments = ArrayList<Pair<Pair<Float, Float>, Pair<Float, Float>>>()
         for (mesh in meshes) {
             val positions = mesh.positions
@@ -29,15 +32,15 @@ object ModelPreview {
         }
         val x = ImGui.getCursorScreenPosX()
         val y = ImGui.getCursorScreenPosY()
-        ImGui.dummy(SIZE, SIZE)
+        ImGui.dummy(size, size)
         if (segments.isEmpty()) return
         val points = segments.flatMap { listOf(it.first, it.second) }
         val minX = points.minOf { it.first }; val maxX = points.maxOf { it.first }
         val minY = points.minOf { it.second }; val maxY = points.maxOf { it.second }
         val span = maxOf(maxX - minX, maxY - minY, 0.001f)
-        val scale = (SIZE - 2f * PADDING) / span
-        val offsetX = x + (SIZE - (maxX - minX) * scale) / 2f
-        val offsetY = y + (SIZE - (maxY - minY) * scale) / 2f
+        val scale = (size - 2f * padding).coerceAtLeast(1f) / span
+        val offsetX = x + (size - (maxX - minX) * scale) / 2f
+        val offsetY = y + (size - (maxY - minY) * scale) / 2f
         val drawList = ImGui.getWindowDrawList()
         for ((a, b) in segments) drawList.addLine(offsetX + (a.first - minX) * scale, offsetY + (a.second - minY) * scale,
             offsetX + (b.first - minX) * scale, offsetY + (b.second - minY) * scale, LINE_COLOR, 1f)

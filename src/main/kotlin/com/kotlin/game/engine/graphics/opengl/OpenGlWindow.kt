@@ -15,8 +15,18 @@ class OpenGlWindow(
     private val title: String,
     width: Int,
     height: Int,
+    private val vsync: Boolean = true,
 ) : WindowPort {
     val handle: Long
+
+    /** Content scale of the monitor currently containing this window. */
+    val contentScale: Float
+        get() {
+            val x = floatArrayOf(1f)
+            val y = floatArrayOf(1f)
+            GLFW.glfwGetWindowContentScale(handle, x, y)
+            return maxOf(x[0], y[0]).coerceAtLeast(1f)
+        }
 
     init {
         if (!GLFW.glfwInit()) throw IllegalStateException("Unable to initialize GLFW")
@@ -29,7 +39,7 @@ class OpenGlWindow(
         if (handle == MemoryUtil.NULL) throw RuntimeException("Failed to create the GLFW window")
 
         GLFW.glfwMakeContextCurrent(handle)
-        GLFW.glfwSwapInterval(1) // Enable V-Sync
+        GLFW.glfwSwapInterval(if (vsync) 1 else 0)
         GLFW.glfwShowWindow(handle)
 
         // Critical: Connect OpenGL to the driver

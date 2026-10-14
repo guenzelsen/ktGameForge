@@ -106,7 +106,7 @@ class EngineApplication(
         }
         ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true)
         resetPlayer()
-        editorUi = EditorUi(scene, assets, scenePath, ::resetPlayer, input, preferences, window::requestClose)
+        editorUi = EditorUi(scene, assets, scenePath, ::resetPlayer, input, preferences, window::requestClose, gui)
         if (!settings.gameMode) viewport = EditorViewport(editorUi.session, input, graphics, gui).also { view ->
             preferences.data.cameraPosition.takeIf { it.size == 3 }?.let { view.camera.position.set(it[0], it[1], it[2]) }
             preferences.data.cameraRotation.takeIf { it.size == 3 }?.let { view.camera.rotation.set(it[0], it[1], it[2]) }

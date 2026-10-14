@@ -16,6 +16,9 @@ private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
 private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
 private const val EXPORT_PROJECT_ARGUMENT = "--export-project="
 private const val PROJECT_ARGUMENT = "--project="
+private const val WINDOW_ARGUMENT = "--window="
+private const val UI_SCALE_ARGUMENT = "--ui-scale="
+private val SMOKE_ARGUMENTS = setOf("--smoke-test", "--editor-smoke-test", "--gameplay-smoke-test")
 
 /** Selects the desktop backend and starts the application. */
 fun main(args: Array<String>) {
@@ -29,8 +32,19 @@ fun main(args: Array<String>) {
     }
 
     val settings = LaunchSettings(args)
-    OpenGlWindow(WINDOW_TITLE, WINDOW_WIDTH, WINDOW_HEIGHT).use { window ->
-        GuiSystem(OpenGlImGuiBackend(window.handle), !settings.gameMode).use { gui ->
+    val windowSize = args.firstOrNull { it.startsWith(WINDOW_ARGUMENT) }?.substringAfter('=')?.let { size ->
+        val dimensions = size.lowercase().split('x')
+        require(dimensions.size == 2) { "Window size must be WIDTHxHEIGHT" }
+        val width = dimensions[0].toInt()
+        val height = dimensions[1].toInt()
+        require(width > 0 && height > 0) { "Window dimensions must be positive" }
+        width to height
+    } ?: (WINDOW_WIDTH to WINDOW_HEIGHT)
+    val smokeRun = args.any { it in SMOKE_ARGUMENTS }
+    OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second, vsync = !smokeRun).use { window ->
+        val uiScale = args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
+            ?: window.contentScale
+        GuiSystem(OpenGlImGuiBackend(window.handle), !settings.gameMode, uiScale).use { gui ->
             Input(window.handle).use { input ->
                 OpenGlGraphicsAdapter().use { graphics ->
                     EngineApplication(settings, args, window, gui, input, graphics).run()

@@ -10,6 +10,7 @@ import com.kotlin.game.engine.input.Input
 import com.kotlin.game.engine.math.Transform
 import com.kotlin.game.engine.physics.*
 import imgui.ImGui
+import imgui.flag.ImGuiWindowFlags
 import imgui.extension.imguizmo.ImGuizmo
 import imgui.extension.imguizmo.flag.Mode
 import imgui.extension.imguizmo.flag.Operation
@@ -46,62 +47,54 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
 
     /** Renders the scene texture and handles viewport tools. */
     fun render(playerCamera: Camera, dt: Float, onPlay: () -> Unit) {
-        ImGui.begin("Viewport")
-        if (ImGui.button("Play")) { if (session.mode == EditorSession.Mode.EDIT) onPlay(); session.play() }
+        ImGui.begin("Viewport", ImGuiWindowFlags.MenuBar)
+        if (ImGui.beginMenuBar()) {
+            if (ImGui.beginMenu("Overlays")) {
+                if (ImGui.menuItem("Grid", "", grid)) grid = !grid
+                if (ImGui.menuItem("Colliders", "", colliders)) colliders = !colliders
+                if (ImGui.menuItem("Raycasts", "", rays)) rays = !rays
+                if (ImGui.menuItem("Lights", "", lights)) lights = !lights
+                ImGui.endMenu()
+            }
+            if (ImGui.beginMenu("View")) {
+                if (ImGui.menuItem("Focus selected", "F")) focusSelection()
+                ImGui.endMenu()
+            }
+            if (ImGui.beginMenu("Rendering")) { drawRenderingSettings(); ImGui.endMenu() }
+            ImGui.endMenuBar()
+        }
+        if (EditorControls.button("> Play", "Test the current scene")) { if (session.mode == EditorSession.Mode.EDIT) onPlay(); session.play() }
         ImGui.sameLine()
-        if (ImGui.button("Pause")) { session.pause(); input.setCursorMode(false) }
+        if (EditorControls.button("|| Pause", "Pause or resume the running scene")) { session.pause(); input.setCursorMode(false) }
         ImGui.sameLine()
-        if (ImGui.button("Step")) session.step()
+        if (EditorControls.button(">| Step", "Advance one physics step while paused")) session.step()
         ImGui.sameLine()
-        if (ImGui.button("Stop")) { session.stop(); input.setCursorMode(false) }
+        if (EditorControls.button("[] Stop", "Return to the editable scene")) { session.stop(); input.setCursorMode(false) }
         ImGui.sameLine(); ImGui.text(session.mode.name)
-        if (ImGui.button("Focus selected") || (ImGui.isWindowFocused() && input.isKeyJustPressed(GLFW_KEY_F) && !ImGui.getIO().wantTextInput)) focusSelection()
-        ImGui.sameLine()
+        if (ImGui.isWindowFocused() && input.isKeyJustPressed(GLFW_KEY_F) && !ImGui.getIO().wantTextInput) focusSelection()
         if (ImGui.radioButton("Move", operation == Operation.TRANSLATE)) operation = Operation.TRANSLATE
+        EditorControls.tooltip("Move selected objects")
         ImGui.sameLine()
         if (ImGui.radioButton("Rotate", operation == Operation.ROTATE)) operation = Operation.ROTATE
+        EditorControls.tooltip("Rotate selected objects")
         ImGui.sameLine()
         if (ImGui.radioButton("Scale", operation == Operation.SCALE)) operation = Operation.SCALE
-        ImGui.sameLine()
+        EditorControls.tooltip("Scale selected objects")
         if (ImGui.checkbox("Local", local)) local = !local
         ImGui.sameLine()
         if (ImGui.checkbox("Snap", snapping)) snapping = !snapping
-        ImGui.setNextItemWidth(SNAP_CONTROL_WIDTH)
+        ImGui.setNextItemWidth(SNAP_CONTROL_WIDTH * gui.uiScale)
         ImGui.sameLine()
         ImGui.dragFloat("Step##snap", snap, SNAP_DRAG_SPEED, MINIMUM_SNAP, MAXIMUM_SNAP)
-        if (ImGui.checkbox("Grid", grid)) grid = !grid
-        ImGui.sameLine(); if (ImGui.checkbox("Colliders", colliders)) colliders = !colliders
-        ImGui.sameLine(); if (ImGui.checkbox("Raycasts", rays)) rays = !rays
-        ImGui.sameLine(); if (ImGui.checkbox("Light", lights)) lights = !lights
-        if (ImGui.collapsingHeader("Rendering settings")) {
-            ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
-            var settings = session.scene.settings
-            val spawn = settings.spawn.toFloatArray()
-            if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
-            if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
-            if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
-                for (size in shadowResolutions) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
-                ImGui.endCombo()
-            }
-            settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
-                shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
-            if (settings != session.scene.settings) pendingEdit = true
-            session.scene.settings = settings
-            ImGui.endDisabled()
-            ImGui.inputText("Shader directory", shaderDirectory)
-            if (ImGui.button("Reload shaders")) graphics.reloadShaders(Path.of(shaderDirectory.get()))
-            graphics.shaderError?.let { ImGui.textWrapped(it) }
-            if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
-        }
-        errorMessage?.let { ImGui.textWrapped(it) }
-        ImGui.text("Frame %.2f ms | Physics %.3f ms | Draws %d | Triangles %d | Culled %d".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds, graphics.drawCalls, graphics.triangles, graphics.culledObjects))
-        ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
+        if (errorMessage != null) ImGui.textColored(1f, 0.46f, 0.42f, 1f, errorMessage)
         x = ImGui.getCursorScreenPosX(); y = ImGui.getCursorScreenPosY()
         width = ImGui.getContentRegionAvailX().coerceAtLeast(MINIMUM_VIEWPORT_SIZE)
         height = ImGui.getContentRegionAvailY().coerceAtLeast(MINIMUM_VIEWPORT_SIZE)
         val activeCamera = if (session.mode == EditorSession.Mode.EDIT) camera else playerCamera
         activeCamera.updateProjection(width.toInt(), height.toInt())
-        target.bind(width.toInt(), height.toInt())
+        val pixelWidth = (width * ImGui.getIO().displayFramebufferScaleX).toInt().coerceAtLeast(1)
+        val pixelHeight = (height * ImGui.getIO().displayFramebufferScaleY).toInt().coerceAtLeast(1)
+        target.bind(pixelWidth, pixelHeight)
         graphics.resetStats()
         graphics.render(session.scene, activeCamera)
         if (session.mode == EditorSession.Mode.EDIT) session.selected?.let { graphics.outline(it, activeCamera) }
@@ -178,7 +171,33 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         }
         ImGui.getWindowDrawList().popClipRect()
         ImGui.end()
+        ImGui.begin("Diagnostics")
+        ImGui.text("Frame %.2f ms | Physics %.3f ms".format(dt * MILLISECONDS_PER_SECOND, session.scene.physicsMilliseconds))
+        ImGui.text("Draws %d | Triangles %d | Culled %d".format(graphics.drawCalls, graphics.triangles, graphics.culledObjects))
+        ImGui.textWrapped("Edit: hold RMB + WASD, Q/E down/up. Play: click view to capture, Esc releases.")
+        ImGui.end()
         if (pendingEdit && !ImGui.isAnyItemActive() && !ImGuizmo.isUsing()) { session.commit(); pendingEdit = false }
+    }
+
+    private fun drawRenderingSettings() {
+        ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
+        var settings = session.scene.settings
+        val spawn = settings.spawn.toFloatArray()
+        if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
+        if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
+        if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
+            for (size in shadowResolutions) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
+            ImGui.endCombo()
+        }
+        settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
+            shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
+        if (settings != session.scene.settings) pendingEdit = true
+        session.scene.settings = settings
+        ImGui.endDisabled()
+        ImGui.inputText("Shader directory", shaderDirectory)
+        if (ImGui.button("Reload shaders")) graphics.reloadShaders(Path.of(shaderDirectory.get()))
+        graphics.shaderError?.let { ImGui.textWrapped(it) }
+        if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
     }
 
     private fun groupPivot(objects: List<GameObject>): Vector3f {
