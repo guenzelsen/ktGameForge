@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.graphics.opengl
 
 import com.kotlin.game.engine.core.port.GraphicsPort
+import com.kotlin.game.engine.core.port.GraphicsCapabilities
 import com.kotlin.game.engine.core.port.MeshResource
 import com.kotlin.game.engine.core.port.SkyboxResource
 import com.kotlin.game.engine.core.port.TextureResource
@@ -16,6 +17,7 @@ import java.nio.file.Path
 
 /** OpenGL implementation of the application's graphics port. Requires a current GL context. */
 class OpenGlGraphicsAdapter : GraphicsPort {
+    override val capabilities = GraphicsCapabilities.OPENGL
     private val renderer = MasterRenderer()
 
     override var culling: Boolean

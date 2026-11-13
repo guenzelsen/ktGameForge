@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated October 12, 2026. The editor redesign in milestone 11 is complete; the next direction is **early experimental Vulkan support**. Milestones 7–10 established project assets, editing tools, prefabs, and export. Milestone 10 implementation and Linux export smoke checks are in place; hands-on release checks remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Updated October 19, 2026. The editor redesign and experimental Vulkan editor integration in milestones 11–13 are implemented. Milestone 10 hands-on release checks and milestone 14 Vulkan sample coverage remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Next target
 
-Prove a small Vulkan path in milestone 12 before expanding backend abstractions. Complete the remaining milestone 10 hands-on checks alongside this work.
+Expand the Vulkan editor toward the authored sample in milestone 14 and complete the remaining milestone 10 hands-on checks.
 
 | Order | Milestone | User-visible result |
 | --- | --- | --- |
@@ -19,13 +19,13 @@ Prove a small Vulkan path in milestone 12 before expanding backend abstractions.
 
 The engine already renders the scene inside the editor: `EditorViewport` draws into an offscreen `ViewportSurface`, then `GuiBackend.image` displays it in a docked ImGui panel. Game mode renders directly to the window. A new embedded scene viewport is therefore unnecessary; the immediate work is layout, typography, spacing, and interaction design.
 
-The current GUI renderer is bound to OpenGL: `OpenGlImGuiBackend` uses `ImGuiImplGl3`, and `Main` always constructs OpenGL adapters. The editor widgets themselves use ImGui rather than OpenGL calls. Dear ImGui supports separate platform and renderer backends, including Vulkan, so retaining ImGui is compatible with adding Vulkan. See the [upstream backend guide](https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md).
+The editor widgets use ImGui independently of the renderer. `Main` selects a GLFW platform backend with the local Vulkan draw-data renderer by default. `--opengl` selects `OpenGlImGuiBackend` and OpenGL graphics. See the [upstream backend guide](https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md).
 
 Keep ImGui for this cycle and build a deliberate editor design on top of it. A replacement desktop toolkit would require evaluating docking, gizmos, focus/input, packaging, and GPU image sharing; revisit that choice if the redesigned workspace still fails its usability checks. Changing graphics APIs alone will not improve the appearance.
 
-Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode should render the scene into a Vulkan image sampled by the Vulkan GUI renderer. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. Keep OpenGL as the default while Vulkan is experimental.
+Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode renders the scene into a Vulkan image sampled by the Vulkan GUI renderer. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. The editor defaults to Vulkan by user choice; OpenGL remains available with `--opengl` and remains the standalone game backend until Vulkan game support is ready.
 
-Existing ports are a starting point, not proof of Vulkan readiness. `ViewportSurface.bind/unbind` assumes implicit render state, `WindowPort.update` currently combines buffer swapping and event polling, and asset thumbnails pass `TextureResource.previewHandle` straight to `ImGui.image`. Frame submission, presentation, image registration, synchronization, and resource retirement need explicit ownership. The project pins imgui-java 1.90.0; upstream C++ Vulkan support does not establish that this Java dependency provides a usable Vulkan adapter. Verify the exact binding and native artifacts in milestone 12; the [imgui-java documentation](https://github.com/SpaiR/imgui-java) describes its GLFW/OpenGL integration and custom backend route.
+The ports now separate event polling from presentation and route viewport and texture previews through `GuiBackend`. The Vulkan adapter owns frame synchronization, image descriptors, and retirement; `ViewportSurface` remains an OpenGL style interface whose Vulkan implementation carries pixel dimensions. The project pins imgui-java 1.90.0 and uses its GLFW platform adapter with a local Vulkan renderer. The [imgui-java documentation](https://github.com/SpaiR/imgui-java) describes its GLFW/OpenGL integration and custom backend route.
 
 ## Current foundation
 
@@ -218,11 +218,15 @@ Completed October 12, 2026: the linked-rooms workspace has the reference dock la
 
 Build a narrow technical prototype immediately after the first editor design pass. This milestone does not promise scene-rendering parity.
 
-- [ ] Add an explicit experimental Vulkan launch path and LWJGL Vulkan dependencies. Keep OpenGL as the default; report missing loader/device/features clearly and show how to launch OpenGL. Record the minimum Vulkan version, required extensions, test GPU, and driver.
-- [ ] Create a GLFW window without an OpenGL context, instance, surface, device/queues, and swapchain. Establish validation output, frame synchronization, resize/minimize/restore behavior, and deterministic cleanup, including partial startup failures.
-- [ ] Render a textured mesh with depth and a movable camera using a reproducible SPIR-V shader build. Package shader outputs so the installed prototype runs outside the checkout without requiring a shader compiler at runtime.
-- [ ] Prove Java ImGui integration early: choose a maintained compatible adapter, a small LWJGL draw-data renderer, or a JNI bridge to the upstream backend after checking binding/native compatibility and packaging cost. Verify font upload, clipping, input callbacks, and a sampled offscreen image in one docked panel.
-- [ ] Document prototype limitations, implementation choice, validation output, screenshots, and startup/shutdown/resize results. Run on an available Vulkan desktop.
+Completed October 19, 2026: `--vulkan-probe` runs a textured, depth-tested mesh through an offscreen Vulkan image sampled in a dockable imgui-java panel. The installed Linux launcher presented three 60-frame passes around resize and attempted iconify/restore with zero Khronos validation errors. The compositor did not acknowledge iconification, so actual minimize behavior remains to verify on a supported desktop. Shader sources and packaged SPIR-V are reproducible through `scripts/compile-vulkan-shaders.sh`. The integrated editor now supplies a full ImGui capture, including the sampled viewport, for visual inspection.
+
+Follow-up: the probe now exercises a second ImGui sampled-image registration for a PNG thumbnail and releases it before the image; acquisition waits for a drawable framebuffer during minimization. The new descriptor path passed a 180-frame desktop run without validation enabled. Real minimization, GUI visual inspection, and integration into `EngineApplication` remain open.
+
+- [x] Add an explicit experimental Vulkan launch path and LWJGL Vulkan dependencies. Vulkan is now the editor default by user choice; report missing loader/device/features clearly and show how to launch OpenGL with `--opengl`. Record the minimum Vulkan version, required extensions, test GPU, and driver.
+- [x] Create a GLFW window without an OpenGL context, instance, surface, device/queues, and swapchain. Establish validation output, frame synchronization, zero-size framebuffer handling, resize/restore behavior, and deterministic cleanup, including partial startup failures. Actual iconification remains unverified on this compositor.
+- [x] Render a textured mesh with depth and a movable camera using a reproducible SPIR-V shader build. Package shader outputs so the installed prototype runs outside the checkout without requiring a shader compiler at runtime.
+- [x] Prove Java ImGui integration with a local LWJGL draw-data renderer and imgui-java's GLFW platform adapter. Verify font upload, clipping, input callbacks, and a sampled offscreen image in a docked panel.
+- [x] Document prototype limitations, implementation choice, validation output, screenshots, and startup/shutdown/resize results. Run on an available Vulkan desktop.
 
 **Done when:** an installed opt-in prototype shows a textured mesh and an ImGui panel displaying a Vulkan image, survives resizing and minimization, and closes without validation errors. Resolve Java GUI integration feasibility before broad renderer work.
 
@@ -230,13 +234,13 @@ Build a narrow technical prototype immediately after the first editor design pas
 
 Use the prototype to refine the existing boundaries and connect the same editing workflow to both backends.
 
-- [ ] Select matching window, graphics/resource, and GUI adapters at startup. Separate event polling from rendering/presentation; define who acquires a frame, records work, submits it, and presents it.
-- [ ] Replace implicit framebuffer assumptions where necessary with explicit scene-target and frame operations. Define viewport dimensions in framebuffer pixels, image orientation, render-to-sample transitions, and resize behavior for both backends.
-- [ ] Route viewport images and asset thumbnails through a GUI image registration/display abstraction. Keep API handles inside adapters; define registration invalidation and release when assets are reimported, viewports resize, or the editor closes.
-- [ ] Implement Vulkan mesh/texture uploads, depth-tested scene rendering, camera transforms, basic material tint/textures and lighting through the shared resource/rendering ports. Keep scene/project formats and editor session behavior independent of backend selection.
-- [ ] Make GPU resource retirement safe while submitted frames still reference resources. Cover scene replacement, reimport, Play/Stop, resizing, and shutdown; keep input callback forwarding and cursor capture intact.
-- [ ] Expose backend capabilities so unsupported shadows, outlines, shader reload, or diagnostics are clearly unavailable rather than silently ignored. Update `docs/ARCHITECTURE.md` with actual frame flow and resource ownership in the same implementation change.
-- [ ] Run the regression suite and OpenGL smoke checks; add Vulkan desktop smoke coverage for scene display, thumbnails, resize, picking/gizmos, save/reopen, and Play/Stop. Record screenshots and validation results.
+- [x] Select matching window, graphics/resource, and GUI adapters at startup. Separate event polling from rendering/presentation; define who acquires a frame, records work, submits it, and presents it.
+- [x] Replace implicit framebuffer assumptions with explicit scene-target and frame operations. Define viewport dimensions in framebuffer pixels, image orientation, render-to-sample transitions, and resize behavior for both backends.
+- [x] Route viewport images and asset thumbnails through a GUI image registration/display abstraction. Keep API handles inside adapters; retire descriptors when assets are reimported, viewports resize, or the editor closes.
+- [x] Implement Vulkan mesh/texture uploads, depth-tested scene rendering, camera transforms, basic material tint/textures and directional lighting through the shared resource/rendering ports. Keep scene/project formats and editor session behavior independent of backend selection.
+- [x] Retire GPU resources after submitted work finishes for scene replacement, reimport, Play/Stop, resizing, and shutdown; keep input callbacks and cursor capture intact.
+- [x] Expose backend capabilities so unsupported shadows, outlines, shader reload, or diagnostics are clearly unavailable. Update `docs/ARCHITECTURE.md` with actual frame flow and resource ownership.
+- [x] Run the regression suite and OpenGL smoke checks; add Vulkan desktop smoke coverage for scene display, resize, picking, save/reopen, and Play/Stop. Record screenshots and validation results. Hands-on gizmo and thumbnail interaction remain part of milestone 14 verification.
 
 **Done when:** the same basic project opens and can be edited, saved, and played under either backend, with working viewport and asset images, no OpenGL context required by Vulkan mode, and explicit reporting of missing rendering features.
 

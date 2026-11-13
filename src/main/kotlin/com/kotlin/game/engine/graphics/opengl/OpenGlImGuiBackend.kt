@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.graphics.opengl
 
 import com.kotlin.game.engine.core.port.ViewportSurface
+import com.kotlin.game.engine.core.port.TextureResource
 import com.kotlin.game.engine.gui.GuiBackend
 import imgui.ImGui
 import imgui.gl3.ImGuiImplGl3
@@ -26,6 +27,11 @@ class OpenGlImGuiBackend(private val windowHandle: Long) : GuiBackend {
     override fun image(surface: ViewportSurface, width: Float, height: Float) {
         val target = surface as? OpenGlViewportSurface ?: error("Viewport belongs to a different graphics backend")
         ImGui.image(target.textureId.toLong(), width, height, 0f, 1f, 1f, 0f)
+    }
+
+    override fun image(texture: TextureResource, width: Float, height: Float) {
+        val image = texture as? Texture ?: error("Texture belongs to a different graphics backend")
+        ImGui.image(image.id.toLong(), width, height)
     }
 
     override fun close() {

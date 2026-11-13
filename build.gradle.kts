@@ -34,6 +34,7 @@ dependencies {
     implementation("org.lwjgl", "lwjgl")
     implementation("org.lwjgl", "lwjgl-glfw")   // Window management
     implementation("org.lwjgl", "lwjgl-opengl") // The Graphics API
+    implementation("org.lwjgl", "lwjgl-vulkan") // Experimental Vulkan backend
     implementation("org.lwjgl", "lwjgl-stb")
     implementation("org.lwjgl", "lwjgl-assimp")
 
@@ -67,6 +68,11 @@ application {
     if (System.getProperty("os.name").startsWith("Mac")) {
         applicationDefaultJvmArgs = listOf("-XstartOnFirstThread")
     }
+}
+
+// Opt in to a locally installed validation-layer manifest for Vulkan desktop checks.
+tasks.named<JavaExec>("run") {
+    providers.gradleProperty("vulkanValidationLayerPath").orNull?.let { environment("VK_LAYER_PATH", it) }
 }
 
 // A classpath catalog also works from installed distributions and JARs.

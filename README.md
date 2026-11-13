@@ -2,7 +2,7 @@
 
 See [Architecture](docs/ARCHITECTURE.md) for the current runtime structure, package responsibilities, data flow, and resource ownership.
 
-The demo uses JDK 25 and a desktop with OpenGL. From the repository root, run:
+The demo uses JDK 25 and a Vulkan-capable desktop for the editor. From the repository root, run:
 
 ```sh
 ./gradlew build
@@ -25,9 +25,11 @@ In IntelliJ, use the Gradle `run` task to launch the engine. A generated `MainKt
 
 ## Graphics backend boundary
 
-`core.port.GraphicsPort` defines frame rendering, diagnostics, screenshots, and viewport creation. `GraphicsResourceFactory` uploads CPU `MeshData` and creates textures and skyboxes. Scene objects keep only `MeshResource`, `TextureResource`, and `SkyboxResource` references; `AssetManager` owns and closes those shared resources. `gui.GuiBackend` handles ImGui frame submission. The current implementations live in `graphics.opengl`, and `core.Main` wires them together after creating the OpenGL window.
+`core.port.GraphicsPort` defines frame rendering, diagnostics, screenshots, and viewport creation. `GraphicsResourceFactory` uploads CPU `MeshData` and creates textures and skyboxes. Scene objects keep only `MeshResource`, `TextureResource`, and `SkyboxResource` references; `AssetManager` owns and closes those shared resources. `gui.GuiBackend` handles ImGui frame submission. `core.Main` selects the Vulkan adapters for the editor by default. Pass `--opengl` to use the OpenGL editor, or `--vulkan` to request Vulkan explicitly.
 
-A Vulkan backend would implement these ports and provide a Vulkan window and ImGui backend. The OpenGL shader files and backend implementation are still specific to OpenGL. `AutoCloseable` gives resource owners a consistent explicit release method; callers must still close resources before the graphics context is destroyed.
+The Vulkan editor uses a GLFW window without an OpenGL context, a Vulkan scene image, and a local Vulkan ImGui renderer. Launch it with `./gradlew run --args="--project=samples/linked-rooms"` or `bin/kotlin-game-engine --project=/path/to/project`. If Vulkan cannot start, the default editor launch prints the reason and falls back to OpenGL; explicit `--vulkan` fails instead. Standalone `--game` uses OpenGL until Vulkan game mode is implemented; explicit `--game --vulkan` reports that limitation. Vulkan currently omits shadows, skybox, point lights, selection outline, and shader reload; the editor reports those capabilities. `AutoCloseable` gives resource owners an explicit release method; callers close resources before the graphics device is destroyed.
+
+The smaller `--vulkan-probe` remains available for device and renderer checks. It displays a textured, depth-tested Vulkan mesh and sampled scene image, then exercises resize and restore. Vulkan shaders are compiled from `src/main/resources/shaders/vulkan/*.vert` and `*.frag` into packaged SPIR-V with `scripts/compile-vulkan-shaders.sh`.
 
 ## Level editor
 
@@ -57,7 +59,7 @@ Play starts a scene snapshot with the player at the saved Player spawn position 
 
 For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-benchmark"`.
 
-For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks OpenGL errors, and closes after 60 frames. Add `--screenshot=/absolute/path/editor.png` inside the args string to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
+For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks the active graphics backend, and closes after 60 frames. Add `--opengl` inside the args string to check the OpenGL editor. Add `--screenshot=/absolute/path/editor.png` to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
 
 For editor layout checks, add `--window=1280x720` or `--window=1920x1080` and optionally `--ui-scale=1.5` or `--ui-scale=2` to the run arguments. Without `--ui-scale`, the editor uses the display's content scale at startup. View → Reset Layout restores the default docking arrangement.
 

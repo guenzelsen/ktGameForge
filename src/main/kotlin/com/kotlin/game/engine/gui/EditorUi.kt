@@ -17,7 +17,7 @@ import java.util.UUID
 import java.nio.file.Path
 
 /** Draws the scene hierarchy, inspector, and editor controls. */
-class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}, private val input: Input? = null, private val preferences: EditorPreferences? = null, private val onExit: () -> Unit = {}, private val gui: GuiSystem? = null) {
+class EditorUi(private val scene: Scene, private val assets: AssetManager, initialPath: Path? = null, private val onSceneReplaced: () -> Unit = {}, private val input: Input? = null, private val preferences: EditorPreferences? = null, private val onExit: () -> Unit = {}, private val gui: GuiSystem) {
     private enum class NoticeKind { SUCCESS, WARNING, ERROR }
     val session = EditorSession(scene) { file ->
         ScenePersistence.apply(scene, file, assets)
@@ -28,7 +28,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         set(value) { session.selectedId = value?.id }
     private val prefabPath = ImString(512)
     private val componentInspector = ComponentInspector(assets)
-    private val assetPanel = AssetBrowserPanel(assets, session) { errorMessage = it }
+    private val assetPanel = AssetBrowserPanel(assets, session, gui) { errorMessage = it }
     private val renameInput = ImString(256)
     private var renameObject: GameObject? = null
     private val catalog = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }.orEmpty()
@@ -79,7 +79,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         drawConsole()
         ImGui.begin("Scene Hierarchy")
         ImGui.beginDisabled(session.mode != EditorSession.Mode.EDIT)
-        val inlineHistory = ImGui.getContentRegionAvailX() >= 225f * (gui?.uiScale ?: 1f)
+        val inlineHistory = ImGui.getContentRegionAvailX() >= 225f * gui.uiScale
         if (EditorControls.button("+ Create", "Add an empty object or built-in shape")) ImGui.openPopup("Create object")
         if (inlineHistory) ImGui.sameLine()
         if (EditorControls.button("< Undo", "Undo the last edit (Ctrl+Z)")) historyAction { session.undo() }
@@ -219,7 +219,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             if (ImGui.menuItem("Scene settings")) { showSceneSettings = true; ImGui.setWindowFocus("Scene Settings") }
             if (ImGui.menuItem("Console")) ImGui.setWindowFocus("Console")
             if (ImGui.menuItem("Diagnostics")) ImGui.setWindowFocus("Diagnostics")
-            if (ImGui.menuItem("Reset layout")) gui?.resetLayout()
+            if (ImGui.menuItem("Reset layout")) gui.resetLayout()
             ImGui.endMenu()
         }
         ImGui.separator()
@@ -442,7 +442,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         obj.name.contains(query, true) || obj.children.any { matchesSearch(it, query) }
 
     private fun drawInspector(obj: GameObject) {
-        ImGui.pushItemWidth((ImGui.getContentRegionAvailX() * 0.58f).coerceAtLeast(110f * (gui?.uiScale ?: 1f)))
+        ImGui.pushItemWidth((ImGui.getContentRegionAvailX() * 0.58f).coerceAtLeast(110f * gui.uiScale))
         if (renameObject !== obj) { renameInput.set(obj.name); renameObject = obj }
         if (ImGui.inputText("Name", renameInput)) { obj.name = renameInput.get(); pendingEdit = true }
         if (ImGui.beginCombo("Parent", obj.transform.parent?.let { parent -> session.objects().firstOrNull { it.transform === parent }?.name } ?: "Scene root")) {
@@ -529,7 +529,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     }
 
     private fun createGeometry(type: String) {
-        val file = ObjectFile(java.util.UUID.randomUUID().toString(), if (type == GeometryTypes.CUBE) "Cube" else "Floor",
+        val file = ObjectFile(UUID.randomUUID().toString(), if (type == GeometryTypes.CUBE) "Cube" else "Floor",
             geometry = GeometryFile(type, size = if (type == GeometryTypes.FLOOR) 10f else null))
         session.create(ScenePersistence.buildObject(file, assets))
     }

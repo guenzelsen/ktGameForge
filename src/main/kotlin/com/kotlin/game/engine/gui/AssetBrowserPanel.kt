@@ -9,6 +9,7 @@ import java.nio.file.Path
 class AssetBrowserPanel(
     private val assets: AssetManager,
     private val session: EditorSession,
+    private val gui: GuiSystem,
     private val report: (String?) -> Unit
 ) {
     private val importPathInput = ImString(512)
@@ -89,7 +90,7 @@ class AssetBrowserPanel(
             try {
                 val scale = ImGui.getFontSize() / 16f
                 val previewSize = ImGui.getContentRegionAvailX().coerceIn(64f * scale, 140f * scale)
-                assets.texture(reference).previewHandle?.let { ImGui.image(it, previewSize, previewSize) }
+                gui.image(assets.texture(reference), previewSize, previewSize)
             }
             catch (error: Exception) { report(error.message) }
             if (ImGui.button("Assign to selected object")) {

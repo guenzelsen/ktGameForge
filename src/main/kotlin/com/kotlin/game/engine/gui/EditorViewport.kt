@@ -97,7 +97,9 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         target.bind(pixelWidth, pixelHeight)
         graphics.resetStats()
         graphics.render(session.scene, activeCamera)
-        if (session.mode == EditorSession.Mode.EDIT) session.selected?.let { graphics.outline(it, activeCamera) }
+        if (session.mode == EditorSession.Mode.EDIT && graphics.capabilities.selectionOutline) {
+            session.selected?.let { graphics.outline(it, activeCamera) }
+        }
         target.unbind()
         gui.image(target, width, height)
         val hovered = ImGui.isItemHovered()
@@ -184,20 +186,32 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         var settings = session.scene.settings
         val spawn = settings.spawn.toFloatArray()
         if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
-        if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
-        if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
-            for (size in shadowResolutions) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
-            ImGui.endCombo()
+        if (graphics.capabilities.shadows) {
+            if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
+            if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
+                for (size in shadowResolutions) if (ImGui.selectable(size.toString())) settings = settings.copy(shadowResolution = size)
+                ImGui.endCombo()
+            }
+            settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
+                shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
+        } else {
+            ImGui.textDisabled("Shadows unavailable on this graphics backend")
         }
-        settings = settings.copy(shadowBias = ComponentInspector.number("Bias", settings.shadowBias, 0f, 0.05f),
-            shadowExtent = ComponentInspector.number("Shadow coverage", settings.shadowExtent, 1f, 100f))
         if (settings != session.scene.settings) pendingEdit = true
         session.scene.settings = settings
         ImGui.endDisabled()
-        ImGui.inputText("Shader directory", shaderDirectory)
-        if (ImGui.button("Reload shaders")) graphics.reloadShaders(Path.of(shaderDirectory.get()))
+        if (graphics.capabilities.shaderReload) {
+            ImGui.inputText("Shader directory", shaderDirectory)
+            if (ImGui.button("Reload shaders")) graphics.reloadShaders(Path.of(shaderDirectory.get()))
+        } else {
+            ImGui.textDisabled("Shader reload unavailable on this graphics backend")
+        }
         graphics.shaderError?.let { ImGui.textWrapped(it) }
-        if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
+        if (graphics.capabilities.frustumCulling) {
+            if (ImGui.checkbox("Frustum culling", graphics.culling)) graphics.culling = !graphics.culling
+        } else {
+            ImGui.textDisabled("Frustum culling unavailable on this graphics backend")
+        }
     }
 
     private fun groupPivot(objects: List<GameObject>): Vector3f {

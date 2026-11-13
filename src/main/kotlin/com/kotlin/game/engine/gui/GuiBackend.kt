@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.core.port.ViewportSurface
+import com.kotlin.game.engine.core.port.TextureResource
 
 /** Platform renderer used to start and submit ImGui frames. */
 interface GuiBackend : AutoCloseable {
@@ -15,4 +16,7 @@ interface GuiBackend : AutoCloseable {
 
     /** Displays an offscreen scene image in the current ImGui window. */
     fun image(surface: ViewportSurface, width: Float, height: Float)
+
+    /** Displays a backend texture without exposing its API handle to editor code. */
+    fun image(texture: TextureResource, width: Float, height: Float)
 }

@@ -17,6 +17,8 @@ jobs:
           distribution: microsoft
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
       - run: ./gradlew build
         if: runner.os != 'Windows'
       - run: .\gradlew.bat build

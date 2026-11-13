@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.core.port.ViewportSurface
+import com.kotlin.game.engine.core.port.TextureResource
 import imgui.ImGui
 import imgui.flag.ImGuiConfigFlags
 import imgui.flag.ImGuiCol
@@ -111,6 +112,9 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
 
     /** Displays a backend viewport surface in the active ImGui panel. */
     fun image(surface: ViewportSurface, width: Float, height: Float) = backend.image(surface, width, height)
+
+    /** Displays a backend texture in the active ImGui panel. */
+    fun image(texture: TextureResource, width: Float, height: Float) = backend.image(texture, width, height)
 
     /** Releases resources owned by this instance. */
     override fun close() {

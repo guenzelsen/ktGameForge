@@ -143,7 +143,8 @@ class EngineApplication(
             renderTimes.add((System.nanoTime() - frameStart) / NANOSECONDS_PER_MILLISECOND)
         }
         input.update()
-        window.update()
+        window.present()
+        window.pollEvents()
         renderedFrames++
         if (smokeTest && renderedFrames >= SMOKE_TOTAL_FRAMES) window.requestClose()
     }

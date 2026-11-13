@@ -6,6 +6,9 @@ interface WindowPort : AutoCloseable {
     fun shouldClose(): Boolean
     fun requestClose()
     fun cancelClose() {}
-    fun update()
+    /** Presents rendered work for the current frame. */
+    fun present()
+    /** Processes pending window and input events. */
+    fun pollEvents()
     fun updateTitleWithFPS()
 }

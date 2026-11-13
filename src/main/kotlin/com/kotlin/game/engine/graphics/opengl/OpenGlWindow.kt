@@ -67,11 +67,11 @@ class OpenGlWindow(
     /** Cancels a close request while the editor asks about unsaved work. */
     override fun cancelClose() { GLFW.glfwSetWindowShouldClose(handle, false) }
 
-    /** Swaps buffers and polls window events. */
-    override fun update() {
-        GLFW.glfwSwapBuffers(handle)
-        GLFW.glfwPollEvents()
-    }
+    /** Swaps the OpenGL window buffers. */
+    override fun present() = GLFW.glfwSwapBuffers(handle)
+
+    /** Processes GLFW events after presentation. */
+    override fun pollEvents() = GLFW.glfwPollEvents()
 
     private var frameCount = 0
     private var timer = 0.0
