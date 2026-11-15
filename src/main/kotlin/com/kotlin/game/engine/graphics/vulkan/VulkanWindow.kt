@@ -28,11 +28,11 @@ class VulkanWindow(
 
     init {
         require(width > 0 && height > 0) { "Vulkan window dimensions must be positive." }
-        check(GLFW.glfwInit()) { "GLFW initialization failed. Launch with --opengl for OpenGL." }
+        check(GLFW.glfwInit()) { "GLFW initialization failed. Launch with --legacy for OpenGL." }
         var createdWindow = NULL
         try {
             check(GLFWVulkan.glfwVulkanSupported()) {
-                "No Vulkan loader is available to GLFW. Install a Vulkan loader and driver, or launch with --opengl for OpenGL."
+                "No Vulkan loader is available to GLFW. Install a Vulkan loader and driver, or launch with --legacy for OpenGL."
             }
             GLFW.glfwDefaultWindowHints()
             GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_NO_API)

@@ -1,3 +1,59 @@
+## Milestone 14 completion — November 13, 2026
+
+Machine: Linux x86_64, AMD Ryzen 7 5800X3D, AMD Radeon RX 9070 XT. Vulkan uses Mesa RADV 26.2.6 (device API 1.4.354, loader 1.4.363); OpenGL uses radeonsi, OpenGL 4.6, Mesa 26.2.6. Microsoft OpenJDK 25.0.4.1. Validation runs load `VK_LAYER_KHRONOS_validation` through a temporary local manifest that is not part of the distribution. Every smoke run calls `checkError()` each frame, which fails on any validation error.
+
+**Build and tests.** `./gradlew build installDist --offline` passed with 78 tests. New tests cover shared light selection and shadow projection (`SceneLightingTest`), the std140 `Frame` uniform layout (`VulkanFrameUniformsTest`), depth-stencil format fallback, and frame-time percentiles.
+
+**Vulkan, run with validation from an installed distribution copied to `/tmp` and a linked-rooms export in `/tmp`:**
+- `--game --smoke-test --gameplay-smoke-test` passed. This covers the imported texture, prefab, pickup and drop, plate, door, exit, restart, and scene shader reload: shaderc rejects invalid GLSL, the previous pipeline keeps rendering, and the packaged sources then reload.
+- `--game --smoke-test` on the exported linked-rooms project passed.
+- `--editor-smoke-test --vulkan-resize-smoke` passed, including swapchain recreation at 1024×576 and 1280×720.
+- `--vulkan-probe` passed its three 60-frame passes.
+- The same game, gameplay, and editor/resize runs also passed with synchronization validation (`VK_KHRONOS_VALIDATION_VALIDATE_SYNC=true`).
+
+**Soak run.** `--soak-test --vulkan-resize-smoke --frame-samples=40000` ran the editor on the exported project with validation for 254 s and 40,010 frames. It performed 84 Play, 83 Stop, 83 scene shader reloads, and 83 reimports of the imported OBJ panel, with about 2,000 swapchain recreations from resizes every 40 frames. It reported no validation messages and shut down cleanly. Process RSS was 727 MiB at frame 12,000 and 734 MiB at frame 36,000; the validation layer accounts for much of the total.
+
+An earlier soak attempt stopped after 19,965 frames when its window received a close request; nothing in the soak path requests a close, and the repeat run did not reproduce it.
+
+**Linked-rooms playthrough.** Completing both rooms, restarting from the checkpoint, and exiting are covered by the backend-independent exported-project regression test. The Vulkan runs render and simulate that exported project; no scripted input drives a full playthrough through a window.
+
+**OpenGL regression.** `--legacy --editor-smoke-test`, `--game --smoke-test --gameplay-smoke-test`, and the linked-rooms game smoke all passed. Draw and triangle counts are unchanged from the previous OpenGL measurements.
+
+**Screenshot comparison.** Same scene, spawn camera, window size, and V-sync on (`--vsync` for OpenGL, FIFO for Vulkan):
+
+| Capture | Mean abs. difference | Max | Pixels > 8/255 off |
+| --- | --- | --- | --- |
+| Exported linked-rooms game, 1280×720 | 0.575/255 | 56 | 0.69% |
+| Exported linked-rooms game, 1920×1080 | 0.481/255 | 56 | 0.31% |
+| Bundled pressure-plate game (directional + point light, shadows), 1280×720 | 0.563/255 | 56 | 0.64% |
+| Editor on `sample.scene.json` (skybox, selected cactus outline), 1280×720 | 1.038/255 | 74 | 4.90% |
+
+I inspected each pair visually. Lighting, specular highlights, the point-light falloff, PCF shadow edges, skybox face orientation, and the orange selection outline match. The remaining differences have three sources:
+- 8-bit rounding: OpenGL encodes sRGB in its shader, while Vulkan encodes in hardware.
+- A ±1 step on the clear colour.
+- ImGui: text antialiasing and translucent gizmo/grid fills blend differently, because the Vulkan GUI blends on an sRGB swapchain and OpenGL blends sRGB values directly. This accounts for most of the editor difference.
+
+The skybox filters in linear space on Vulkan and in sRGB space on OpenGL. This is not visible at the tested magnification.
+
+**Timing.** Exported linked-rooms game, spawn camera, 600 measured frames after 10 warmups, V-sync on. A camera turned by real mouse input invalidated one Vulkan run, which was repeated.
+
+| Backend, size | Frame interval mean / p95 / p99 | CPU frame mean / p50 / p95 | GPU scene mean | Process RSS |
+| --- | --- | --- | --- | --- |
+| OpenGL 1280×720 | 4.167 / 4.312 / 4.510 ms | 0.531 / 0.322 / 0.794 ms | 0.038 ms | 281.8 MiB |
+| Vulkan 1280×720 | 4.161 / 4.495 / 4.933 ms | 0.306 / 0.197 / 0.752 ms | 0.044 ms | 269.7 MiB |
+| OpenGL 1920×1080 | 4.180 / 4.329 / 4.618 ms | 0.704 / 0.333 / 0.843 ms | 0.055 ms | 287.9 MiB |
+| Vulkan 1920×1080 | 4.163 / 4.455 / 4.889 ms | 0.300 / 0.195 / 0.694 ms | 0.064 ms | 285.0 MiB |
+
+How to read these numbers:
+- Both backends are display-bound at about 240 Hz.
+- OpenGL CPU means include single 72 ms and 166 ms stalls; the medians are the better comparison.
+- GPU time covers different work on each backend: the OpenGL `GL_TIME_ELAPSED` query brackets `render()`, while the Vulkan timestamps bracket the shadow and scene passes. Both stay below 0.1 ms for this 49-draw scene.
+- These results do not show a meaningful performance difference in either direction.
+
+**Host stability.** During this session the host had a kernel NULL-pointer oops in `zs_malloc` (zram, in `kswapd0`) that froze the desktop. Separately, the Gradle daemon and one OpenGL smoke JVM each crashed with SIGSEGV inside JDK code (`StringConcatHelper`, `Symbol::as_klass_external_name`). None of these faults are in engine or driver frames, and repeat runs passed. Together with the earlier JVM and Btrfs checksum faults recorded under milestone 10, they point to a host problem, such as memory, that should be checked before relying on this machine.
+
+**Hands-on checks.** The user waived the hands-on checks for milestones 10 and 14: mouse/keyboard editor gestures, gizmo drag, thumbnail clicks, manual import and prefab work, actual window minimization, and audible speaker output. They remain unverified. macOS (MoltenVK) and Windows desktop runs remain unverified.
+
 ## Milestone 11 completion — October 12, 2026
 
 The final `build installDist --offline --no-daemon` passed, including the regression suite, using the cached Gradle 9.7.1 distribution with Java 21 running Gradle and the configured JDK 25 toolchain. The installed Linux editor passed `--editor-smoke-test` at 1280×720 and at 1920×1080 and 1280×720 with `--ui-scale=2`. Each 60-frame run reported create, duplicate, delete, import, undo/redo, save round trip, Play/Pause/Step/Stop, viewport selection, and clean shutdown. Linked-rooms visual smoke passed at 1280×720 and 1920×1080 at 100%, and at 1920×1080 at 150% and 200%, plus 1280×720 at 200%.
@@ -83,18 +139,27 @@ October 14 probe follow-up: the Vulkan ImGui renderer registers a sampled PNG th
 
 October 19 editor integration: `./gradlew build --offline --no-daemon` and the OpenGL `--editor-smoke-test --window=1280x720` passed. With `VK_LAYER_KHRONOS_validation` enabled through a temporary local manifest, the Vulkan `--editor-smoke-test --vulkan-resize-smoke --window=1280x720` passed creation, duplicate/delete, import, undo/redo, save roundtrip, Play/Pause/Step/Stop, viewport selection, 60 rendered frames, and clean shutdown. The window resized to 1024×576 and back to 1280×720, recreating swapchain resources each time. No validation errors were reported. A separate `--vulkan --smoke-test --project=samples/linked-rooms --window=1280x720` rendered 25 scene meshes and completed 60 frames. The [full Vulkan editor capture](vulkan-editor-linked-rooms.png) was visually inspected at 1280×720: hierarchy, viewport, Inspector, and Assets panels fill the window, and the textured scene is upright. An initial capture exposed a render-area bug that clipped ImGui at the offscreen viewport dimensions; resetting the swapchain render area fixed it. The capture uses the presented swapchain image. An installed distribution copied to `/tmp` also rendered the linked-rooms project for 60 frames with validation enabled, confirming classpath shader and native-library loading outside the checkout. The scripted editor check does not exercise a hands-on gizmo drag, thumbnail selection/reimport, or actual window minimization. Standalone Vulkan game/export coverage and feature parity belong to milestone 14.
 
-October 19 default selection: `./gradlew build --offline --no-daemon` passed after making Vulkan the editor default. `--editor-smoke-test --window=1280x720` selected Vulkan and passed all scripted editor assertions and 60 frames. `--opengl --editor-smoke-test --window=1280x720` selected OpenGL and passed the same checks. `--game --smoke-test --window=1280x720` selected OpenGL and completed 60 frames. Validation was unavailable for the default-selection run; the earlier validation-enabled Vulkan editor run above covers the same renderer path.
+October 19 default selection: `./gradlew build --offline --no-daemon` passed after making Vulkan the editor default. `--editor-smoke-test --window=1280x720` selected Vulkan and passed all scripted editor assertions and 60 frames. `--legacy --editor-smoke-test --window=1280x720` selected OpenGL and passed the same checks. `--game --smoke-test --window=1280x720` selected OpenGL and completed 60 frames. Validation was unavailable for the default-selection run; the earlier validation-enabled Vulkan editor run above covers the same renderer path.
 November 13 review fixes: `./gradlew test` passed, including new `VulkanDeferredReleasesTest` and `VulkanFormatsTest`. The Khronos validation layer was enabled through a temporary local manifest. With it, the default Vulkan `--editor-smoke-test --vulkan-resize-smoke --window=1280x720` passed all scripted editor assertions, recreated the swapchain at 1024×576 and 1280×720, rendered 60 frames, and reported no validation messages. With synchronization validation also enabled, the linked-rooms `--smoke-test` with two frames in flight rendered 25 meshes for 60 frames and reported no messages. `--vulkan-probe` passed three 60-frame passes. With the Vulkan driver hidden (`VK_DRIVER_FILES` pointing at a missing file), the default launch fell back to OpenGL and completed 60 frames; explicit `--vulkan` failed with the startup error. The [updated linked-rooms capture](vulkan-editor-linked-rooms.png) shows editor chrome colours matching the OpenGL editor; the previous capture was washed out because ImGui's sRGB colours were encoded twice. macOS/MoltenVK portability enumeration, the UNORM swapchain fallback, 64+ scene textures, and browsing 128+ asset previews were not exercised on hardware.
+
+Feature matrix as of November 13, 2026 (milestone 14):
 
 | Feature | OpenGL | Vulkan |
 | --- | --- | --- |
-| GLFW window, surface, device discovery, swapchain creation | Supported | Editor and probe passed on Linux; resize tested |
-| Textured mesh, depth, camera, offscreen sampled image | Supported | Supported in editor and probe |
-| Scene materials and directional/point lights | Supported | Tint, textures, and basic directional light; no point lights |
-| Skybox and shadows | Supported | Unavailable |
-| Editor viewport, thumbnails, selection, outlines, gizmos, overlays | Supported | Viewport and selection smoke passed; thumbnail descriptor path and gizmos present, hands-on checks pending; no outline |
+| Window, device discovery, swapchain, resize | Supported | Supported; resize and recreation soak-tested on Linux |
+| Textured meshes, depth, camera | Supported | Supported |
+| Materials (tint, texture, specular, shininess) | Supported | Supported, same shader model |
+| Directional and point lights (up to 8) | Supported | Supported via shared `SceneLighting` |
+| Directional shadows (resolution, bias, coverage, 3×3 PCF) | Supported | Supported |
+| Skybox | Supported | Supported; filters in linear space |
+| Selection outline | Supported | Supported (stencil silhouette, same offsets and colour) |
+| Grid, collider, raycast, light overlays and gizmos | Supported (ImGui) | Supported (ImGui); hands-on gizmo drag waived |
 | Frustum culling | Supported | Supported |
-| HUD | Supported | ImGui HUD path present; standalone game not enabled |
-| PNG screenshots | Supported | Full editor frame when swapchain transfer read is available; offscreen scene fallback |
-| GPU diagnostics and shader reload | Supported | Validation callback and draw statistics; shader reload unavailable |
-| Installed editor/game and linked-rooms sample | Supported; see earlier checks | Installed editor linked-rooms smoke passed; standalone game not enabled |
+| Gameplay HUD | Supported | Supported in editor Play and standalone game |
+| Standalone game | Opt-in with `--legacy` | Default |
+| PNG screenshots | Supported | Full window when swapchain transfer reads are available; offscreen scene fallback |
+| Diagnostics: draws, triangles, culled, CPU/GPU time | Supported | Supported; GPU time from timestamp queries |
+| Scene shader reload with error recovery | Supported (`vertex.vert`, `fragment.frag`) | Supported (`vulkan/scene.vert`, `vulkan/scene.frag`, compiled by shaderc) |
+| Installed editor/game, exported linked-rooms project | Supported | Supported |
+
+Remaining differences: Vulkan is opt-in for the standalone game; ImGui translucency and text antialiasing blend in a different colour space; rounding differs at the 8-bit level; macOS and Windows Vulkan runs are unverified.

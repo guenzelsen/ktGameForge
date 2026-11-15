@@ -1,6 +1,9 @@
 package com.kotlin.game.engine.graphics.vulkan
 
 import org.joml.Matrix4f
+import org.joml.Vector3f
+import com.kotlin.game.engine.graphics.SceneLighting
+import com.kotlin.game.engine.scene.LightKinds
 import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.graphics.MeshData
 import com.kotlin.game.engine.scene.AssetSource
@@ -44,6 +47,9 @@ object VulkanProbe {
     private const val WINDOW_TITLE = "Kotlin Engine Vulkan probe"
     private const val WINDOW_WIDTH = 640
     private const val WINDOW_HEIGHT = 480
+    /** Sun orientation in degrees: angled down and across the preview objects. */
+    private const val PROBE_SUN_PITCH = -45f
+    private const val PROBE_SUN_YAW = 30f
     private const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
     private val REQUIRED_API_VERSION = VK10.VK_API_VERSION_1_0
 
@@ -54,7 +60,7 @@ object VulkanProbe {
                 probe(window.handle)
             }
         } catch (error: Throwable) {
-            throw IllegalStateException("Vulkan probe failed: ${error.message} OpenGL remains available with --opengl.", error)
+            throw IllegalStateException("Vulkan probe failed: ${error.message} OpenGL remains available with --legacy.", error)
         }
     }
 
@@ -266,7 +272,9 @@ object VulkanProbe {
                     assets.file("textures/texture.png").toString()).use { importedTexture ->
                     check(importedTexture.imageView != VK10.VK_NULL_HANDLE) { "Bundled Vulkan texture upload produced no image view." }
                 VulkanPrototypeTexture(device, physicalDevice, queue, queueFamily).use { texture ->
-                VulkanPrototypePipeline(device, physicalDevice, swapchainPointer[0], chosenFormat.format(), extent.width(), extent.height(), texture).use { pipeline ->
+                VulkanPrototypeTexture.white(device, physicalDevice, queue, queueFamily).use { white ->
+                VulkanScenePipeline(device, physicalDevice, queueFamily, swapchainPointer[0], chosenFormat.format(),
+                    extent.width(), extent.height(), white).use { pipeline ->
                     VulkanPrototypeMesh(device, physicalDevice,
                         MeshData(Data.vertices, Data.textCoords, Data.normals, Data.indices)).use { cube ->
                     VulkanPrototypeImGui(device, physicalDevice, queue, queueFamily, window, pipeline.renderPassHandle,
@@ -278,7 +286,12 @@ object VulkanProbe {
                             var cameraY = 0f
                             var distance = 3f
                             val previewScene = Scene().apply {
-                                add(GameObject(pipeline.prototypeMesh, name = "Checker quad").also { quad ->
+                                add(GameObject(null, name = "Sun").also { sun ->
+                                    sun.transform.rotation.set(PROBE_SUN_PITCH, PROBE_SUN_YAW, 0f)
+                                    sun.setComponents(listOf(ComponentFile(type = ComponentTypes.LIGHT,
+                                        lightKind = LightKinds.DIRECTIONAL)))
+                                })
+                                add(GameObject(pipeline.prototypeMesh, texture, "Checker quad").also { quad ->
                                     quad.transform.position.set(-0.55f, 0f, 0f)
                                     quad.transform.scale.set(0.72f)
                                     quad.setComponents(listOf(ComponentFile(type = ComponentTypes.MESH_RENDERER)))
@@ -301,9 +314,12 @@ object VulkanProbe {
                                 val camera = Matrix4f().setPerspective(Math.toRadians(60.0).toFloat(), extent.width().toFloat() / extent.height(), 0.1f, 100f, true)
                                 camera.m11(-camera.m11())
                                 camera.translate(-cameraX, -cameraY, -distance)
-                                val draws = VulkanSceneDraws.collect(previewScene, camera).draws
-                                check(draws.size == 2) { "Vulkan scene collector returned ${draws.size} of 2 expected meshes." }
-                                pipeline.record(commandBuffer, imageIndex, camera, frameStack, draws, gui::record)
+                                val collected = VulkanSceneDraws.collect(previewScene, camera)
+                                check(collected.draws.size == 2) { "Vulkan scene collector returned ${collected.draws.size} of 2 expected meshes." }
+                                val frame = VulkanSceneFrame(camera, camera, Vector3f(cameraX, cameraY, distance),
+                                    SceneLighting.collect(previewScene, zZeroToOne = true), 0f, 1,
+                                    collected.draws, collected.shadowDraws)
+                                pipeline.record(commandBuffer, imageIndex, 0, frame, frameStack, gui::record)
                             }
                             check(gui.submittedCommands > 0) { "ImGui produced no Vulkan draw commands." }
                             println("Vulkan ImGui draw commands: ${gui.submittedCommands}")
@@ -318,6 +334,7 @@ object VulkanProbe {
                         }
                     }
                     }
+                }
                 }
                 }
                 }

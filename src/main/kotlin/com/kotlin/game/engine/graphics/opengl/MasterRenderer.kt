@@ -1,9 +1,11 @@
 package com.kotlin.game.engine.graphics.opengl
 
 import com.kotlin.game.engine.core.port.MeshResource
+import com.kotlin.game.engine.core.port.ShaderSourcePaths
 import com.kotlin.game.engine.core.port.TextureResource
 import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.graphics.Camera
+import com.kotlin.game.engine.graphics.SceneLighting
 import org.joml.Vector3f
 import org.joml.Matrix4f
 import org.joml.FrustumIntersection
@@ -11,24 +13,27 @@ import com.kotlin.game.engine.scene.*
 import org.lwjgl.opengl.GL30.*
 import java.nio.file.Path
 import java.nio.file.Files
-import kotlin.math.pow
 import org.lwjgl.opengl.GL11.*
 
 /** Renders the scene, shadows, skybox, and selection outline. */
 class MasterRenderer {
-    private companion object {
-        const val SCENE_VERTEX_SHADER = "vertex.vert"
-        const val SCENE_FRAGMENT_SHADER = "fragment.frag"
-        const val SHADOW_VERTEX_SHADER = "shadow.vert"
-        const val SHADOW_FRAGMENT_SHADER = "shadow.frag"
-        const val SKYBOX_VERTEX_SHADER = "skyVertex.vert"
-        const val SKYBOX_FRAGMENT_SHADER = "skyFragment.frag"
-        const val SELECTION_VERTEX_SHADER = "selection.vert"
-        const val SELECTION_FRAGMENT_SHADER = "selection.frag"
-        const val MAX_LIGHTS = 8
-        const val MINIMUM_RENDER_DETERMINANT = 1e-8f
-        const val DEFAULT_SPECULAR = 0.3f
-        const val DEFAULT_SHININESS = 32f
+    companion object {
+        private const val SCENE_VERTEX_SHADER = "vertex.vert"
+        private const val SCENE_FRAGMENT_SHADER = "fragment.frag"
+        /** Reloadable scene shader sources relative to the shader directory. */
+        val SHADER_SOURCES = ShaderSourcePaths(SCENE_VERTEX_SHADER, SCENE_FRAGMENT_SHADER)
+        private const val SHADOW_VERTEX_SHADER = "shadow.vert"
+        private const val SHADOW_FRAGMENT_SHADER = "shadow.frag"
+        private const val SKYBOX_VERTEX_SHADER = "skyVertex.vert"
+        private const val SKYBOX_FRAGMENT_SHADER = "skyFragment.frag"
+        private const val SELECTION_VERTEX_SHADER = "selection.vert"
+        private const val SELECTION_FRAGMENT_SHADER = "selection.frag"
+        private const val MAX_LIGHTS = SceneLighting.MAX_LIGHTS
+        private const val MINIMUM_RENDER_DETERMINANT = SceneLighting.MINIMUM_RENDER_DETERMINANT
+        private const val DIRECTIONAL_KIND = 0
+        private const val POINT_KIND = 1
+        private const val DEFAULT_SPECULAR = 0.3f
+        private const val DEFAULT_SHININESS = 32f
     }
 
     private var shader = createSceneShader(loadShader(SCENE_VERTEX_SHADER), loadShader(SCENE_FRAGMENT_SHADER))
@@ -86,21 +91,14 @@ class MasterRenderer {
         skyboxShader.createUniform(ShaderUniforms.SKYBOX)
     }
 
-    private fun linear(value: Float) = if (value <= 0.04045f) value / 12.92f else ((value + 0.055f) / 1.055f).pow(2.4f)
-
     /** Renders shadows, skybox, and visible meshes for one frame. */
     fun render(scene: Scene, camera: Camera) {
         val objects = scene.objects()
-        val lights = objects.mapNotNull { obj -> obj.component<Light>()?.takeIf { kotlin.math.abs(obj.transform.getWorldMatrix().determinant()) > MINIMUM_RENDER_DETERMINANT }?.let { obj to it.config } }.take(MAX_LIGHTS)
-        val shadowIndex = if (scene.settings.shadows) lights.indexOfFirst { it.second.lightKind == LightKinds.DIRECTIONAL } else -1
-        val lightMatrix = Matrix4f()
-        if (shadowIndex >= 0) {
-            val direction = lights[shadowIndex].first.transform.getWorldMatrix().transformDirection(Vector3f(0f, 0f, -1f)).normalize()
-            val extent = scene.settings.shadowExtent
-            val center = Vector3f(scene.settings.spawn[0], 0f, scene.settings.spawn[2])
-            val eye = Vector3f(center).sub(Vector3f(direction).mul(extent * 2f))
-            val up = if (kotlin.math.abs(direction.y) > 0.99f) Vector3f(0f, 0f, 1f) else Vector3f(0f, 1f, 0f)
-            lightMatrix.setOrtho(-extent, extent, -extent, extent, 0.1f, extent * 4f).mul(Matrix4f().lookAt(eye, center, up))
+        val lighting = SceneLighting.collect(scene, zZeroToOne = false)
+        val lights = lighting.lights
+        val shadowIndex = lighting.shadowIndex
+        val lightMatrix = lighting.lightMatrix
+        if (shadowIndex != SceneLighting.NO_SHADOW) {
             val framebuffer = glGetInteger(GL_FRAMEBUFFER_BINDING)
             val viewport = IntArray(4)
             glGetIntegerv(GL_VIEWPORT, viewport)
@@ -159,12 +157,12 @@ class MasterRenderer {
         glActiveTexture(GL_TEXTURE1)
         glBindTexture(GL_TEXTURE_2D, shadowMap.texture)
         glActiveTexture(GL_TEXTURE0)
-        lights.forEachIndexed { i, (obj, light) ->
-            shader.setUniform("${ShaderUniforms.LIGHT_POSITION}[$i]", obj.transform.getWorldMatrix().getTranslation(Vector3f()))
-            shader.setUniform("${ShaderUniforms.LIGHT_DIRECTION}[$i]", obj.transform.getWorldMatrix().transformDirection(Vector3f(0f, 0f, -1f)).normalize())
-            shader.setUniform("${ShaderUniforms.LIGHT_COLOR}[$i]", Vector3f(linear(light.color[0]), linear(light.color[1]), linear(light.color[2])).mul(light.intensity))
+        lights.forEachIndexed { i, light ->
+            shader.setUniform("${ShaderUniforms.LIGHT_POSITION}[$i]", light.position)
+            shader.setUniform("${ShaderUniforms.LIGHT_DIRECTION}[$i]", light.direction)
+            shader.setUniform("${ShaderUniforms.LIGHT_COLOR}[$i]", light.color)
             shader.setUniform("${ShaderUniforms.LIGHT_RANGE}[$i]", light.range)
-            shader.setUniform("${ShaderUniforms.LIGHT_KIND}[$i]", if (light.lightKind == LightKinds.DIRECTIONAL) 0 else 1)
+            shader.setUniform("${ShaderUniforms.LIGHT_KIND}[$i]", if (light.directional) DIRECTIONAL_KIND else POINT_KIND)
         }
         val frustum = FrustumIntersection(Matrix4f(camera.getProjectionMatrix()).mul(camera.getViewMatrix()))
         culledObjects = 0

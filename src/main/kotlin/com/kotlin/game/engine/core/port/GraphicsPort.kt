@@ -14,6 +14,10 @@ interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
     val shaderError: String?
     val drawCalls: Int
     val triangles: Int
+    /** Reloadable scene shader sources of this backend. */
+    val sceneShaderSources: ShaderSourcePaths
+    /** GPU time of the most recently completed scene render, or null when the backend cannot measure it yet. */
+    val gpuMilliseconds: Double?
 
     /** Clears the window framebuffer before UI and scene drawing. */
     fun beginFrame(width: Int, height: Int)
@@ -30,7 +34,7 @@ interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
     /** Creates an offscreen target for the editor viewport. */
     fun createViewport(): ViewportSurface
 
-    /** Reloads the backend's scene shaders from a directory. */
+    /** Reloads the backend's scene shaders, [sceneShaderSources], from a directory. */
     fun reloadShaders(directory: Path): Boolean
 
     /** Replaces shader sources for a diagnostic or live editing session. */

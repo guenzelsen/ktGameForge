@@ -39,10 +39,11 @@ object GameplaySmokeTest {
         check(!scene.completed)
         editor.play()
         check(scene.objects().first { it.name == "Door" }.transform.position.y == initialDoorY)
-        check(!renderer.reloadShaderSources(Result.success(shaderSource("vertex.vert")), Result.success("invalid GLSL")))
+        val sources = renderer.sceneShaderSources
+        check(!renderer.reloadShaderSources(Result.success(shaderSource(sources.vertex)), Result.success("invalid GLSL")))
         check(!renderer.shaderError.isNullOrBlank())
         renderer.render(scene, Camera(1920, 1080)) // Last working program must still render.
-        check(renderer.reloadShaderSources(Result.success(shaderSource("vertex.vert")), Result.success(shaderSource("fragment.frag"))))
+        check(renderer.reloadShaderSources(Result.success(shaderSource(sources.vertex)), Result.success(shaderSource(sources.fragment))))
         println("Gameplay smoke passed: imported texture, prefab, distance limit, pickup/drop, plate, door, exit, restart, shader failure/recovery")
     }
 

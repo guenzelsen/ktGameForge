@@ -33,7 +33,7 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
     private companion object {
         const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
         const val APPLICATION_NAME = "Kotlin Engine Vulkan editor"
-        const val OPENGL_HINT = "Launch with --opengl to use OpenGL."
+        const val OPENGL_HINT = "Launch with --legacy to use OpenGL."
     }
 
     private var instanceValue: VkInstance? = null

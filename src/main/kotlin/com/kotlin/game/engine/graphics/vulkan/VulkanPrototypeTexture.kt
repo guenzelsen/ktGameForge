@@ -38,6 +38,18 @@ internal class VulkanPrototypeTexture(
         const val CHECKER_WIDTH = 2
         const val CHECKER_HEIGHT = 2
         const val CHANNELS = 4
+        private const val OPAQUE_WHITE = 0xff.toByte()
+
+        /** A 1×1 opaque white image, bound for untextured meshes as OpenGL binds its white texture. */
+        fun white(device: VkDevice, physicalDevice: VkPhysicalDevice, queue: VkQueue, queueFamily: Int): VulkanPrototypeTexture {
+            val pixels = MemoryUtil.memAlloc(CHANNELS)
+            try {
+                repeat(CHANNELS) { pixels.put(it, OPAQUE_WHITE) }
+                return VulkanPrototypeTexture(device, physicalDevice, queue, queueFamily, 1, 1, pixels)
+            } finally {
+                MemoryUtil.memFree(pixels)
+            }
+        }
 
         /** Decodes an asset texture and uploads it with the engine's scene UV orientation. */
         fun fromFile(device: VkDevice, physicalDevice: VkPhysicalDevice, queue: VkQueue, queueFamily: Int,

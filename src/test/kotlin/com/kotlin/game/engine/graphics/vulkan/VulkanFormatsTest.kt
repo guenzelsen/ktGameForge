@@ -3,6 +3,7 @@ package com.kotlin.game.engine.graphics.vulkan
 import org.lwjgl.vulkan.VK10
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -25,5 +26,13 @@ class VulkanFormatsTest {
     fun sceneTargetUsesSrgbEncoding() {
         assertTrue(VulkanFormats.isSrgb(VulkanFormats.SCENE_FORMAT))
         assertFalse(VulkanFormats.isCapturable(VK10.VK_FORMAT_A2B10G10R10_UNORM_PACK32))
+    }
+
+    @Test
+    fun depthStencilFallsBackToD24WhenD32StencilIsUnsupported() {
+        assertEquals(VK10.VK_FORMAT_D32_SFLOAT_S8_UINT, VulkanFormats.chooseDepthStencil { true })
+        assertEquals(VK10.VK_FORMAT_D24_UNORM_S8_UINT,
+            VulkanFormats.chooseDepthStencil { it == VK10.VK_FORMAT_D24_UNORM_S8_UINT })
+        assertFailsWith<IllegalStateException> { VulkanFormats.chooseDepthStencil { false } }
     }
 }

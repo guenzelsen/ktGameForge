@@ -6,17 +6,18 @@ import org.lwjgl.vulkan.VkDevice
 import org.lwjgl.vulkan.VkFramebufferCreateInfo
 import org.lwjgl.vulkan.VkPhysicalDevice
 
-/** Owns the size-dependent scene colour image, depth image, and framebuffer for one viewport size. */
+/** Owns the size-dependent scene colour image, depth-stencil image, and framebuffer for one viewport size. */
 internal class VulkanViewportTarget(
     private val device: VkDevice,
     physicalDevice: VkPhysicalDevice,
     renderPass: Long,
     format: Int,
+    depthFormat: Int,
     val width: Int,
     val height: Int,
 ) : AutoCloseable {
     private var color: VulkanPrototypeSurface? = null
-    private var depth: VulkanPrototypeDepth? = null
+    private var depth: VulkanDepthImage? = null
     var framebuffer = VK10.VK_NULL_HANDLE
         private set
 
@@ -28,7 +29,7 @@ internal class VulkanViewportTarget(
         require(width > 0 && height > 0) { "Viewport target dimensions must be positive." }
         try {
             color = VulkanPrototypeSurface(device, physicalDevice, format, width, height)
-            depth = VulkanPrototypeDepth(device, physicalDevice, width, height)
+            depth = VulkanDepthImage(device, physicalDevice, depthFormat, width, height)
             MemoryStack.stackPush().use { stack ->
                 val info = VkFramebufferCreateInfo.calloc(stack)
                     .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)

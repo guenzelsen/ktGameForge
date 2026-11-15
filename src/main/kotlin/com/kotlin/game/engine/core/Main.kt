@@ -18,8 +18,8 @@ private const val WINDOW_TITLE = "Kotlin Engine"
 private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
 private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
 private const val VULKAN_PROBE_FLAG = "--vulkan-probe"
-private const val VULKAN_FLAG = "--vulkan"
-private const val OPENGL_FLAG = "--opengl"
+private const val LEGACY_FLAG = "--legacy"
+private const val VSYNC_FLAG = "--vsync"
 private const val VULKAN_RESIZE_SMOKE_FLAG = "--vulkan-resize-smoke"
 private const val EXPORT_PROJECT_ARGUMENT = "--export-project="
 private const val PROJECT_ARGUMENT = "--project="
@@ -27,7 +27,7 @@ private const val WINDOW_ARGUMENT = "--window="
 private const val UI_SCALE_ARGUMENT = "--ui-scale="
 private val SMOKE_ARGUMENTS = setOf("--smoke-test", "--editor-smoke-test", "--gameplay-smoke-test")
 
-/** Selects the desktop backend and starts the application. */
+/** Selects the desktop backend (Vulkan, or OpenGL with `--legacy`) and starts the application. */
 fun main(args: Array<String>) {
     if (PHYSICS_BENCHMARK_FLAG in args) return PhysicsBenchmark.run()
     if (EDITOR_BENCHMARK_FLAG in args) return EditorBenchmark.run()
@@ -49,20 +49,15 @@ fun main(args: Array<String>) {
         width to height
     } ?: (WINDOW_WIDTH to WINDOW_HEIGHT)
     val smokeRun = args.any { it in SMOKE_ARGUMENTS }
-    require(VULKAN_FLAG !in args || OPENGL_FLAG !in args) { "Choose either --vulkan or --opengl." }
-    val vulkanRequired = VULKAN_FLAG in args
-    val useVulkan = vulkanRequired || (OPENGL_FLAG !in args && !settings.gameMode)
-    if (useVulkan) require(!settings.gameMode) {
-        "Standalone Vulkan game mode is not available yet; launch the Vulkan editor and use Play in its viewport."
-    }
-    val vulkan = if (useVulkan) openVulkanEditor(windowSize, VULKAN_RESIZE_SMOKE_FLAG in args, vulkanRequired) else null
+    // Vulkan is the default for editor and game; --legacy selects the OpenGL backend instead.
+    val vulkan = if (LEGACY_FLAG !in args) openVulkan(windowSize, VULKAN_RESIZE_SMOKE_FLAG in args) else null
     if (vulkan != null) {
         val (window, vulkanBackend) = vulkan
         window.use {
             vulkanBackend.use { backend ->
                 val uiScale = args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
                     ?: window.contentScale
-                GuiSystem(backend, editor = true, uiScale = uiScale).use { gui ->
+                GuiSystem(backend, editor = !settings.gameMode, uiScale = uiScale).use { gui ->
                     Input(window.handle).use { input ->
                         EngineApplication(settings, args, window, gui, input, backend).run()
                     }
@@ -71,7 +66,8 @@ fun main(args: Array<String>) {
         }
         return
     }
-    OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second, vsync = !smokeRun).use { window ->
+    // Smoke runs disable V-sync unless --vsync asks for presentation matching Vulkan's FIFO swapchain.
+    OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second, vsync = !smokeRun || VSYNC_FLAG in args).use { window ->
         val uiScale = args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
             ?: window.contentScale
         GuiSystem(OpenGlImGuiBackend(window.handle), !settings.gameMode, uiScale).use { gui ->
@@ -85,27 +81,19 @@ fun main(args: Array<String>) {
 }
 
 /**
- * Opens the Vulkan window and editor backend.
+ * Opens the Vulkan window and the backend shared by the editor and game.
  *
- * Returns null after printing the reason when Vulkan cannot start and [required] is false, so the caller can
- * fall back to OpenGL; with an explicit `--vulkan` the startup error propagates instead.
+ * Startup errors propagate; OpenGL is only used when `--legacy` is passed.
  */
-private fun openVulkanEditor(
+private fun openVulkan(
     windowSize: Pair<Int, Int>,
     exerciseResize: Boolean,
-    required: Boolean,
-): Pair<VulkanWindow, VulkanEditorAdapter>? {
-    var window: VulkanWindow? = null
+): Pair<VulkanWindow, VulkanEditorAdapter> {
+    val window = VulkanWindow(WINDOW_TITLE, windowSize.first, windowSize.second)
     try {
-        val created = VulkanWindow(WINDOW_TITLE, windowSize.first, windowSize.second)
-        window = created
-        return created to VulkanEditorAdapter(created, exerciseResize)
-    } catch (error: VirtualMachineError) {
-        throw error
+        return window to VulkanEditorAdapter(window, exerciseResize)
     } catch (error: Throwable) {
-        window?.close()
-        if (required) throw error
-        System.err.println("Vulkan editor unavailable, falling back to OpenGL: ${error.message}")
-        return null
+        window.close()
+        throw error
     }
 }

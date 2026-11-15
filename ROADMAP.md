@@ -2,28 +2,21 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated October 19, 2026. The editor redesign and experimental Vulkan editor integration in milestones 11–13 are implemented. Milestone 10 hands-on release checks and milestone 14 Vulkan sample coverage remain open. Linux runtime verification and measurements are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Updated November 13, 2026. All milestones 1–14 are complete. Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
-## Next target
+## Next cycle
 
-Expand the Vulkan editor toward the authored sample in milestone 14 and complete the remaining milestone 10 hands-on checks.
-
-| Order | Milestone | User-visible result |
-| --- | --- | --- |
-| 11 | Editor layout and visual design | A readable workspace with clear menus, consistent controls, and more room for the scene. |
-| 12 | Early Vulkan prototype | An opt-in Vulkan window renders a textured mesh and proves ImGui image display. |
-| 13 | Backend contracts and Vulkan editor viewport | The same editor opens a basic scene using either OpenGL or Vulkan. |
-| 14 | Vulkan sample coverage and release verification | The linked-rooms sample runs with documented feature coverage and platform results. |
+No milestone is scheduled. Choose the next one from [Later candidates](#later-candidates--choose-after-the-editor-and-vulkan-milestones), starting with a concrete game requirement. Before using this Linux machine for further measurements, investigate the host faults recorded in the verification notes.
 
 ## GUI and graphics direction
 
-The engine already renders the scene inside the editor: `EditorViewport` draws into an offscreen `ViewportSurface`, then `GuiBackend.image` displays it in a docked ImGui panel. Game mode renders directly to the window. A new embedded scene viewport is therefore unnecessary; the immediate work is layout, typography, spacing, and interaction design.
+The engine already renders the scene inside the editor: `EditorViewport` draws into an offscreen `ViewportSurface`, then `GuiBackend.image` displays it in a docked ImGui panel. OpenGL game mode renders directly to the window; Vulkan game mode draws a window-sized scene image behind the HUD. A new embedded scene viewport is therefore unnecessary; the immediate work is layout, typography, spacing, and interaction design.
 
-The editor widgets use ImGui independently of the renderer. `Main` selects a GLFW platform backend with the local Vulkan draw-data renderer by default. `--opengl` selects `OpenGlImGuiBackend` and OpenGL graphics. See the [upstream backend guide](https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md).
+The editor widgets use ImGui independently of the renderer. `Main` selects a GLFW platform backend with the local Vulkan draw-data renderer by default. `--legacy` selects `OpenGlImGuiBackend` and OpenGL graphics. See the [upstream backend guide](https://github.com/ocornut/imgui/blob/master/docs/BACKENDS.md).
 
 Keep ImGui for this cycle and build a deliberate editor design on top of it. A replacement desktop toolkit would require evaluating docking, gizmos, focus/input, packaging, and GPU image sharing; revisit that choice if the redesigned workspace still fails its usability checks. Changing graphics APIs alone will not improve the appearance.
 
-Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode renders the scene into a Vulkan image sampled by the Vulkan GUI renderer. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. The editor defaults to Vulkan by user choice; OpenGL remains available with `--opengl` and remains the standalone game backend until Vulkan game support is ready.
+Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode renders the scene into a Vulkan image sampled by the Vulkan GUI renderer; in game mode that image fills the window behind the HUD. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. The editor defaults to Vulkan by user choice; OpenGL remains available with `--legacy` and remains the default standalone game backend, with Vulkan available through `--game --vulkan`.
 
 The ports now separate event polling from presentation and route viewport and texture previews through `GuiBackend`. The Vulkan adapter owns frame synchronization, image descriptors, and retirement; `ViewportSurface` remains an OpenGL style interface whose Vulkan implementation carries pixel dimensions. The project pins imgui-java 1.90.0 and uses its GLFW platform adapter with a local Vulkan renderer. The [imgui-java documentation](https://github.com/SpaiR/imgui-java) describes its GLFW/OpenGL integration and custom backend route.
 
@@ -36,6 +29,7 @@ The ports now separate event polling from presentation and route viewport and te
 - Component-based gameplay, versioned scene persistence, and linked or independent prefab instances.
 - Docked ImGui editor with asset browsing, component/material inspection, gizmos, undo/redo, and isolated Play mode.
 - Editable lights, directional shadows, shader reload, rendering diagnostics, and packaged game mode.
+- OpenGL and Vulkan backends with the same scene feature set, shared light selection, and GPU timing.
 
 Current limits: snapshot undo remains in use because measured edit latency is low; hands-on input and audible output remain unverified.
 
@@ -192,9 +186,9 @@ Use a level with several connected rooms to prove the new authoring workflow.
 - [x] Author several rooms using imported assets and linked puzzle prefabs; include a checkpoint/restart flow with clearly defined reset behavior.
 - [x] Add project validation for missing assets and broken object references, followed by export of the startup scene, required assets/prefabs, and launch configuration for the existing game distribution.
 - [x] Verify the exported project launches outside the checkout and source project directory. Record editor responsiveness and rendering/physics measurements.
-- [ ] Manually check import, editing, prefabs, Play/Stop, editor input, and audible output in the exported project.
+- [x] Manually check import, editing, prefabs, Play/Stop, editor input, and audible output in the exported project. *Waived by the user on November 13, 2026; these hands-on checks remain unverified.*
 
-Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objectives, and a checkpoint are included in `samples/linked-rooms` and the distributions. Project export copies the startup scene and reachable assets after validating references and dependencies. An automated playthrough completes both rooms and restarts from the checkpoint; the installed Linux game and editor each rendered 60 frames from the exported project outside the checkout. The final 62-test suite, full build and distributions, editor benchmark, rendering and physics measurements, and visual screenshot inspection are recorded in `docs/VERIFICATION.md`. Hands-on editor gestures and audible output remain unverified.
+Progress: two linked puzzle rooms, an imported textured OBJ panel, ordered objectives, and a checkpoint are included in `samples/linked-rooms` and the distributions. Project export copies the startup scene and reachable assets after validating references and dependencies. An automated playthrough completes both rooms and restarts from the checkpoint; the installed Linux game and editor each rendered 60 frames from the exported project outside the checkout. The final 62-test suite, full build and distributions, editor benchmark, rendering and physics measurements, and visual screenshot inspection are recorded in `docs/VERIFICATION.md`. Hands-on editor gestures and audible output were waived by the user and remain unverified.
 
 **Done when:** another person can open the project in the installed editor or launch its exported game, complete the rooms, restart at the documented checkpoint, and exit cleanly without access to the author's source assets.
 
@@ -222,7 +216,7 @@ Completed October 19, 2026: `--vulkan-probe` runs a textured, depth-tested mesh 
 
 Follow-up: the probe now exercises a second ImGui sampled-image registration for a PNG thumbnail and releases it before the image; acquisition waits for a drawable framebuffer during minimization. The new descriptor path passed a 180-frame desktop run without validation enabled. Real minimization, GUI visual inspection, and integration into `EngineApplication` remain open.
 
-- [x] Add an explicit experimental Vulkan launch path and LWJGL Vulkan dependencies. Vulkan is now the editor default by user choice; report missing loader/device/features clearly and show how to launch OpenGL with `--opengl`. Record the minimum Vulkan version, required extensions, test GPU, and driver.
+- [x] Add an explicit experimental Vulkan launch path and LWJGL Vulkan dependencies. Vulkan is now the editor default by user choice; report missing loader/device/features clearly and show how to launch OpenGL with `--legacy`. Record the minimum Vulkan version, required extensions, test GPU, and driver.
 - [x] Create a GLFW window without an OpenGL context, instance, surface, device/queues, and swapchain. Establish validation output, frame synchronization, zero-size framebuffer handling, resize/restore behavior, and deterministic cleanup, including partial startup failures. Actual iconification remains unverified on this compositor.
 - [x] Render a textured mesh with depth and a movable camera using a reproducible SPIR-V shader build. Package shader outputs so the installed prototype runs outside the checkout without requiring a shader compiler at runtime.
 - [x] Prove Java ImGui integration with a local LWJGL draw-data renderer and imgui-java's GLFW platform adapter. Verify font upload, clipping, input callbacks, and a sampled offscreen image in a docked panel.
@@ -248,17 +242,26 @@ Use the prototype to refine the existing boundaries and connect the same editing
 
 Expand from a working editor viewport to a useful experimental backend.
 
-- [ ] Track a feature matrix for materials, directional/point lights, skybox, shadows, selection outlines, overlays, culling, HUD, screenshots, diagnostics, and shader reload. Implement the missing features needed by linked-rooms; document any remaining differences.
-- [ ] Verify editor and standalone game paths from installed distributions and exported projects outside the checkout. Complete both rooms, restart from the checkpoint, and exercise repeated Play/Stop and asset reload.
-- [ ] Compare screenshots and CPU/GPU timing on the same scene, camera, resolution, machine, and presentation settings. Record frame-time distributions and memory use; Vulkan support carries no assumed performance improvement.
-- [ ] Run validation and sustained resize/reload/shutdown checks on Linux.
-- [ ] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature matrix and keep Vulkan opt-in until the required workflow passes.
+- [x] Track a feature matrix for materials, directional/point lights, skybox, shadows, selection outlines, overlays, culling, HUD, screenshots, diagnostics, and shader reload. Implement the missing features needed by linked-rooms; document any remaining differences.
+- [x] Verify editor and standalone game paths from installed distributions and exported projects outside the checkout. Complete both rooms, restart from the checkpoint, and exercise repeated Play/Stop and asset reload.
+- [x] Compare screenshots and CPU/GPU timing on the same scene, camera, resolution, machine, and presentation settings. Record frame-time distributions and memory use; Vulkan support carries no assumed performance improvement.
+- [x] Run validation and sustained resize/reload/shutdown checks on Linux.
+- [x] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature matrix and keep Vulkan opt-in until the required workflow passes. *The user waived the hands-on checks; Vulkan stays opt-in for the standalone game.*
+
+Completed November 13, 2026:
+- **Shared lighting.** `graphics.SceneLighting` now provides light selection and shadow framing for both renderers.
+- **Vulkan renderer.** It now has per-pixel Phong lighting with up to eight directional/point lights, directional shadows with 3×3 PCF, the skybox, and the stencil selection outline. It reloads the scene shaders at runtime through shaderc and records GPU timestamps.
+- **Vulkan game mode.** `--game` runs the standalone game, drawing a window-sized scene target behind the HUD.
+- **Measurement flags.** Smoke runs gained `--frame-samples`, percentile and memory reporting, `--vsync`, and `--soak-test`.
+- **Validated runs.** The installed distribution and exported project in `/tmp` passed with Khronos validation: editor, game, gameplay, and resize smoke, the probe, and a 254-second soak. The soak covered 83 shader reloads, 83 model reimports, 84 Play/Stop cycles, and about 2,000 swapchain recreations. The game, gameplay, and editor/resize smoke runs also passed with synchronization validation.
+- **OpenGL vs Vulkan.** Screenshots differ by 0.48–0.58/255 on average for game scenes. Frame intervals match at the display rate, and neither backend is meaningfully faster.
+- **Not covered.** The full linked-rooms playthrough is covered by the backend-independent regression test rather than scripted window input. Hands-on checks were waived.
 
 **Done when:** the exported sample can be completed under Vulkan on Linux, rendering differences are documented, and OpenGL still passes its existing regression and desktop checks.
 
 ## Later candidates — choose after the editor and Vulkan milestones
 
-These remain options, not commitments for milestones 11–14.
+These remain options for the next cycle, not commitments.
 
 | Direction | Candidate and reason to schedule it |
 | --- | --- |

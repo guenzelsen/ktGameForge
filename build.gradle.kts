@@ -37,6 +37,7 @@ dependencies {
     implementation("org.lwjgl", "lwjgl-vulkan") // Experimental Vulkan backend
     implementation("org.lwjgl", "lwjgl-stb")
     implementation("org.lwjgl", "lwjgl-assimp")
+    implementation("org.lwjgl", "lwjgl-shaderc") // Runtime GLSL compilation for Vulkan shader reload
 
     // Native Binaries
     runtimeOnly("org.lwjgl", "lwjgl", classifier = lwjglNatives)
@@ -44,6 +45,7 @@ dependencies {
     runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-assimp", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-shaderc", classifier = lwjglNatives)
 
     // Math Library
     implementation("org.joml:joml:$jomlVersion")

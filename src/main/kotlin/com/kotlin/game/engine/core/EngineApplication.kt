@@ -34,12 +34,12 @@ class EngineApplication(
         const val SMOKE_TEST_FLAG = "--smoke-test"
         const val EDITOR_SMOKE_TEST_FLAG = "--editor-smoke-test"
         const val GAMEPLAY_SMOKE_TEST_FLAG = "--gameplay-smoke-test"
+        const val SOAK_TEST_FLAG = "--soak-test"
         const val SCREENSHOT_FLAG = "--screenshot="
+        const val FRAME_SAMPLES_ARGUMENT = "--frame-samples="
         const val SAMPLE_SCENE = "scenes/sample.scene.json"
         const val SMOKE_WARMUP_FRAMES = 10
-        const val SMOKE_TOTAL_FRAMES = 60
-        const val SCREENSHOT_FRAME = SMOKE_TOTAL_FRAMES - 1
-        const val SMOKE_P95_INDEX = 47
+        const val DEFAULT_FRAME_SAMPLES = 50
         const val MILLISECONDS_PER_SECOND = 1000f
         const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
     }
@@ -54,12 +54,19 @@ class EngineApplication(
     private val fixedStepClock = FixedStepClock()
     private val smokeTest = args.any { it in setOf(SMOKE_TEST_FLAG, EDITOR_SMOKE_TEST_FLAG, GAMEPLAY_SMOKE_TEST_FLAG) }
     private val screenshotPath = args.firstOrNull { it.startsWith(SCREENSHOT_FLAG) }?.substringAfter('=')?.let(Path::of)
+    private val frameSamples = args.firstOrNull { it.startsWith(FRAME_SAMPLES_ARGUMENT) }?.substringAfter('=')?.toInt()
+        ?.also { require(it > 0) { "--frame-samples must be positive" } } ?: DEFAULT_FRAME_SAMPLES
+    private val smokeTotalFrames = SMOKE_WARMUP_FRAMES + frameSamples
+    /** Captured on the last smoke frame, after every measured frame has been drawn. */
+    private val screenshotFrame = smokeTotalFrames - 1
+    private val gpuFrames = mutableListOf<Double>()
     private val measuredFrames = mutableListOf<Float>()
     private val physicsFrames = mutableListOf<Double>()
     private val renderTimes = mutableListOf<Double>()
     private lateinit var editorUi: EditorUi
     private var viewport: EditorViewport? = null
     private var editorSmoke: EditorSmokeTest? = null
+    private var soak: SoakTest? = null
     private var renderedFrames = 0
     private var previousMode = EditorSession.Mode.EDIT
 
@@ -76,6 +83,7 @@ class EngineApplication(
                 runFrame()
             }
             if (smokeTest) reportSmokeMetrics()
+            soak?.report()
         } finally {
             if (!smokeTest && !settings.gameMode) viewport?.let { runCatching { preferences.save(it.camera.position, it.camera.rotation) } }
             audio.close()
@@ -84,7 +92,7 @@ class EngineApplication(
             assets.close()
         }
         if (smokeTest) {
-            check(renderedFrames >= SMOKE_TOTAL_FRAMES) { "Smoke test ended after only $renderedFrames frames" }
+            check(renderedFrames >= smokeTotalFrames) { "Smoke test ended after only $renderedFrames frames" }
             println("Smoke test completed: rendered $renderedFrames frames and shut down cleanly")
         }
     }
@@ -116,6 +124,10 @@ class EngineApplication(
             input.setCursorMode(true)
         }
         editorSmoke = if (EDITOR_SMOKE_TEST_FLAG in args) EditorSmokeTest(editorUi.session, assets, checkNotNull(viewport)) else null
+        if (SOAK_TEST_FLAG in args) {
+            require(!settings.gameMode && smokeTest) { "--soak-test runs in the editor together with --smoke-test" }
+            soak = SoakTest(editorUi.session, assets, graphics)
+        }
         if (GAMEPLAY_SMOKE_TEST_FLAG in args) {
             GameplaySmokeTest.run(editorUi.session, assets, graphics)
             resetPlayer()
@@ -129,6 +141,7 @@ class EngineApplication(
         val frameStart = System.nanoTime()
 
         editorSmoke?.advance(renderedFrames)
+        soak?.advance(renderedFrames)
         gui.update(Time.deltaTime) { editorSmoke?.queueInput(renderedFrames) }
         if (!settings.gameMode) {
             editorUi.render()
@@ -141,12 +154,13 @@ class EngineApplication(
             measuredFrames.add(Time.deltaTime * MILLISECONDS_PER_SECOND)
             physicsFrames.add(scene.physicsMilliseconds)
             renderTimes.add((System.nanoTime() - frameStart) / NANOSECONDS_PER_MILLISECOND)
+            graphics.gpuMilliseconds?.let(gpuFrames::add)
         }
         input.update()
         window.present()
         window.pollEvents()
         renderedFrames++
-        if (smokeTest && renderedFrames >= SMOKE_TOTAL_FRAMES) window.requestClose()
+        if (smokeTest && renderedFrames >= smokeTotalFrames) window.requestClose()
     }
 
     private fun updateSimulation() {
@@ -196,7 +210,7 @@ class EngineApplication(
         gui.render()
         if (smokeTest) {
             graphics.checkError()
-            if (renderedFrames == SCREENSHOT_FRAME) screenshotPath?.let { graphics.screenshot(it, width, height) }
+            if (renderedFrames == screenshotFrame) screenshotPath?.let { graphics.screenshot(it, width, height) }
         }
     }
 
@@ -210,9 +224,13 @@ class EngineApplication(
     }
 
     private fun reportSmokeMetrics() {
-        println("Measured 50 frames after 10 warmups: frame mean %.3f ms, p95 %.3f ms, CPU frame %.3f ms, physics %.3f ms".format(
-            measuredFrames.average(), measuredFrames.sorted().getOrElse(SMOKE_P95_INDEX) { 0f }, renderTimes.average(), physicsFrames.average()))
+        val frames = FrameStatistics.of(measuredFrames.map(Float::toDouble))
+        val cpu = FrameStatistics.of(renderTimes)
+        println("Measured ${measuredFrames.size} frames after $SMOKE_WARMUP_FRAMES warmups: frame $frames; CPU frame $cpu; physics mean %.3f ms"
+            .format(physicsFrames.average()))
+        println(if (gpuFrames.isEmpty()) "GPU scene time unavailable" else "GPU scene ${FrameStatistics.of(gpuFrames)} (${gpuFrames.size} samples)")
         println("Scene draws=${graphics.drawCalls}, triangles=${graphics.triangles}, culled=${graphics.culledObjects}, overlap candidates=${scene.collisionPairChecks}")
+        println(MemoryReport.current())
         println(graphics.deviceDescription())
     }
 }

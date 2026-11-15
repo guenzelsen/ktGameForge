@@ -19,6 +19,20 @@ internal object VulkanFormats {
         VK10.VK_FORMAT_R8G8B8A8_UNORM,
     )
 
+    /** Depth-only format of the directional shadow map; sampled by the scene shader. */
+    const val SHADOW_FORMAT = VK10.VK_FORMAT_D32_SFLOAT
+
+    /** Depth-stencil formats for the scene target in preference order; the stencil drives selection outlines. */
+    val PREFERRED_DEPTH_STENCIL_FORMATS = listOf(
+        VK10.VK_FORMAT_D32_SFLOAT_S8_UINT,
+        VK10.VK_FORMAT_D24_UNORM_S8_UINT,
+    )
+
+    /** Picks the first depth-stencil format that [supported] accepts as an optimal-tiling attachment. */
+    fun chooseDepthStencil(supported: (Int) -> Boolean): Int =
+        PREFERRED_DEPTH_STENCIL_FORMATS.firstOrNull(supported)
+            ?: error("The Vulkan device supports neither D32_SFLOAT_S8_UINT nor D24_UNORM_S8_UINT depth-stencil attachments.")
+
     /** True when the hardware converts shader output from linear to sRGB on write. */
     fun isSrgb(format: Int) = format in SRGB_FORMATS
 

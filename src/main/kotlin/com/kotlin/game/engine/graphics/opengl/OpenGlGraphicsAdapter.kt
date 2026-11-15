@@ -19,6 +19,7 @@ import java.nio.file.Path
 class OpenGlGraphicsAdapter : GraphicsPort {
     override val capabilities = GraphicsCapabilities.OPENGL
     private val renderer = MasterRenderer()
+    private val gpuTimer = OpenGlGpuTimer()
 
     override var culling: Boolean
         get() = renderer.culling
@@ -27,6 +28,8 @@ class OpenGlGraphicsAdapter : GraphicsPort {
     override val shaderError: String? get() = renderer.shaderError
     override val drawCalls: Int get() = RenderStats.drawCalls
     override val triangles: Int get() = RenderStats.triangles
+    override val sceneShaderSources = MasterRenderer.SHADER_SOURCES
+    override val gpuMilliseconds: Double? get() = gpuTimer.lastMilliseconds
 
     override fun beginFrame(width: Int, height: Int) {
         GL11.glViewport(0, 0, width, height)
@@ -34,7 +37,14 @@ class OpenGlGraphicsAdapter : GraphicsPort {
     }
 
     override fun resetStats() = RenderStats.reset()
-    override fun render(scene: Scene, camera: Camera) = renderer.render(scene, camera)
+    override fun render(scene: Scene, camera: Camera) {
+        gpuTimer.begin()
+        try {
+            renderer.render(scene, camera)
+        } finally {
+            gpuTimer.end()
+        }
+    }
     override fun outline(obj: GameObject, camera: Camera) = renderer.outline(obj, camera)
     override fun createViewport(): ViewportSurface = OpenGlViewportSurface()
     override fun createMesh(data: MeshData): MeshResource = Mesh(
@@ -66,6 +76,7 @@ class OpenGlGraphicsAdapter : GraphicsPort {
     }
 
     override fun close() {
+        gpuTimer.close()
         renderer.cleanup()
         Texture.cleanup()
     }
