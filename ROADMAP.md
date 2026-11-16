@@ -6,7 +6,9 @@ Updated November 13, 2026. All milestones 1–14 are complete. Both graphics bac
 
 ## Next cycle
 
-No milestone is scheduled. Choose the next one from [Later candidates](#later-candidates--choose-after-the-editor-and-vulkan-milestones), starting with a concrete game requirement. Before using this Linux machine for further measurements, investigate the host faults recorded in the verification notes.
+Milestones 15–19 are scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
+
+**Before milestone 15:** investigate the host faults recorded in the verification notes (zram oops, JDK SIGSEGVs, Btrfs checksum errors). Do this before using this Linux machine to record new baselines. Run a memory test and a filesystem scrub. Record the outcome in `docs/VERIFICATION.md`, then rerun the milestone 14 smoke and soak checks as the baseline for this cycle.
 
 ## GUI and graphics direction
 
@@ -16,7 +18,7 @@ The editor widgets use ImGui independently of the renderer. `Main` selects a GLF
 
 Keep ImGui for this cycle and build a deliberate editor design on top of it. A replacement desktop toolkit would require evaluating docking, gizmos, focus/input, packaging, and GPU image sharing; revisit that choice if the redesigned workspace still fails its usability checks. Changing graphics APIs alone will not improve the appearance.
 
-Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode renders the scene into a Vulkan image sampled by the Vulkan GUI renderer; in game mode that image fills the window behind the HUD. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. The editor defaults to Vulkan by user choice; OpenGL remains available with `--legacy` and remains the default standalone game backend, with Vulkan available through `--game --vulkan`.
+Use one selected graphics API for both scene and ImGui rendering in each process. Vulkan mode renders the scene into a Vulkan image sampled by the Vulkan GUI renderer; in game mode that image fills the window behind the HUD. Avoid making OpenGL/Vulkan image sharing or CPU readback a dependency of ordinary viewport display. Vulkan is the default for both the editor and the standalone game by user choice; OpenGL remains available with `--legacy`.
 
 The ports now separate event polling from presentation and route viewport and texture previews through `GuiBackend`. The Vulkan adapter owns frame synchronization, image descriptors, and retirement; `ViewportSurface` remains an OpenGL style interface whose Vulkan implementation carries pixel dimensions. The project pins imgui-java 1.90.0 and uses its GLFW platform adapter with a local Vulkan renderer. The [imgui-java documentation](https://github.com/SpaiR/imgui-java) describes its GLFW/OpenGL integration and custom backend route.
 
@@ -246,7 +248,7 @@ Expand from a working editor viewport to a useful experimental backend.
 - [x] Verify editor and standalone game paths from installed distributions and exported projects outside the checkout. Complete both rooms, restart from the checkpoint, and exercise repeated Play/Stop and asset reload.
 - [x] Compare screenshots and CPU/GPU timing on the same scene, camera, resolution, machine, and presentation settings. Record frame-time distributions and memory use; Vulkan support carries no assumed performance improvement.
 - [x] Run validation and sustained resize/reload/shutdown checks on Linux.
-- [x] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature matrix and keep Vulkan opt-in until the required workflow passes. *The user waived the hands-on checks; Vulkan stays opt-in for the standalone game.*
+- [x] Close the remaining milestone 10 hands-on and audible-output checks where possible. Publish the supported feature matrix and keep Vulkan opt-in until the required workflow passes. *The user waived the hands-on checks. Vulkan was later made the default for the standalone game as well.*
 
 Completed November 13, 2026:
 - **Shared lighting.** `graphics.SceneLighting` now provides light selection and shadow framing for both renderers.
@@ -259,17 +261,81 @@ Completed November 13, 2026:
 
 **Done when:** the exported sample can be completed under Vulkan on Linux, rendering differences are documented, and OpenGL still passes its existing regression and desktop checks.
 
-## Later candidates — choose after the editor and Vulkan milestones
+## 15. Reliable puzzle physics
 
-These remain options for the next cycle, not commitments.
+Make thrown and stacked crates behave predictably. Today `PhysicsSystem` moves a box to its destination and rolls back the whole axis step on contact. Fast throws can tunnel through thin walls. Blocked objects stop up to one step short of a surface and can hover above floors. Movement checks and raycasts scan every scene object.
+
+- [x] Reproduce the failures first. Add deterministic tests for fast throws against a thin wall, a crate dropped from height, a three-crate stack, and a crate resting on a pressure plate. Record the current failures before changing behavior.
+- [x] Replace rollback with swept AABB movement. Move each axis to the time of impact, slide along the remaining motion, and report contact normals. Keep the fixed timestep and frame-rate-independent drag and friction.
+- [x] Resolve dynamic-versus-dynamic contacts so crates can push each other and stack without jitter or sinking. Add sleeping for resting bodies.
+- [x] Add a `kinematic` body type for scripted movers. It pushes and carries dynamic bodies, but it is not pushed back. Version the scene format and migrate existing files.
+- [x] Route movement queries and raycasts through `BroadPhase` if the 1,000-collider benchmark shows the linear scan dominates. Record before/after numbers either way.
+- [x] Decide whether incremental fixes are enough or whether a physics library is warranted. Record the measurements and the decision in `docs/ARCHITECTURE.md`.
+
+Completed November 16, 2026: `PhysicsSystemTest` reproduced tunnelling, hovering and stack gaps before the change and now passes at 30, 60 and 144 Hz. Movement is swept per axis (`AABB.sweep`), crates push each other and sleep when resting, and `kinematic` bodies (scene version 4) carry and push dynamic bodies; `Door` in the samples is kinematic. A `SpatialIndex` grid cut a 20-body step over 1,020 colliders from 4.70 ms to 1.58 ms; raycasts stay linear at 0.17 ms. Incremental fixes were judged sufficient and the decision is recorded in `docs/ARCHITECTURE.md`. The player is still outside the physics system (milestone 16). Hands-on throwing and stacking in a desktop session remain unverified.
+
+**Done when:** the reproduction tests pass at 30, 60, and 144 Hz render rates; a thrown crate never passes through a 0.1-unit wall; a three-crate stack settles within two seconds and stays still; and the linked-rooms playthrough test still passes.
+
+## 16. Player character controller
+
+Give the player movement that suits authored levels with ramps, steps, and moving floors. The current player is a camera-relative AABB without slope or step handling.
+
+- [ ] Introduce a capsule collider for the player. Add the capsule to the collider shapes, and keep box colliders for scene objects.
+- [ ] Add slope limits, step-up height, ground snapping on descents, and coyote time for jumps. Store these as tunable player settings in the scene.
+- [ ] Let the player stand on kinematic movers from milestone 15 and inherit their motion. Let the player push dynamic crates with a configurable force.
+- [ ] Separate the controller from `PlayerController` input handling so the player can be driven by tests and replays as well as by input.
+- [ ] Show the capsule, ground normal, and step probes as editor overlays. Add an inspector section for player settings.
+- [ ] Add regression tests for walking up a ramp at the slope limit, failing above it, stepping onto a 0.3-unit ledge, riding a platform, and pushing a crate.
+
+**Done when:** a test room with ramps, stairs, a ledge, and a moving platform can be traversed without snagging or jitter, at all three test frame rates, under both backends.
+
+## 17. glTF scene import
+
+Import authored props and room pieces with their hierarchy intact. `ModelLoader` currently reads the Assimp mesh array, ignores node transforms, and keeps only a diffuse color and texture per material.
+
+- [ ] Traverse the Assimp node tree. Apply node transforms, keep names, and map each node to a stable path so mesh references survive reimport. Existing OBJ references must keep working.
+- [ ] Import glTF 2.0 (`.gltf` and `.glb`), including embedded and external images. Map base color factor and texture into the existing material. Read normal, metallic-roughness, and emissive maps; store them for milestone 19 and report any that are not used yet.
+- [ ] Insert multi-node models as linked prefabs whose hierarchy mirrors the file. Generate box colliders from node bounds, with a per-node opt-out in import settings.
+- [ ] Extend the project catalog with glTF import settings (scale, up axis, collider generation). Extend dependency validation and export to cover `.bin` buffers and images.
+- [ ] Watch imported source files and offer automatic reimport through the existing failure-safe reimport path. Never replace a working asset with a failed import.
+- [ ] Test node transforms, renamed and removed nodes on reimport, missing buffers and images, `.glb` with embedded textures, and save/reopen after relocating the project.
+
+**Done when:** a multi-part glTF room piece imports into a project with its hierarchy, transforms, and textures. It saves and reopens after the project is moved, and it updates in place when its source file changes.
+
+## 18. Animation
+
+Replace teleporting and step-wise doors with authored motion. Use the same animation data for imported and editor-authored movement.
+
+- [ ] Import glTF node animations (translation, rotation, scale) into a backend-independent animation clip format with linear and step interpolation.
+- [ ] Add an `Animator` component with clip playback, looping, speed, and events at named times. Drive it from behaviors such as `Door` and a new moving platform. Sample on the fixed physics step so kinematic movers stay in sync with collisions.
+- [ ] Add a minimal keyframe editor in the inspector: record the selected object's transform at a time and scrub a timeline. Recorded keys use the same clip format as imported animations.
+- [ ] Keep animation state out of saved scenes except authored clips and settings. Reset it on Play/Stop and checkpoint restart.
+- [ ] Defer skinned meshes unless the sample game needs an animated character. If it does, plan GPU skinning for both backends as a separate milestone.
+- [ ] Test clip sampling, events, Play/Stop reset, checkpoint reset, and a platform carrying a crate and the player.
+
+**Done when:** doors and platforms in the sample animate smoothly from authored or imported clips, carry the player and crates without clipping, and reset correctly on restart under both backends.
+
+## 19. Ship the puzzle game
+
+Use milestones 15–18 in a finished, shareable game and set a visual target for it.
+
+- [ ] Author three or more rooms from imported glTF props. Include throwing across a gap, a crate stack to reach a ledge, a ramp, and a timed or moving platform. Keep the linked-rooms rooms as the opening.
+- [ ] Choose a visual target with reference screenshots. Implement only what it requires, likely normal maps from milestone 17 and distance fog, in both backends. Update the feature matrix in `docs/VERIFICATION.md`.
+- [ ] Add a title screen, pause menu with restart-from-checkpoint and quit, and a completion screen. Show controls from the current input bindings.
+- [ ] Extend the automated playthrough to the new rooms using the milestone 16 test driver, and rerun the soak test on the larger project.
+- [ ] Run the exported game from release archives on Linux, Windows, and macOS (MoltenVK). Record which platforms were verified on hardware and which only in CI.
+- [ ] Have someone other than the author play the exported game from start to finish. Record their issues and fix the blocking ones. This hands-on check is required for this milestone.
+
+**Done when:** a player without the source checkout can download the release, launch it on at least two desktop platforms, finish every room, restart from checkpoints, and quit cleanly. Screenshots, measurements, and remaining limits are recorded.
+
+## Later candidates
+
+These remain options for a later cycle, not commitments.
 
 | Direction | Candidate and reason to schedule it |
 | --- | --- |
-| Import and iteration | glTF with node transforms/materials, then animation; automatic asset reload after explicit reimport is reliable. The current loader reads mesh arrays without traversing node transforms, so format support needs more than another file extension. |
-| Physics reliability | Swept collision tests for fast throws and thin walls, contact resolution and stable stacking. Current movement checks the destination box and rolls back an axis on collision; reproduce failures before choosing incremental fixes or a physics library. |
-| Physics performance | Extend broad-phase queries to movement and raycasts if profiling justifies it. Current overlap events use `BroadPhase`, while movement collision checks and raycasts still scan scene objects. |
-| Character games | Capsule movement, slopes/steps, animation blending, navigation and AI once the sample needs characters. |
-| Appearance | Normal maps, richer materials, particles and fog; HDR/bloom requires an HDR target and tone mapping. Choose a visual target before expanding the renderer. |
+| Character games | Skinned meshes, animation blending, navigation and AI once a game needs characters beyond the player. |
+| Appearance | Richer materials, particles; HDR/bloom requires an HDR target and tone mapping. Extend from the milestone 19 visual target. |
 | Larger worlds | Instancing, level of detail and streaming when representative scenes exceed measured frame or memory budgets. |
 | Additional backends | Consider APIs beyond OpenGL and Vulkan only when a target platform or game requires them; use the boundaries proven by milestones 12–14. |
 

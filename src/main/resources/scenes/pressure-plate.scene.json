@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 4,
   "objects": [
     {
       "id": "ff90b18b-ee85-57ea-8bac-38c4b3c2f7ea",
@@ -178,7 +178,7 @@
         },
         {
           "type": "rigidBody",
-          "body": "static",
+          "body": "kinematic",
           "gravity": false
         },
         {

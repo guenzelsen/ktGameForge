@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "objects": [
     {
       "id": "8db48b2e-79a7-5560-9869-66d049802adb",
@@ -360,7 +360,7 @@
             },
             {
               "type": "rigidBody",
-              "body": "static",
+              "body": "kinematic",
               "gravity": false
             },
             {
@@ -731,7 +731,7 @@
                 },
                 {
                   "type": "rigidBody",
-                  "body": "static",
+                  "body": "kinematic",
                   "gravity": false
                 },
                 {
@@ -1108,7 +1108,7 @@
             },
             {
               "type": "rigidBody",
-              "body": "static",
+              "body": "kinematic",
               "gravity": false
             },
             {
@@ -1479,7 +1479,7 @@
                 },
                 {
                   "type": "rigidBody",
-                  "body": "static",
+                  "body": "kinematic",
                   "gravity": false
                 },
                 {

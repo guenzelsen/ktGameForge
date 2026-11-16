@@ -1,3 +1,18 @@
+## Milestone 15 baseline — November 16, 2026
+
+`PhysicsSystemTest` reproduces the rollback-based movement in `PhysicsSystem` before any behavior change. Each case runs at 30, 60 and 144 Hz render rates through `FixedStepClock`.
+
+| Case | Result before the fix |
+| --- | --- |
+| Crate thrown at 120 units/s at a 0.1-unit wall | Fails: tunnels through the wall (steps are about 2 units). |
+| Crate dropped from 6 units | Fails: rests 0.005 above the floor (`0.50499773` against `0.5`). |
+| Three-crate stack | Fails: crate 1 rests at `1.505` against `1.5`; contacts leave a gap. |
+| Crate on a pressure plate | Passes: trigger overlap events do not depend on the movement code. It stays as a regression guard. |
+
+After the swept movement, bottom-up ordering, pushing, sleeping and kinematic bodies, all of these pass at 30, 60 and 144 Hz, together with push, sleep/wake, kinematic carry and push, and scene version 4 tests. The full suite, including the linked-rooms playthrough on the version 4 sample, passes.
+
+Movement-query cost (`--physics-benchmark`, 1,000 spaced static colliders plus 20 moving bodies, Linux amd64, Java 25, 16 CPUs): a scene step with 20 moving bodies took 4.70 ms with the linear scan and 1.58 ms with `SpatialIndex`. A raycast over 1,020 objects costs 0.17 ms and runs once per frame, so raycasts stay linear. The single `isColliding` probe (0.016 ms) exits on its first hit and does not represent the scan cost. The broad-phase overlap pass is unchanged at about 0.74 ms against 1.12 ms brute force.
+
 ## Milestone 14 completion — November 13, 2026
 
 Machine: Linux x86_64, AMD Ryzen 7 5800X3D, AMD Radeon RX 9070 XT. Vulkan uses Mesa RADV 26.2.6 (device API 1.4.354, loader 1.4.363); OpenGL uses radeonsi, OpenGL 4.6, Mesa 26.2.6. Microsoft OpenJDK 25.0.4.1. Validation runs load `VK_LAYER_KHRONOS_validation` through a temporary local manifest that is not part of the distribution. Every smoke run calls `checkError()` each frame, which fails on any validation error.

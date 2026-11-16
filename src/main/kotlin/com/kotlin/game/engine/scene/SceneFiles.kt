@@ -11,6 +11,7 @@ object SceneFiles {
     private const val VECTOR_COMPONENTS = 3
     private const val SKYBOX_FACES = 6
     private const val MINIMUM_VERSION = 1
+    private const val KINEMATIC_VERSION = 4
     private const val MAXIMUM_SHADOW_BIAS = 0.05f
     private val shadowResolutions = setOf(512, 1024, 2048, 4096)
     private val gson = GsonBuilder().registerTypeAdapter(ComponentFile::class.java, ComponentFileCodec).setPrettyPrinting().create()
@@ -93,6 +94,7 @@ object SceneFiles {
                 components.forEach { c ->
                     require(c.type in ComponentTypes.ALL) { "Unknown component '${c.type}'" }
                     require(c.body in BodyTypes.ALL) { "Unknown body type '${c.body}'" }
+                    require(c.body != BodyTypes.KINEMATIC || file.version >= KINEMATIC_VERSION) { "Kinematic bodies require scene version $KINEMATIC_VERSION" }
                     require(c.lightKind in LightKinds.ALL) { "Unknown light type" }
                     require(c.center.size == VECTOR_COMPONENTS && c.center.all(Float::isFinite)) { "Invalid collider center" }
                     require(c.halfExtents.size == VECTOR_COMPONENTS && c.halfExtents.all { it.isFinite() && it > 0f }) { "Collider extents must be positive" }

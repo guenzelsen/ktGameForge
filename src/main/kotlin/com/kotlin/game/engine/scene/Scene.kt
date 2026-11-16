@@ -4,6 +4,7 @@ import com.kotlin.game.engine.core.port.SkyboxResource
 import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.BroadPhase
+import com.kotlin.game.engine.physics.SpatialIndex
 import org.joml.Vector3f
 
 /** Owns scene objects and advances their simulation. */
@@ -37,6 +38,18 @@ class Scene {
         if (collectingContacts) contacts.add(if (a.id < b.id) a to b else b to a)
     }
     private var overlaps = setOf<Pair<GameObject, GameObject>>()
+    private var solidIndex: SpatialIndex? = null
+    private var movingBodies = emptyList<GameObject>()
+
+    /**
+     * Returns objects that might block a mover inside [region]. During the dynamic physics pass this uses a
+     * grid of non-dynamic colliders plus a live scan of dynamic bodies; otherwise it scans every object.
+     * Callers still filter and test exact bounds.
+     */
+    fun solidCandidates(region: AABB): Collection<GameObject> {
+        val index = solidIndex ?: return objects()
+        return index.query(region) + movingBodies
+    }
 
     /** Returns all scene objects, including descendants. */
     fun objects(): List<GameObject> = buildList {
@@ -63,9 +76,17 @@ class Scene {
         contacts.clear()
         collectingContacts = true
         try {
-            objects.forEach { PhysicsSystem.updateGameObject(it, deltaTime, this) }
+            objects.forEach { PhysicsSystem.updateKinematic(it, this) }
+            val (dynamic, fixed) = objects.partition { it.component<RigidBody>()?.config?.body == BodyTypes.DYNAMIC }
+            movingBodies = dynamic
+            solidIndex = SpatialIndex(fixed.filter { it.component<Collider>() != null })
+            // Lowest bodies first so a stack resolves from the bottom up.
+            objects.sortedBy { if (it.component<RigidBody>()?.config?.body == BodyTypes.DYNAMIC) it.colliderBounds()?.min?.y ?: 0f else Float.NEGATIVE_INFINITY }
+                .forEach { PhysicsSystem.updateGameObject(it, deltaTime, this) }
         } finally {
             collectingContacts = false
+            solidIndex = null
+            movingBodies = emptyList()
         }
         val broadPhase = BroadPhase(objects)
         val next = broadPhase.overlaps() + contacts

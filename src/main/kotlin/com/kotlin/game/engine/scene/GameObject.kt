@@ -49,6 +49,30 @@ class GameObject(
 
     var isGrounded = false
 
+    /** True while a resting dynamic body is excluded from simulation. Runtime state; never serialized. */
+    var sleeping = false
+        private set
+    /** Seconds this body has stayed grounded and nearly motionless. */
+    var restSeconds = 0f
+    /** World position recorded when the body fell asleep; a different position wakes it. */
+    val restPosition = Vector3f()
+
+    /** World position seen by the previous kinematic pass; null until a mover has been observed once. Runtime state. */
+    var lastWorldPosition: Vector3f? = null
+
+    /** Puts a resting body to sleep at its current world [position]. */
+    fun sleep(position: Vector3f) {
+        sleeping = true
+        restPosition.set(position)
+        velocity.set(0f, 0f, 0f)
+    }
+
+    /** Returns the body to active simulation. */
+    fun wake() {
+        sleeping = false
+        restSeconds = 0f
+    }
+
     /** Attaches a child while preventing hierarchy cycles. */
     fun addChild(child: GameObject) {
         var ancestor: Transform? = transform

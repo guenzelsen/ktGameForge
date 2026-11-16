@@ -7,5 +7,5 @@ data class SceneFile(
     val skybox: List<String>? = null,
     val settings: SceneSettings? = null
 ) {
-    companion object { const val CURRENT_VERSION = 3 }
+    companion object { const val CURRENT_VERSION = 4 }
 }

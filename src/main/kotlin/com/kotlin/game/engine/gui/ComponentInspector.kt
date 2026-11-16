@@ -43,7 +43,7 @@ class ComponentInspector(private val assets: AssetManager) {
                     }
                     ComponentTypes.RIGID_BODY -> {
                         if (ImGui.beginCombo("Body", c.body)) {
-                            for (body in listOf(BodyTypes.STATIC, BodyTypes.DYNAMIC, BodyTypes.TRIGGER)) if (ImGui.selectable(body)) c = c.copy(body = body)
+                            for (body in listOf(BodyTypes.STATIC, BodyTypes.DYNAMIC, BodyTypes.KINEMATIC, BodyTypes.TRIGGER)) if (ImGui.selectable(body)) c = c.copy(body = body)
                             ImGui.endCombo()
                         }
                         if (ImGui.checkbox("Gravity", c.gravity)) c = c.copy(gravity = !c.gravity)

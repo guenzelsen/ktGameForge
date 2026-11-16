@@ -16,6 +16,10 @@ Keep `docs/ARCHITECTURE.md` up to date with every change that affects the archit
 
 Use the Gradle wrapper and JDK 25, as configured in `build.gradle.kts`. Run Gradle from the repository root. Assets load from the classpath; installed distributions can launch from any working directory.
 
+## IDE Tooling (IntelliJ IDEA MCP)
+
+The IntelliJ IDEA MCP server (`mcp__idea__*` tools) is available for this project and can be used. Prefer it where it helps: symbol and text search, file problems and linting, refactorings such as rename, formatting and import optimization, building the project, and running run configurations.
+
 ## Coding Style & Naming Conventions
 
 Follow the official Kotlin style (`kotlin.code.style=official`): four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for functions and properties. Match existing package names under `com.kotlin.game.engine`. Keep OpenGL resource creation and cleanup paired when adding rendering code. No formatter or lint task is configured; use IDE formatting and review the diff before committing.

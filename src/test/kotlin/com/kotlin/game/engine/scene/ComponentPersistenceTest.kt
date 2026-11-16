@@ -70,4 +70,15 @@ class ComponentPersistenceTest {
             assertFalse(ScenePersistence.captureObject(loaded).useGravity)
         }
     }
+
+    @Test fun `kinematic bodies need scene version 4 and older files still load`() {
+        val kinematic = ObjectFile(java.util.UUID.randomUUID().toString(), "Mover", components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.KINEMATIC)))
+        SceneFiles.validate(SceneFile(objects = listOf(kinematic)))
+        assertFailsWith<IllegalArgumentException> { SceneFiles.validate(SceneFile(version = 3, objects = listOf(kinematic))) }
+        val legacy = ObjectFile(java.util.UUID.randomUUID().toString(), "Door", components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC)))
+        SceneFiles.validate(SceneFile(version = 3, objects = listOf(legacy)))
+        val roundTrip = SceneFiles.decode(SceneFiles.encode(SceneFile(objects = listOf(kinematic))))
+        assertEquals(BodyTypes.KINEMATIC, roundTrip.objects.single().components!!.single().body)
+        assertEquals(SceneFile.CURRENT_VERSION, roundTrip.version)
+    }
 }
