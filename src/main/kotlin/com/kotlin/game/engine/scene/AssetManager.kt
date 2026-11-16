@@ -77,6 +77,11 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
         listOf(graphics.createMesh(MeshData(Data.vertices, Data.textCoords, Data.normals, Data.indices)))
     }.single()
 
+    /** Returns the cached built-in ramp mesh, which matches a ramp collider with half-extents 0.5. */
+    fun wedge(): MeshResource = models.getOrPut("builtin:wedge") {
+        listOf(graphics.createMesh(Data.generateWedgeMesh()))
+    }.single()
+
     /** Returns a cached floor mesh of the requested size. */
     fun floor(size: Float): MeshResource = floors.getOrPut(size) { graphics.createMesh(Data.generateFloorMesh(size)) }
     /** Loads and caches a texture asset. */

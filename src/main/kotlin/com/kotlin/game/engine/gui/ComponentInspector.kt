@@ -37,6 +37,10 @@ class ComponentInspector(private val assets: AssetManager) {
                         if (ImGui.dragFloat3("Center", center, 0.05f)) c = c.copy(center = center.toList())
                         val extents = c.halfExtents.toFloatArray()
                         if (ImGui.dragFloat3("Half extents", extents, 0.05f, 0.01f, 1000f)) c = c.copy(halfExtents = extents.map { it.coerceIn(0.01f, 1000f) })
+                        if (ImGui.beginCombo("Shape", c.shape)) {
+                            for (shape in listOf(ColliderShapes.BOX, ColliderShapes.RAMP)) if (ImGui.selectable(shape)) c = c.copy(shape = shape)
+                            ImGui.endCombo()
+                        }
                         val layer = ImInt(c.layer); val mask = ImInt(c.mask)
                         if (ImGui.inputInt("Layer bits", layer)) c = c.copy(layer = layer.get())
                         if (ImGui.inputInt("Mask bits", mask)) c = c.copy(mask = mask.get())

@@ -20,6 +20,7 @@ import com.kotlin.game.engine.scene.SceneFiles
 import com.kotlin.game.engine.scene.ScenePersistence
 import com.kotlin.game.engine.scene.ProjectFiles
 import java.nio.file.Path
+import org.joml.Vector3f
 
 /** Runs the editor and game using supplied window, GUI, input, and graphics adapters. */
 class EngineApplication(
@@ -179,9 +180,11 @@ class EngineApplication(
                 playerController.update(step, !input.isCursorLocked)
                 scene.update(step)
             }
+            playerController.syncCamera()
         } else if (editorUi.session.consumeStep()) {
             playerController.update(FixedStepClock.STEP_SECONDS.toFloat(), true)
             scene.update(FixedStepClock.STEP_SECONDS.toFloat())
+            playerController.syncCamera()
         }
     }
 
@@ -202,7 +205,7 @@ class EngineApplication(
                 resetPlayer()
                 checkpoint?.let {
                     scene.gameplay.restoreCheckpoint(it)
-                    camera.position.set(it[0], it[1], it[2]); scene.playerPosition.set(camera.position)
+                    playerController.teleport(Vector3f(it[0], it[1], it[2]))
                 }
             }, window::requestClose)
             audio.error?.let { gui.showError("Audio", it) }
@@ -216,10 +219,9 @@ class EngineApplication(
 
     private fun resetPlayer() {
         val spawn = scene.settings.spawn
-        camera.position.set(spawn[0], spawn[1], spawn[2])
         camera.rotation.zero()
-        scene.playerPosition.set(camera.position)
         playerController.resetSceneState()
+        playerController.teleport(Vector3f(spawn[0], spawn[1], spawn[2]))
         audio.stop()
     }
 

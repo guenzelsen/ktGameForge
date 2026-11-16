@@ -1887,6 +1887,258 @@
           ]
         }
       ]
+    },
+    {
+      "id": "7dca67cf-c8fc-4610-91b0-1b076d395a86",
+      "name": "Course floor",
+      "position": [
+        0,
+        -0.5,
+        24
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        1,
+        32
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.42,
+            0.47,
+            0.52
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "72aacd62-202c-46c8-9014-1c49f1afff5e",
+      "name": "Course ramp",
+      "position": [
+        0,
+        0.5,
+        14
+      ],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "scale": [
+        1.428,
+        1,
+        6
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.8,
+            0.62,
+            0.3
+          ]
+        },
+        {
+          "type": "collider",
+          "shape": "ramp"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "wedge"
+      }
+    },
+    {
+      "id": "83edf546-a176-434a-ac96-80d0226b86fd",
+      "name": "Course step 1",
+      "position": [
+        0,
+        0.15,
+        19
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8,
+        0.3,
+        2
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.5,
+            0.5,
+            0.55
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "1a15aaf5-c4d7-45d6-955c-ad15fdaf74d7",
+      "name": "Course step 2",
+      "position": [
+        0,
+        0.3,
+        21
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8,
+        0.6,
+        2
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.5,
+            0.5,
+            0.55
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "f1398315-971f-49da-b37b-fec6d4d9bc4a",
+      "name": "Course step 3",
+      "position": [
+        0,
+        0.44999999999999996,
+        23
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        8,
+        0.8999999999999999,
+        2
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.5,
+            0.5,
+            0.55
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "static",
+          "gravity": false
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "f4723da4-e055-47f4-a55b-a7cb7767d880",
+      "name": "Course moving platform",
+      "position": [
+        -4,
+        0.45,
+        27
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        4,
+        0.9,
+        4
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "color": [
+            0.3,
+            0.55,
+            0.85
+          ]
+        },
+        {
+          "type": "collider"
+        },
+        {
+          "type": "rigidBody",
+          "body": "kinematic",
+          "gravity": false
+        },
+        {
+          "type": "behavior",
+          "behavior": "movingPlatform",
+          "travel": 8
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
     }
   ],
   "settings": {

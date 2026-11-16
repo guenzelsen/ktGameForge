@@ -6,4 +6,5 @@ object BehaviorTypes {
     const val DOOR = "door"
     const val EXIT = "exit"
     const val CHECKPOINT = "checkpoint"
+    const val MOVING_PLATFORM = "movingPlatform"
 }

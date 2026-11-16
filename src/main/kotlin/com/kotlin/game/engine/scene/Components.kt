@@ -6,7 +6,8 @@ object Components {
         BehaviorTypes.PRESSURE_PLATE to ::PressurePlate,
         BehaviorTypes.DOOR to ::Door,
         BehaviorTypes.EXIT to ::Exit,
-        BehaviorTypes.CHECKPOINT to ::Checkpoint
+        BehaviorTypes.CHECKPOINT to ::Checkpoint,
+        BehaviorTypes.MOVING_PLATFORM to ::MovingPlatform
     )
 
     /** Registers a behavior factory for scene loading. */

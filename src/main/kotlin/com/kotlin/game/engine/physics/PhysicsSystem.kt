@@ -7,7 +7,6 @@ import kotlin.math.pow
 /** Applies movement, collision checks, and raycasts. */
 object PhysicsSystem {
     var GRAVITY = 18.0f
-    const val JUMP_FORCE = 8.0f
     const val AIR_DRAG = 0.98f
     const val FRICTION = 0.8f
     private const val REFERENCE_STEP = 1f / 60f
@@ -97,10 +96,10 @@ object PhysicsSystem {
             box.min.x < support.max.x - AABB.CONTACT_EPSILON && box.max.x > support.min.x + AABB.CONTACT_EPSILON &&
             box.min.z < support.max.z - AABB.CONTACT_EPSILON && box.max.z > support.min.z + AABB.CONTACT_EPSILON
 
-    private fun overlapsDeeply(a: AABB, b: AABB): Boolean = (0..2).all { a.min[it] < b.max[it] - AABB.CONTACT_EPSILON && a.max[it] > b.min[it] + AABB.CONTACT_EPSILON }
+    fun overlapsDeeply(a: AABB, b: AABB): Boolean = (0..2).all { a.min[it] < b.max[it] - AABB.CONTACT_EPSILON && a.max[it] > b.min[it] + AABB.CONTACT_EPSILON }
 
     /** The shift that moves [box] out of [mover] along each axis the mover travelled on. */
-    private fun pushOut(box: AABB, mover: AABB, delta: Vector3f): Vector3f {
+    fun pushOut(box: AABB, mover: AABB, delta: Vector3f): Vector3f {
         val shift = Vector3f()
         for (axis in 0..2) {
             val d = delta[axis]
@@ -124,7 +123,7 @@ object PhysicsSystem {
     }
 
     /** Hands a dynamic body the pusher's speed along [axis], so crates shove each other. */
-    private fun pushBody(other: GameObject, axis: Int, speed: Float) {
+    fun pushBody(other: GameObject, axis: Int, speed: Float) {
         if (other.component<RigidBody>()?.config?.body != BodyTypes.DYNAMIC || speed == 0f) return
         other.wake()
         other.velocity.setComponent(axis, speed)
@@ -153,7 +152,7 @@ object PhysicsSystem {
     }
 
     /** Whether [obj] is a solid collider for a mover; a null [mover] is the player. */
-    private fun blocks(obj: GameObject, mover: GameObject?): Boolean {
+    fun blocks(obj: GameObject, mover: GameObject?): Boolean {
         val collider = obj.component<Collider>() ?: return false
         if (obj === mover || obj.held) return false
         if (obj.component<RigidBody>()?.config?.body == BodyTypes.TRIGGER) return false
@@ -164,13 +163,25 @@ object PhysicsSystem {
     fun isColliding(box: AABB, scene: Scene, ignore: GameObject?): Boolean {
         for (obj in scene.solidCandidates(box)) {
             if (!blocks(obj, ignore)) continue
-            val objBox = obj.colliderBounds()
-            if (objBox != null && box.intersects(objBox)) {
+            if (overlapsObstacle(box, obj)) {
                 if (ignore != null) scene.recordContact(ignore, obj)
                 return true
             }
         }
         return false
+    }
+
+    /** Whether [box] overlaps the collider of [obj], using exact ramp geometry for ramps. */
+    fun overlapsObstacle(box: AABB, obj: GameObject): Boolean {
+        if (ConvexSweep.rampPlanes(obj) != null) return ConvexSweep.overlapsBox(box, obj)
+        val objBox = obj.colliderBounds() ?: return false
+        return box.intersects(objBox)
+    }
+
+    /** Sweeps [box] along [delta] against the collider of [obj], using exact ramp geometry for ramps. */
+    fun obstacleSweep(box: AABB, delta: Vector3f, obj: GameObject): SweepHit? {
+        if (ConvexSweep.rampPlanes(obj) != null) return ConvexSweep.sweepBox(box, delta, obj)
+        return box.sweep(delta, obj.colliderBounds() ?: return null)
     }
 
     /** A blocking contact found while moving a box: the object hit, the surface normal, and the distance travelled. */
@@ -199,7 +210,7 @@ object PhysicsSystem {
         val region = AABB(Vector3f(box.min).min(Vector3f(box.min).add(delta)), Vector3f(box.max).max(Vector3f(box.max).add(delta)))
         for (obj in scene.solidCandidates(region)) {
             if (!blocks(obj, ignore)) continue
-            val hit = box.sweep(delta, obj.colliderBounds() ?: continue) ?: continue
+            val hit = obstacleSweep(box, delta, obj) ?: continue
             if (hit.time < nearestTime) {
                 nearestTime = hit.time
                 nearest = Contact(obj, hit.normal, hit.time * kotlin.math.abs(amount))

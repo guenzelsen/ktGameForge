@@ -7,27 +7,21 @@ import com.kotlin.game.engine.scene.*
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.*
 
-/** Handles player movement and interaction during simulation. */
+/**
+ * Maps keyboard, mouse, and the camera onto the scene's [CharacterController]. Call [update] before each
+ * [Scene.update] step and [syncCamera] after it, so the camera follows the simulated eye.
+ */
 class PlayerController(
-    private val camera: Camera, // We control the camera's position
+    private val camera: Camera,
     private val input: Input,
     private val scene: Scene,
     private val actions: InputActions = InputActions(),
 ) {
     private companion object {
-        const val WALK_SPEED = 5f
-        const val PLAYER_WIDTH = 0.5f
-        const val PLAYER_HEIGHT = 1.8f
         const val HOLD_DISTANCE = 2.5f
         const val THROW_SPEED = 25f
     }
-    // --- SETTINGS ---
-    private val walkSpeed = WALK_SPEED
-    private val colliderSize = Vector3f(PLAYER_WIDTH, PLAYER_HEIGHT, PLAYER_WIDTH)
 
-    // --- STATE ---
-    private var verticalVelocity = 0f
-    private var isGrounded = false
     val interaction = ObjectInteraction(scene, actions.interactionDistance)
 
     /** Shows a reusable prompt for a held or reachable object. */
@@ -44,58 +38,40 @@ class PlayerController(
     /** Describes current gameplay bindings. */
     fun controlLabels(): String = actions.controls()
 
-    /** Clears movement and interaction state after loading a scene. */
+    /** Releases a held object after loading a scene. Movement state is reset by [teleport]. */
     fun resetSceneState() {
         interaction.release()
-        verticalVelocity = 0f
-        isGrounded = false
     }
 
-    /** Updates player movement and collision response. */
+    /** Places the player at [point] and points the camera at the same eye position. */
+    fun teleport(point: Vector3f) {
+        scene.teleportPlayer(point)
+        camera.position.set(scene.playerPosition)
+    }
+
+    /** Copies the simulated eye position to the camera. */
+    fun syncCamera() {
+        camera.position.set(scene.playerPosition)
+    }
+
+    /** Sets this step's walk velocity and jump request from input. */
     fun update(dt: Float, uiBusy: Boolean) {
         val canControl = input.isCursorLocked && !uiBusy
-        handleMovement(dt, canControl)
-        scene.playerPosition.set(camera.position)
-    }
-
-    private fun handleMovement(dt: Float, canControl: Boolean) {
-        // 1. Calculate Walk Direction (based on where camera is looking)
-        val walkVel = Vector3f(0f, 0f, 0f)
-        if (canControl) {
-            val moveSpeed = walkSpeed * dt
-            // We get the camera's forward vector but flatten it (y=0) so we don't fly
-            val forward = camera.getForward()
-            forward.y = 0f
-            forward.normalize()
-            val right = camera.getRight()
-
-            if (input.isKeyPressed(actions.key(InputActionNames.FORWARD))) walkVel.add(Vector3f(forward).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key(InputActionNames.BACK))) walkVel.sub(Vector3f(forward).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key(InputActionNames.RIGHT))) walkVel.add(Vector3f(right).mul(moveSpeed))
-            if (input.isKeyPressed(actions.key(InputActionNames.LEFT))) walkVel.sub(Vector3f(right).mul(moveSpeed))
-
-            if (isGrounded && input.isKeyPressed(actions.key(InputActionNames.JUMP))) {
-                verticalVelocity = PhysicsSystem.JUMP_FORCE
-                isGrounded = false
-            }
-        }
-
-
-        // 2. Apply Walk (Slide)
-        PhysicsSystem.moveWithSlide(camera.position, walkVel, colliderSize, scene)
-
-        // 3. Apply Gravity
-        verticalVelocity -= PhysicsSystem.GRAVITY * dt
-
-        val yMove = verticalVelocity * dt
-        val hitSomething = PhysicsSystem.moveVertical(camera.position, yMove, colliderSize, scene)
-
-        if (hitSomething) {
-            if (verticalVelocity < 0) isGrounded = true
-            verticalVelocity = 0f
-        } else {
-            isGrounded = false
-        }
+        val intent = scene.character.intent
+        intent.walk.zero()
+        intent.jumpRequested = false
+        if (!canControl) return
+        val speed = scene.settings.player.walkSpeed
+        // Flatten the camera's forward vector so walking stays on the ground plane.
+        val forward = camera.getForward()
+        forward.y = 0f
+        forward.normalize()
+        val right = camera.getRight()
+        if (input.isKeyPressed(actions.key(InputActionNames.FORWARD))) intent.walk.add(Vector3f(forward).mul(speed))
+        if (input.isKeyPressed(actions.key(InputActionNames.BACK))) intent.walk.sub(Vector3f(forward).mul(speed))
+        if (input.isKeyPressed(actions.key(InputActionNames.RIGHT))) intent.walk.add(Vector3f(right).mul(speed))
+        if (input.isKeyPressed(actions.key(InputActionNames.LEFT))) intent.walk.sub(Vector3f(right).mul(speed))
+        if (input.isKeyPressed(actions.key(InputActionNames.JUMP))) intent.jumpRequested = true
     }
 
     /** Handles player pickup and release input. */

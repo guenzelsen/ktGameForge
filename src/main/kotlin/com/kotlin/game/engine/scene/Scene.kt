@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.scene
 
 import com.kotlin.game.engine.core.port.SkyboxResource
+import com.kotlin.game.engine.physics.CharacterController
 import com.kotlin.game.engine.physics.PhysicsSystem
 import com.kotlin.game.engine.physics.AABB
 import com.kotlin.game.engine.physics.BroadPhase
@@ -12,16 +13,16 @@ class Scene {
     val prefabDiagnostics = mutableListOf<String>()
 
     private companion object {
-        const val PLAYER_HALF_WIDTH = 0.25f
-        const val PLAYER_FEET_OFFSET = -1.6f
-        const val PLAYER_HEAD_OFFSET = 0.2f
         const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
     }
     val gameObjects = ArrayList<GameObject>()
     var skybox: SkyboxResource? = null
     var skyboxRefs: List<String>? = null
     var settings = SceneSettings()
-    val playerPosition = Vector3f()
+    /** The character body that the player controls; its eye point is the camera position. */
+    val character = CharacterController()
+    /** Eye position of the player, shared with [character]. Use [teleportPlayer] to move the player with a clean reset. */
+    val playerPosition: Vector3f get() = character.position
     val gameplay = SampleGameplay()
     val completed get() = gameplay.completed
     val plateActive get() = gameplay.plateActive
@@ -58,11 +59,19 @@ class Scene {
     }
     /** Finds an object by its serialized identifier. */
     fun find(id: String?) = objects().firstOrNull { it.id.toString() == id }
-    /** Returns the player collision box in world space. */
-    fun playerBounds() = AABB(
-        Vector3f(playerPosition).add(-PLAYER_HALF_WIDTH, PLAYER_FEET_OFFSET, -PLAYER_HALF_WIDTH),
-        Vector3f(playerPosition).add(PLAYER_HALF_WIDTH, PLAYER_HEAD_OFFSET, PLAYER_HALF_WIDTH)
-    )
+    /** Returns the bounds of the player capsule in world space, used by triggers and checkpoints. */
+    fun playerBounds(): AABB {
+        val player = settings.player
+        val feet = -player.eyeHeight
+        val head = player.height - player.eyeHeight
+        return AABB(
+            Vector3f(playerPosition).add(-player.radius, feet, -player.radius),
+            Vector3f(playerPosition).add(player.radius, head, player.radius)
+        )
+    }
+
+    /** Places the player's eye at [point] with no carried motion or jump state. */
+    fun teleportPlayer(point: Vector3f) = character.teleport(point)
 
     /** Advances physics, contacts, and component behavior. */
     fun update(deltaTime: Float) {
@@ -77,6 +86,7 @@ class Scene {
         collectingContacts = true
         try {
             objects.forEach { PhysicsSystem.updateKinematic(it, this) }
+            character.step(deltaTime, this, settings.player)
             val (dynamic, fixed) = objects.partition { it.component<RigidBody>()?.config?.body == BodyTypes.DYNAMIC }
             movingBodies = dynamic
             solidIndex = SpatialIndex(fixed.filter { it.component<Collider>() != null })

@@ -106,6 +106,51 @@ object Data {
 
     // A helper to generate a flat floor mesh (Width x Depth)
     /** Creates a square floor mesh of the requested size. */
+    /**
+     * A unit ramp matching a ramp collider with half-extents 0.5: the solid lies under the slope that rises from the
+     * low edge at -x (y = -0.5) to the high edge at +x (y = 0.5). Faces do not share vertices so normals stay flat.
+     */
+    fun generateWedgeMesh(): MeshData {
+        val positions = ArrayList<Float>()
+        val texCoords = ArrayList<Float>()
+        val normals = ArrayList<Float>()
+        val indices = ArrayList<Int>()
+        fun addFace(corners: List<FloatArray>, normal: FloatArray) {
+            val base = positions.size / 3
+            corners.forEach { c ->
+                positions.addAll(c.toList())
+                normals.addAll(normal.toList())
+                texCoords.addAll(listOf(c[0] + c[2] + 0.5f, c[1] + 0.5f))
+            }
+            // Fan-triangulate and orient each triangle so its geometric normal agrees with the face normal.
+            for (i in 1 until corners.size - 1) {
+                val a = corners[0]
+                val b = corners[i]
+                val c = corners[i + 1]
+                val ab = floatArrayOf(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+                val ac = floatArrayOf(c[0] - a[0], c[1] - a[1], c[2] - a[2])
+                val geometric = floatArrayOf(
+                    ab[1] * ac[2] - ab[2] * ac[1],
+                    ab[2] * ac[0] - ab[0] * ac[2],
+                    ab[0] * ac[1] - ab[1] * ac[0]
+                )
+                val facing = geometric[0] * normal[0] + geometric[1] * normal[1] + geometric[2] * normal[2]
+                if (facing >= 0f) indices.addAll(listOf(base, base + i, base + i + 1))
+                else indices.addAll(listOf(base, base + i + 1, base + i))
+            }
+        }
+        val h = 0.5f
+        val slopeNormal = floatArrayOf(-SQRT_HALF, SQRT_HALF, 0f)
+        addFace(listOf(floatArrayOf(-h, -h, -h), floatArrayOf(h, -h, -h), floatArrayOf(h, -h, h), floatArrayOf(-h, -h, h)), floatArrayOf(0f, -1f, 0f))
+        addFace(listOf(floatArrayOf(h, -h, -h), floatArrayOf(h, h, -h), floatArrayOf(h, h, h), floatArrayOf(h, -h, h)), floatArrayOf(1f, 0f, 0f))
+        addFace(listOf(floatArrayOf(-h, -h, -h), floatArrayOf(h, h, -h), floatArrayOf(h, h, h), floatArrayOf(-h, -h, h)), slopeNormal)
+        addFace(listOf(floatArrayOf(-h, -h, -h), floatArrayOf(h, -h, -h), floatArrayOf(h, h, -h)), floatArrayOf(0f, 0f, -1f))
+        addFace(listOf(floatArrayOf(-h, -h, h), floatArrayOf(h, -h, h), floatArrayOf(h, h, h)), floatArrayOf(0f, 0f, 1f))
+        return MeshData(positions.toFloatArray(), texCoords.toFloatArray(), normals.toFloatArray(), indices.toIntArray())
+    }
+
+    private const val SQRT_HALF = 0.70710677f
+
     fun generateFloorMesh(size: Float): MeshData {
         val s = size / 2f
         val y = 0f // Flat on the ground

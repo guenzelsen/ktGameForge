@@ -9,6 +9,7 @@ data class ComponentFile(
     val mask: Int = -1,
     val center: List<Float> = listOf(0f, 0f, 0f),
     val halfExtents: List<Float> = listOf(0.5f, 0.5f, 0.5f),
+    val shape: String = ColliderShapes.BOX,
     val color: List<Float> = listOf(1f, 1f, 1f),
     val intensity: Float = 1f,
     val range: Float = 20f,

@@ -4,7 +4,7 @@ package com.kotlin.game.engine.scene
 object ComponentProperties {
     private val keysByType = mapOf(
         ComponentTypes.MESH_RENDERER to listOf("color", "texture", "specular", "shininess"),
-        ComponentTypes.COLLIDER to listOf("center", "halfExtents", "layer", "mask"),
+        ComponentTypes.COLLIDER to listOf("center", "halfExtents", "shape", "layer", "mask"),
         ComponentTypes.RIGID_BODY to listOf("body", "gravity"),
         ComponentTypes.LIGHT to listOf("color", "intensity", "range", "lightKind"),
         ComponentTypes.INTERACTABLE to listOf("distance"),

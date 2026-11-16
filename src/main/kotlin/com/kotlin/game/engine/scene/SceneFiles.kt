@@ -13,6 +13,7 @@ object SceneFiles {
     private const val MINIMUM_VERSION = 1
     private const val KINEMATIC_VERSION = 4
     private const val MAXIMUM_SHADOW_BIAS = 0.05f
+    private const val MAXIMUM_SLOPE_DEGREES = 89f
     private val shadowResolutions = setOf(512, 1024, 2048, 4096)
     private val gson = GsonBuilder().registerTypeAdapter(ComponentFile::class.java, ComponentFileCodec).setPrettyPrinting().create()
 
@@ -53,6 +54,17 @@ object SceneFiles {
         return file
     }
 
+    /** Rejects player body and movement values that would make the controller unstable. */
+    private fun validatePlayer(player: PlayerSettings) {
+        val values = listOf(player.radius, player.height, player.eyeHeight, player.walkSpeed, player.jumpSpeed,
+            player.slopeLimitDegrees, player.stepHeight, player.snapDistance, player.coyoteSeconds, player.pushSpeed)
+        require(values.all(Float::isFinite)) { "Invalid player settings" }
+        require(player.radius > 0f && player.height >= 2f * player.radius && player.eyeHeight in 0f..player.height) { "Invalid player body" }
+        require(player.slopeLimitDegrees in 0f..MAXIMUM_SLOPE_DEGREES) { "Invalid player slope limit" }
+        require(player.walkSpeed >= 0f && player.jumpSpeed >= 0f && player.pushSpeed >= 0f) { "Invalid player speed" }
+        require(player.stepHeight >= 0f && player.snapDistance >= 0f && player.coyoteSeconds >= 0f) { "Invalid player step settings" }
+    }
+
     /** Rejects malformed scene data before loading or saving. */
     fun validate(file: SceneFile) {
         require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) { "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}" }
@@ -62,6 +74,7 @@ object SceneFiles {
             require(it.exitText.isNotBlank() && it.completionText.isNotBlank()) { "Objective status text is empty" }
             require(it.shadowResolution in shadowResolutions) { "Invalid shadow resolution" }
             require(it.shadowBias.isFinite() && it.shadowBias in 0f..MAXIMUM_SHADOW_BIAS && it.shadowExtent.isFinite() && it.shadowExtent > 0f) { "Invalid shadow settings" }
+            validatePlayer(it.player)
         }
         ComponentProperties.validateSchema()
         val ids = HashSet<UUID>()
@@ -72,7 +85,7 @@ object SceneFiles {
             require((objectFile.position + objectFile.rotation + objectFile.scale).all { it.isFinite() }) { "Object $id has a nonfinite transform" }
             objectFile.geometry?.let { geometry ->
                 when (geometry.type) {
-                    GeometryTypes.CUBE -> Unit
+                    GeometryTypes.CUBE, GeometryTypes.WEDGE -> Unit
                     GeometryTypes.FLOOR -> require(geometry.size != null && geometry.size.isFinite() && geometry.size > 0f) { "Floor size must be positive" }
                     GeometryTypes.MODEL -> {
                         require(geometry.path != null && geometry.mesh != null && geometry.mesh >= 0) { "Model needs a path and mesh index" }

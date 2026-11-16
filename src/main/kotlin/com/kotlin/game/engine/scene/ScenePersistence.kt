@@ -61,6 +61,7 @@ object ScenePersistence {
         val mesh = when (file.geometry?.type) {
             GeometryTypes.MODEL -> assets.model(file.geometry.path!!, file.geometry.mesh!!, file.geometry.meshName)
             GeometryTypes.CUBE -> assets.cube()
+            GeometryTypes.WEDGE -> assets.wedge()
             GeometryTypes.FLOOR -> assets.floor(file.geometry.size!!)
             else -> null
         }

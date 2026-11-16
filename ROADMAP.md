@@ -280,14 +280,25 @@ Completed November 16, 2026: `PhysicsSystemTest` reproduced tunnelling, hovering
 
 Give the player movement that suits authored levels with ramps, steps, and moving floors. The current player is a camera-relative AABB without slope or step handling.
 
-- [ ] Introduce a capsule collider for the player. Add the capsule to the collider shapes, and keep box colliders for scene objects.
-- [ ] Add slope limits, step-up height, ground snapping on descents, and coyote time for jumps. Store these as tunable player settings in the scene.
-- [ ] Let the player stand on kinematic movers from milestone 15 and inherit their motion. Let the player push dynamic crates with a configurable force.
-- [ ] Separate the controller from `PlayerController` input handling so the player can be driven by tests and replays as well as by input.
-- [ ] Show the capsule, ground normal, and step probes as editor overlays. Add an inspector section for player settings.
-- [ ] Add regression tests for walking up a ramp at the slope limit, failing above it, stepping onto a 0.3-unit ledge, riding a platform, and pushing a crate.
+- [x] Introduce a capsule collider for the player. Add the capsule to the collider shapes, and keep box colliders for scene objects. *The player body is a capsule approximated by spheres. Scene objects keep box and ramp colliders.*
+- [x] Add slope limits, step-up height, ground snapping on descents, and coyote time for jumps. Store these as tunable player settings in the scene.
+- [x] Let the player stand on kinematic movers from milestone 15 and inherit their motion. Let the player push dynamic crates with a configurable force. *The force is `pushSpeed`, a speed given to the crate.*
+- [x] Separate the controller from `PlayerController` input handling so the player can be driven by tests and replays as well as by input.
+- [x] Show the capsule, ground normal, and step probes as editor overlays. Add an inspector section for player settings. *Settings are in the scene settings panel, not the component inspector.*
+- [x] Add regression tests for walking up a ramp at the slope limit, failing above it, stepping onto a 0.3-unit ledge, riding a platform, and pushing a crate. *Ramp tests use 40 degrees (climbs) and 46 degrees (blocked) against the default 45-degree limit, at 30, 60, and 144 Hz.*
+
+Also added: a wedge ramp collider and mesh, a `movingPlatform` behavior, and a movement course in the linked-rooms sample. The course has a ramp, three 0.3-unit steps, and a moving platform.
 
 **Done when:** a test room with ramps, stairs, a ledge, and a moving platform can be traversed without snagging or jitter, at all three test frame rates, under both backends.
+
+Completed November 16, 2026. `CharacterControllerTest` covers the ramp, step, ledge, platform, crate, and coyote cases at 30, 60, and 144 Hz, and `LinkedRoomsCourseTest` walks the sample's ramp, stairs, and platform. The physics is backend-independent, so the regression tests stand in for the backend check. Hands-on traversal in a desktop session under OpenGL and Vulkan has not been run and remains unverified.
+
+**Decisions (November 16, 2026):**
+- Ramps use a dedicated wedge/ramp collider shape in `Collider` config, not oriented boxes. Its player query is plane-based, and crates collide with it through the same plane contact. No scene format bump: the shape field is optional with a default, so existing version 4 files load unchanged.
+- The test room is added to the linked-rooms sample, not created as a separate scene.
+- Order per fixed step: kinematic pass, then character step, then dynamic pass. `Scene.update` owns the character step.
+- Overlays (body box, ground normal, step probe) draw through the existing `EditorViewport` window draw list.
+- New `SceneSettings` fields need explicit validation in `SceneFiles`.
 
 ## 17. glTF scene import
 

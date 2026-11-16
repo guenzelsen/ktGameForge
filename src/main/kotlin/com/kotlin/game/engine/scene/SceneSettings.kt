@@ -9,5 +9,6 @@ data class SceneSettings(
     val shadowExtent: Float = 25f,
     val objectives: List<ObjectiveSettings> = emptyList(),
     val exitText: String = "Reach the blue exit.",
-    val completionText: String = "Level complete!"
+    val completionText: String = "Level complete!",
+    val player: PlayerSettings = PlayerSettings()
 )

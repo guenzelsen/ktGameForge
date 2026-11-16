@@ -89,6 +89,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
             if (ImGui.menuItem("Empty")) session.create(GameObject(null, name = "Empty"))
             if (ImGui.menuItem("Cube")) createGeometry(GeometryTypes.CUBE)
             if (ImGui.menuItem("Floor")) createGeometry(GeometryTypes.FLOOR)
+            if (ImGui.menuItem("Ramp")) createGeometry(GeometryTypes.WEDGE)
             ImGui.endPopup()
         }
         ImGui.setNextItemWidth(-1f)
@@ -529,7 +530,12 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     }
 
     private fun createGeometry(type: String) {
-        val file = ObjectFile(UUID.randomUUID().toString(), if (type == GeometryTypes.CUBE) "Cube" else "Floor",
+        val name = when (type) {
+            GeometryTypes.CUBE -> "Cube"
+            GeometryTypes.WEDGE -> "Ramp"
+            else -> "Floor"
+        }
+        val file = ObjectFile(UUID.randomUUID().toString(), name,
             geometry = GeometryFile(type, size = if (type == GeometryTypes.FLOOR) 10f else null))
         session.create(ScenePersistence.buildObject(file, assets))
     }

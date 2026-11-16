@@ -1,4 +1,6 @@
 package com.kotlin.game.engine.scene
 
 /** Defines local collision bounds. */
-class Collider(config: ComponentFile = ComponentFile()) : Component(config)
+class Collider(config: ComponentFile = ComponentFile()) : Component(config) {
+    init { require(config.shape in ColliderShapes.ALL) { "Unknown collider shape '${config.shape}'" } }
+}

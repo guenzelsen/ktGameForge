@@ -125,6 +125,7 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         ImGuizmo.setDrawList(); ImGuizmo.setRect(x, y, width, height); ImGuizmo.setOrthographic(false)
         if (grid) ImGuizmo.drawGrid(view, projection, Matrix4f().get(FloatArray(16)), 50f)
         if (colliders) session.objects().forEach { it.colliderBounds()?.let { box -> drawBox(box, 0xff55dd55.toInt()) } }
+        if (session.mode != EditorSession.Mode.EDIT) drawPlayerOverlay()
         if (lights) {
             for (obj in session.objects().filter { it.component<Light>() != null }) {
             val light = obj.transform.getWorldMatrix().getTranslation(Vector3f())
@@ -186,6 +187,23 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         var settings = session.scene.settings
         val spawn = settings.spawn.toFloatArray()
         if (ImGui.dragFloat3("Player spawn", spawn, 0.1f)) settings = settings.copy(spawn = spawn.toList())
+        var player = settings.player
+        if (ImGui.collapsingHeader("Player body and movement")) {
+            player = player.copy(
+                radius = ComponentInspector.number("Radius", player.radius, 0.05f, 2f),
+                height = ComponentInspector.number("Height", player.height, 0.5f, 4f),
+                eyeHeight = ComponentInspector.number("Eye height", player.eyeHeight, 0f, player.height),
+                walkSpeed = ComponentInspector.number("Walk speed", player.walkSpeed, 0f, 30f),
+                jumpSpeed = ComponentInspector.number("Jump speed", player.jumpSpeed, 0f, 30f),
+                slopeLimitDegrees = ComponentInspector.number("Slope limit (degrees)", player.slopeLimitDegrees, 0f, 89f),
+                stepHeight = ComponentInspector.number("Step height", player.stepHeight, 0f, 2f),
+                snapDistance = ComponentInspector.number("Ground snap", player.snapDistance, 0f, 2f),
+                coyoteSeconds = ComponentInspector.number("Coyote time (s)", player.coyoteSeconds, 0f, 1f),
+                pushSpeed = ComponentInspector.number("Crate push speed", player.pushSpeed, 0f, 30f)
+            )
+            player = player.copy(eyeHeight = player.eyeHeight.coerceAtMost(player.height))
+            settings = settings.copy(player = player)
+        }
         if (graphics.capabilities.shadows) {
             if (ImGui.checkbox("Shadows", settings.shadows)) settings = settings.copy(shadows = !settings.shadows)
             if (ImGui.beginCombo("Shadow quality", settings.shadowResolution.toString())) {
@@ -245,6 +263,38 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         ImGui.getWindowDrawList().addLine(x + (pa.x / pa.w + 1f) * width / 2f, y + (1f - pa.y / pa.w) * height / 2f,
             x + (pb.x / pb.w + 1f) * width / 2f, y + (1f - pb.y / pb.w) * height / 2f, color, 1.5f)
     }
+    /** Shows the player's capsule, its ground normal, and the step probe ahead of its walk direction. */
+    private fun drawPlayerOverlay() {
+        val scene = session.scene
+        val player = scene.settings.player
+        val feet = Vector3f(scene.playerPosition).sub(0f, player.eyeHeight, 0f)
+        drawCapsule(Vector3f(feet).add(0f, player.radius, 0f), Vector3f(feet).add(0f, player.height - player.radius, 0f), player.radius, PLAYER_BODY_COLOR)
+        if (scene.character.grounded) {
+            line(feet, Vector3f(feet).add(Vector3f(scene.character.groundNormal).mul(NORMAL_LENGTH)), GROUND_NORMAL_COLOR)
+        }
+        val walk = Vector3f(scene.character.intent.walk).also { it.y = 0f }
+        if (walk.lengthSquared() > 0f) {
+            walk.normalize()
+            val front = Vector3f(feet).add(Vector3f(walk).mul(player.radius))
+            line(front, Vector3f(front).add(0f, player.stepHeight, 0f), STEP_PROBE_COLOR)
+        }
+    }
+
+    /** Draws a vertical capsule as two rings at the sphere centres plus four connecting edges. */
+    private fun drawCapsule(bottomCenter: Vector3f, topCenter: Vector3f, radius: Float, color: Int) {
+        fun ringPoint(center: Vector3f, index: Int): Vector3f {
+            val angle = 2.0 * Math.PI * index / CAPSULE_SEGMENTS
+            return Vector3f(center).add((kotlin.math.cos(angle) * radius).toFloat(), 0f, (kotlin.math.sin(angle) * radius).toFloat())
+        }
+        for (center in listOf(bottomCenter, topCenter)) {
+            for (index in 0 until CAPSULE_SEGMENTS) line(ringPoint(center, index), ringPoint(center, index + 1), color)
+        }
+        for (index in 0 until CAPSULE_EDGES) {
+            val quarter = index * CAPSULE_SEGMENTS / CAPSULE_EDGES
+            line(ringPoint(bottomCenter, quarter), ringPoint(topCenter, quarter), color)
+        }
+    }
+
     private fun drawBox(box: AABB, color: Int) {
         val corners = (0..7).map { i -> Vector3f(if (i and 1 == 0) box.min.x else box.max.x, if (i and 2 == 0) box.min.y else box.max.y, if (i and 4 == 0) box.min.z else box.max.z) }
         for (i in 0..7) for (bit in listOf(1, 2, 4)) if (i and bit == 0) line(corners[i], corners[i or bit], color)
@@ -252,6 +302,12 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
     override fun close() = target.close()
 
     companion object {
+        private const val PLAYER_BODY_COLOR = 0xffddd055.toInt()
+        private const val CAPSULE_SEGMENTS = 16
+        private const val CAPSULE_EDGES = 4
+        private const val GROUND_NORMAL_COLOR = 0xff55aaff.toInt()
+        private const val STEP_PROBE_COLOR = 0xffff7755.toInt()
+        private const val NORMAL_LENGTH = 0.6f
         private const val INITIAL_WIDTH = 1280
         private const val INITIAL_HEIGHT = 720
         private const val INITIAL_CAMERA_HEIGHT = 5f
