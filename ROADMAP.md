@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated November 13, 2026. All milestones 1–14 are complete. Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated November 18, 2026. All milestones 1–16 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
 
-Milestones 15–19 are scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
+Milestones 15–16 are complete; 17–19 remain scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
 **Before milestone 15:** investigate the host faults recorded in the verification notes (zram oops, JDK SIGSEGVs, Btrfs checksum errors). Do this before using this Linux machine to record new baselines. Run a memory test and a filesystem scrub. Record the outcome in `docs/VERIFICATION.md`, then rerun the milestone 14 smoke and soak checks as the baseline for this cycle.
 
@@ -263,7 +263,7 @@ Completed November 13, 2026:
 
 ## 15. Reliable puzzle physics
 
-Make thrown and stacked crates behave predictably. Today `PhysicsSystem` moves a box to its destination and rolls back the whole axis step on contact. Fast throws can tunnel through thin walls. Blocked objects stop up to one step short of a surface and can hover above floors. Movement checks and raycasts scan every scene object.
+Make thrown and stacked crates behave predictably. Before this milestone the physics system (now `PhysicsWorld`) moved a box to its destination and rolls back the whole axis step on contact. Fast throws can tunnel through thin walls. Blocked objects stop up to one step short of a surface and can hover above floors. Movement checks and raycasts scan every scene object.
 
 - [x] Reproduce the failures first. Add deterministic tests for fast throws against a thin wall, a crate dropped from height, a three-crate stack, and a crate resting on a pressure plate. Record the current failures before changing behavior.
 - [x] Replace rollback with swept AABB movement. Move each axis to the time of impact, slide along the remaining motion, and report contact normals. Keep the fixed timestep and frame-rate-independent drag and friction.
@@ -296,7 +296,7 @@ Completed November 16, 2026. `CharacterControllerTest` covers the ramp, step, le
 **Decisions (November 16, 2026):**
 - Ramps use a dedicated wedge/ramp collider shape in `Collider` config, not oriented boxes. Its player query is plane-based, and crates collide with it through the same plane contact. No scene format bump: the shape field is optional with a default, so existing version 4 files load unchanged.
 - The test room is added to the linked-rooms sample, not created as a separate scene.
-- Order per fixed step: kinematic pass, then character step, then dynamic pass. `Scene.update` owns the character step.
+- Order per fixed step: kinematic pass, then character step, then dynamic pass. `PhysicsWorld` runs all three in the `PHYSICS` phase (originally `Scene.update`, before the November 18 rebuild).
 - Overlays (body box, ground normal, step probe) draw through the existing `EditorViewport` window draw list.
 - New `SceneSettings` fields need explicit validation in `SceneFiles`.
 
