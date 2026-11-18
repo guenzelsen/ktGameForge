@@ -1,7 +1,18 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.physics.PhysicsSystem
-import com.kotlin.game.engine.physics.Ray
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.gameplay.Checkpoint
+import com.kotlin.game.engine.gameplay.Door
+import com.kotlin.game.engine.gameplay.Exit
+import com.kotlin.game.engine.gameplay.PressurePlate
+import com.kotlin.game.engine.math.Ray
+import com.kotlin.game.engine.persistence.Prefabs
+import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.physics.PhysicsSolver
+import com.kotlin.game.engine.testing.player
+import com.kotlin.game.engine.testing.puzzle
+import com.kotlin.game.engine.testing.simulation
+import com.kotlin.game.engine.testing.update
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import kotlin.test.*
@@ -38,25 +49,25 @@ class GameplayTest {
         exit.components.add(Exit(ComponentFile(type = "behavior", behavior = "exit")))
         listOf(crate, plate, door, exit).forEach(scene::add)
         scene.update(1f / 60f)
-        assertFalse(scene.plateActive)
+        assertFalse(scene.puzzle.plateActive)
         crate.transform.position.x = 0f
         repeat(120) { scene.update(1f / 60f) }
-        assertTrue(scene.plateActive)
+        assertTrue(scene.puzzle.plateActive)
         assertEquals(3f, door.transform.position.y, 0.001f)
-        scene.playerPosition.set(12f, 1f, 0f); scene.update(1f / 60f)
-        assertTrue(scene.completed)
+        scene.player.position.set(12f, 1f, 0f); scene.update(1f / 60f)
+        assertTrue(scene.puzzle.completed)
         crate.transform.position.x = 4f; scene.update(1f / 60f)
-        assertFalse(scene.plateActive)
-        scene.cleanup(); assertFalse(scene.completed)
+        assertFalse(scene.puzzle.plateActive)
+        scene.cleanup(); assertFalse(scene.puzzle.completed)
     }
 
     @Test fun `triggers do not block and masks filter overlap events`() {
         val scene = Scene(); val trigger = body("trigger"); val crate = body("dynamic")
         scene.add(trigger); scene.add(crate)
-        assertFalse(PhysicsSystem.isColliding(crate.colliderBounds()!!, scene, crate))
+        assertFalse(scene.simulation.physics.isColliding(crate.colliderBounds()!!, crate))
         crate.component<Collider>()!!.config = ComponentFile(mask = 2)
-        assertFalse(PhysicsSystem.layersMatch(trigger, crate))
-        assertNull(PhysicsSystem.raycast(Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f)), scene, 4f))
+        assertFalse(PhysicsSolver.layersMatch(trigger, crate))
+        assertNull(scene.simulation.physics.raycast(Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f)), 4f))
     }
 
     @Test fun `prefabs remap internal behavior links and preserve material components`() {
@@ -74,8 +85,8 @@ class GameplayTest {
         val scene = Scene(); val crate = body("dynamic"); val plate = body("trigger")
         plate.components.add(PressurePlate(ComponentFile(type = "behavior")))
         scene.add(crate); scene.add(plate); crate.held = true
-        scene.update(0f); assertFalse(scene.plateActive)
-        crate.held = false; scene.update(0f); assertTrue(scene.plateActive)
+        scene.update(0f); assertFalse(scene.puzzle.plateActive)
+        crate.held = false; scene.update(0f); assertTrue(scene.puzzle.plateActive)
     }
 
     @Test fun `checkpoint remembers spawn while puzzle reset clears doors`() {
@@ -92,14 +103,14 @@ class GameplayTest {
         scene.update(0f)
         crate.transform.position.x = 0f; scene.update(0f)
         assertTrue(door.component<Door>()!!.open)
-        scene.playerPosition.set(12f, 1.8f, 0f); scene.update(0f)
-        val saved = scene.gameplay.checkpointSpawn
+        scene.player.position.set(12f, 1.8f, 0f); scene.update(0f)
+        val saved = scene.puzzle.checkpointSpawn
         assertEquals(listOf(12f, 1.8f, 0f), saved)
         scene.cleanup()
-        crate.transform.position.x = 4f; scene.playerPosition.zero(); scene.update(0f)
+        crate.transform.position.x = 4f; scene.player.position.zero(); scene.update(0f)
         assertFalse(door.component<Door>()!!.open)
-        scene.gameplay.restoreCheckpoint(saved!!)
-        assertEquals(saved, scene.gameplay.checkpointSpawn)
+        scene.puzzle.restoreCheckpoint(saved!!)
+        assertEquals(saved, scene.puzzle.checkpointSpawn)
     }
 
     @Test fun `one active plate keeps a shared door open`() {

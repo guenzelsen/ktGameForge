@@ -1,0 +1,50 @@
+package com.kotlin.game.engine.graphics.vulkan
+
+import com.kotlin.game.engine.graphics.SceneLighting
+import com.kotlin.game.engine.graphics.port.RenderScene
+import com.kotlin.game.engine.graphics.port.Renderable
+import org.joml.FrustumIntersection
+import org.joml.Matrix4f
+import org.joml.Vector3f
+import kotlin.math.abs
+
+/** Converts authored scene meshes into Vulkan draw inputs. */
+internal object VulkanSceneDraws {
+    /** Visible draws, shadow casters, and the number of renderable objects rejected by the view frustum. */
+    data class Collection(val draws: List<VulkanMeshDraw>, val shadowDraws: List<VulkanMeshDraw>, val frustumCulled: Int)
+
+    /** Collects renderable meshes; only frustum rejections count as culled, not skipped or degenerate objects. */
+    fun collect(scene: RenderScene, viewProjection: Matrix4f, culling: Boolean = true): Collection {
+        val frustum = if (culling) FrustumIntersection(viewProjection) else null
+        var frustumCulled = 0
+        val shadowDraws = ArrayList<VulkanMeshDraw>()
+        val draws = scene.renderables.mapNotNull { renderable ->
+            val draw = draw(renderable) ?: return@mapNotNull null
+            shadowDraws.add(draw)
+            val bounds = if (frustum != null) renderable.bounds else null
+            if (bounds != null && !frustum!!.testAab(bounds.min, bounds.max)) {
+                frustumCulled++
+                return@mapNotNull null
+            }
+            draw
+        }
+        return Collection(draws, shadowDraws, frustumCulled)
+    }
+
+    /** Draws [objects] regardless of visibility, for the selection outline. */
+    fun outline(objects: List<Renderable>): List<VulkanMeshDraw> = objects.mapNotNull(::draw)
+
+    /** Returns null for meshes with a singular transform. */
+    private fun draw(renderable: Renderable): VulkanMeshDraw? {
+        val mesh = renderable.mesh as? VulkanPrototypeMesh ?: error("Scene mesh belongs to another graphics backend.")
+        val model = renderable.model
+        if (abs(model.determinant()) < SceneLighting.MINIMUM_RENDER_DETERMINANT) return null
+        val texture = renderable.texture?.let {
+            it as? VulkanPrototypeTexture ?: error("Scene texture belongs to another graphics backend.")
+        }
+        val material = renderable.material
+        val tint = material?.tint ?: Vector3f(mesh.color)
+        return VulkanMeshDraw(mesh, model, texture, tint,
+            material?.specular ?: VulkanMeshDraw.DEFAULT_SPECULAR, material?.shininess ?: VulkanMeshDraw.DEFAULT_SHININESS)
+    }
+}

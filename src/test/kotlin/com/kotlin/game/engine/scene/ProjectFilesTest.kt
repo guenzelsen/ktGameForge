@@ -1,20 +1,24 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.core.port.GraphicsResourceFactory
-import com.kotlin.game.engine.core.port.MeshResource
-import com.kotlin.game.engine.core.port.SkyboxResource
-import com.kotlin.game.engine.core.port.TextureResource
-import com.kotlin.game.engine.graphics.MeshData
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MeshData
+import com.kotlin.game.engine.graphics.resource.MeshResource
+import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureResource
+import com.kotlin.game.engine.persistence.ScenePersistence
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import java.util.UUID
 
 class ProjectFilesTest {
     @TempDir lateinit var directory: Path

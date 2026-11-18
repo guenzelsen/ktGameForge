@@ -6,6 +6,7 @@ import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.Light
 import com.kotlin.game.engine.scene.LightKinds
 import com.kotlin.game.engine.scene.Scene
+import com.kotlin.game.engine.scene.SceneRenderView
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.test.Test
@@ -24,7 +25,7 @@ class SceneLightingTest {
         scene.add(light(LightKinds.POINT) { transform.scale.set(0f) })
         repeat(SceneLighting.MAX_LIGHTS + 2) { scene.add(light(LightKinds.POINT)) }
 
-        val lighting = SceneLighting.collect(scene, zZeroToOne = true)
+        val lighting = SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true)
 
         assertEquals(SceneLighting.MAX_LIGHTS, lighting.lights.size)
         assertEquals(SceneLighting.NO_SHADOW, lighting.shadowIndex)
@@ -37,9 +38,9 @@ class SceneLightingTest {
         scene.add(light(LightKinds.DIRECTIONAL))
         scene.add(light(LightKinds.DIRECTIONAL))
 
-        assertEquals(1, SceneLighting.collect(scene, zZeroToOne = false).shadowIndex)
+        assertEquals(1, SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = false).shadowIndex)
         scene.settings = scene.settings.copy(shadows = false)
-        assertEquals(SceneLighting.NO_SHADOW, SceneLighting.collect(scene, zZeroToOne = false).shadowIndex)
+        assertEquals(SceneLighting.NO_SHADOW, SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = false).shadowIndex)
     }
 
     @Test
@@ -68,7 +69,7 @@ class SceneLightingTest {
         scene.add(GameObject(null).also {
             it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, color = listOf(1f, 0f, 0.5f), intensity = 2f)))
         })
-        val color = SceneLighting.collect(scene, zZeroToOne = true).lights.single().color
+        val color = SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true).lights.single().color
         assertEquals(2f, color.x, 1e-5f)
         assertEquals(0f, color.y, 1e-5f)
         assertEquals(SceneLighting.linear(0.5f) * 2f, color.z, 1e-5f)

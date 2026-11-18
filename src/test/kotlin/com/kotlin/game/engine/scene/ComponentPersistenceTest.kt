@@ -1,9 +1,13 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.graphics.UnusedGraphicsResources
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.controls.ObjectInteraction
+import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.gui.EditorSession
-import com.kotlin.game.engine.input.ObjectInteraction
-import com.kotlin.game.engine.physics.Ray
+import com.kotlin.game.engine.math.Ray
+import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.testing.UnusedGraphicsResources
+import com.kotlin.game.engine.testing.simulation
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import kotlin.test.*
@@ -30,6 +34,7 @@ class ComponentPersistenceTest {
             it.setComponents(listOf(ComponentFile(), ComponentFile(type = "rigidBody", body = "dynamic")))
         }
         scene.add(crate)
+        scene.simulation // installs the physics system that answers raycasts
         val interaction = ObjectInteraction(scene, 4f)
         val ray = Ray(Vector3f(0f, 0f, 3f), Vector3f(0f, 0f, -1f))
         assertFalse(interaction.pickUp(ray))

@@ -1,10 +1,16 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.core.port.GraphicsResourceFactory
-import com.kotlin.game.engine.core.port.MeshResource
-import com.kotlin.game.engine.core.port.SkyboxResource
-import com.kotlin.game.engine.core.port.TextureResource
-import com.kotlin.game.engine.graphics.MeshData
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MeshData
+import com.kotlin.game.engine.graphics.resource.MeshResource
+import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureResource
+import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.testing.player
+import com.kotlin.game.engine.testing.update
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -46,7 +52,7 @@ class LinkedRoomsCourseTest {
         }
     }
 
-    private fun feet(scene: Scene) = scene.playerPosition.y - EYE_HEIGHT
+    private fun feet(scene: Scene) = scene.player.position.y - EYE_HEIGHT
 
     private fun stepFor(scene: Scene, seconds: Float, onStep: () -> Unit = {}) {
         repeat((seconds / STEP_SECONDS).toInt()) {
@@ -56,12 +62,12 @@ class LinkedRoomsCourseTest {
     }
 
     @Test fun `course ramp and stairs are walkable from the first room`() = withSample { scene ->
-        scene.teleportPlayer(Vector3f(0f, EYE_HEIGHT, 6f))
-        scene.character.intent.walk.set(0f, 0f, WALK_SPEED)
+        scene.player.teleport(Vector3f(0f, EYE_HEIGHT, 6f))
+        scene.player.intent.walk.set(0f, 0f, WALK_SPEED)
         var highestOnRamp = 0f
         var highestOnStairs = 0f
         stepFor(scene, 10f) {
-            val z = scene.playerPosition.z
+            val z = scene.player.position.z
             if (z in 13f..16f) highestOnRamp = maxOf(highestOnRamp, feet(scene))
             if (z in 18f..24f) highestOnStairs = maxOf(highestOnStairs, feet(scene))
         }
@@ -72,11 +78,11 @@ class LinkedRoomsCourseTest {
     @Test fun `course platform carries the player across`() = withSample { scene ->
         val platform = scene.objects().first { it.name == "Course moving platform" }
         val startX = platform.transform.position.x
-        scene.teleportPlayer(Vector3f(startX, STAIR_TOP + EYE_HEIGHT, platform.transform.position.z))
+        scene.player.teleport(Vector3f(startX, STAIR_TOP + EYE_HEIGHT, platform.transform.position.z))
         stepFor(scene, PLATFORM_SECONDS)
         // The player starts at the platform's centre and must stay there while the platform slides along x.
         assertTrue(platform.transform.position.x - startX > MINIMUM_PLATFORM_TRAVEL, "platform did not move")
-        assertEquals(platform.transform.position.x, scene.playerPosition.x, PLATFORM_TOLERANCE, "player not carried")
+        assertEquals(platform.transform.position.x, scene.player.position.x, PLATFORM_TOLERANCE, "player not carried")
         assertEquals(STAIR_TOP, feet(scene), HEIGHT_TOLERANCE, "player left the platform")
     }
 }

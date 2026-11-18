@@ -1,10 +1,17 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.graphics.UnusedGraphicsResources
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.document.ComponentReferences
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.gameplay.PressurePlate
 import com.kotlin.game.engine.gui.EditorSession
+import com.kotlin.game.engine.persistence.Prefabs
+import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.testing.UnusedGraphicsResources
 import org.junit.jupiter.api.Test
-import java.util.UUID
 import java.nio.file.Files
+import java.util.UUID
 import kotlin.test.*
 
 class PrefabsTest {

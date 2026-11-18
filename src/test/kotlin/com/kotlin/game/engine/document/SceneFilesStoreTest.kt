@@ -1,0 +1,27 @@
+package com.kotlin.game.engine.document
+
+import com.kotlin.game.engine.scene.ObjectFile
+import com.kotlin.game.engine.scene.SceneFile
+import com.kotlin.game.engine.testing.InMemoryTextStore
+import java.nio.file.Path
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class SceneFilesStoreTest {
+    private val path = Path.of("memory.scene.json")
+
+    @Test
+    fun `scenes round trip through a store without touching the disk`() {
+        val store = InMemoryTextStore()
+        val scene = SceneFile(objects = listOf(ObjectFile(java.util.UUID.randomUUID().toString(), "Crate")))
+        SceneFiles.write(path, scene, store)
+        assertEquals(setOf(path), store.documents.keys)
+        assertEquals(scene, SceneFiles.read(path, store))
+    }
+
+    @Test
+    fun `a missing document is reported as an invalid scene`() {
+        assertFailsWith<IllegalArgumentException> { SceneFiles.read(path, InMemoryTextStore()) }
+    }
+}

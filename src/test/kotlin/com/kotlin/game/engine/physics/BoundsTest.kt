@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.physics
 
+import com.kotlin.game.engine.math.AABB
+import com.kotlin.game.engine.math.Bounds
 import com.kotlin.game.engine.math.Transform
 import org.joml.Vector3f
 import kotlin.test.Test

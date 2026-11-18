@@ -26,7 +26,33 @@ val lwjglNatives = when {
     else -> error("Unsupported operating system: ${System.getProperty("os.name")}")
 }
 
+extra["lwjglVersion"] = lwjglVersion
+extra["jomlVersion"] = jomlVersion
+extra["imguiVersion"] = imguiVersion
+
+// Shared by every engine module: Kotlin/JVM, JUnit 5 tests, and the version constants below.
+subprojects {
+    apply(plugin = "org.jetbrains.kotlin.jvm")
+    apply(plugin = "java-library")
+    repositories { mavenCentral() }
+    extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> { jvmToolchain(25) }
+    dependencies {
+        add("testImplementation", kotlin("test"))
+        add("testImplementation", "org.junit.jupiter:junit-jupiter:5.13.4")
+        add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
+    }
+    tasks.withType<Test> { useJUnitPlatform() }
+}
+
 dependencies {
+    // The engine modules; only this application project sees the adapters and wires them together.
+    listOf(
+        "kernel", "math", "graphics-api", "platform-api", "gameplay-api",
+        "scene", "content", "physics-api", "physics", "input", "audio",
+        "render-opengl", "render-vulkan", "controls", "gameplay", "editor",
+    ).forEach { implementation(project(":$it")) }
+    testImplementation(project(":test-support"))
+
     // The Core LWJGL Platform
     implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
 

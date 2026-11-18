@@ -2,7 +2,11 @@
 
 ## Project Structure & Module Organization
 
-This is a single-module Kotlin/JVM graphics engine. Source lives in `src/main/kotlin/com/kotlin/game/engine/`, grouped by responsibility: `core` starts the application, `graphics` renders, `scene` holds objects, `physics` handles collisions, and `gui` provides the editor UI. Keep new classes in the matching package. Shaders, OBJ models, and textures live in `src/main/resources/{shaders,models,textures}`. The entry point is `core/Main.kt`; focused tests live under `src/test/kotlin`.
+This is a multi-module Kotlin/JVM graphics engine built as a system of systems. The root project is the application (`core`, `diagnostics`, resources, distribution); engine modules live in `modules/<name>/src/main/kotlin/com/kotlin/game/engine/`, and package names do not include the module. Code is grouped by responsibility: `kernel` holds the system scheduler, events, and services; `scene` holds the world model; `physics`, `controls`, and `gameplay` are simulation systems; `graphics` (with `graphics.opengl` and `graphics.vulkan` adapters), `input`, `audio`, and `io` are adapters behind ports; `gui` is the editor; `core` is the composition root and frame loop; `diagnostics` holds smoke checks and benchmarks. Keep new classes in the matching package. Shaders, OBJ models, and textures live in `src/main/resources/{shaders,models,textures}`. The entry point is `core/Main.kt`; focused tests live under `src/test/kotlin`.
+
+## Architecture Rules
+
+Systems reach each other only through interfaces: import another system's `api` (or `graphics.port`/`graphics.resource`) package, never its implementation, and only `core` and `diagnostics` may import adapters. `src/test/.../architecture/ArchitectureTest.kt` enforces the layering on every `./gradlew test`; when you add a package or a dependency, update its `ALLOWED` map deliberately instead of weakening a rule. New simulation behavior is a system (`kernel.EngineSystem`) with steps in a `kernel.Phase`; see "Adding a system" in `docs/ARCHITECTURE.md`.
 
 ## Architecture Documentation
 
@@ -28,7 +32,7 @@ Avoid magic strings and numbers. Give domain values, asset paths, serialized ide
 
 ## Testing Guidelines
 
-Add tests under `src/test/kotlin` in a package mirroring production code. Name focused test classes after the subject, such as `AABBTest`, and run them with `./gradlew test`. JUnit 5 and Kotlin test are configured. There is no coverage threshold. For rendering or UI changes, also verify the behavior manually in a supported desktop environment.
+Add tests under the module's `src/test/kotlin` in a package mirroring production code; tests that need several systems (for example a full `Simulation`) go in the root project's `src/test/kotlin`, and port fakes live in `modules/test-support`. Name focused test classes after the subject, such as `AABBTest`, and run them with `./gradlew test`. JUnit 5 and Kotlin test are configured. There is no coverage threshold. For rendering or UI changes, also verify the behavior manually in a supported desktop environment.
 
 ## Commit & Pull Request Guidelines
 

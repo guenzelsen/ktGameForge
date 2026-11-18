@@ -1,7 +1,15 @@
 package com.kotlin.game.engine.physics
 
-import com.kotlin.game.engine.core.FixedStepClock
-import com.kotlin.game.engine.scene.*
+import com.kotlin.game.engine.kernel.FixedStepClock
+import com.kotlin.game.engine.math.AABB
+import com.kotlin.game.engine.scene.BodyTypes
+import com.kotlin.game.engine.scene.ColliderShapes
+import com.kotlin.game.engine.scene.ComponentFile
+import com.kotlin.game.engine.scene.ComponentTypes
+import com.kotlin.game.engine.scene.GameObject
+import com.kotlin.game.engine.scene.Scene
+import com.kotlin.game.engine.testing.player
+import com.kotlin.game.engine.testing.update
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import kotlin.math.round
@@ -61,10 +69,10 @@ class CharacterControllerTest {
     private fun rampRun(degrees: Float) = RAMP_HEIGHT / tan(Math.toRadians(degrees.toDouble())).toFloat()
 
     private fun placePlayer(scene: Scene, x: Float, feetY: Float = 0f, z: Float = 0f) {
-        scene.teleportPlayer(Vector3f(x, feetY + EYE_HEIGHT, z))
+        scene.player.teleport(Vector3f(x, feetY + EYE_HEIGHT, z))
     }
 
-    private fun feet(scene: Scene) = scene.playerPosition.y - EYE_HEIGHT
+    private fun feet(scene: Scene) = scene.player.position.y - EYE_HEIGHT
 
     private fun run(scene: Scene, hz: Int, seconds: Float, onFrame: () -> Unit = {}) {
         val clock = FixedStepClock()
@@ -75,7 +83,7 @@ class CharacterControllerTest {
     }
 
     private fun walk(scene: Scene, speed: Float) {
-        scene.character.intent.walk.set(speed, 0f, 0f)
+        scene.player.intent.walk.set(speed, 0f, 0f)
     }
 
     @Test fun `walks up a ramp below the slope limit onto the plateau`() {
@@ -89,7 +97,7 @@ class CharacterControllerTest {
             walk(scene, WALK_SPEED)
             run(scene, hz, 3f)
             assertEquals(RAMP_HEIGHT, feet(scene), POSITION_TOLERANCE, "feet did not reach the plateau at $hz Hz")
-            assertTrue(scene.playerPosition.x > run / 2f, "did not pass the ramp at $hz Hz")
+            assertTrue(scene.player.position.x > run / 2f, "did not pass the ramp at $hz Hz")
         }
     }
 
@@ -102,7 +110,7 @@ class CharacterControllerTest {
             walk(scene, WALK_SPEED)
             run(scene, hz, 3f)
             assertTrue(feet(scene) < POSITION_TOLERANCE, "climbed a steep ramp at $hz Hz (feet ${feet(scene)})")
-            assertTrue(scene.playerPosition.x < 0f, "walked past a steep ramp at $hz Hz")
+            assertTrue(scene.player.position.x < 0f, "walked past a steep ramp at $hz Hz")
         }
     }
 
@@ -116,7 +124,7 @@ class CharacterControllerTest {
             walk(scene, WALK_SPEED)
             run(scene, hz, 2f)
             assertEquals(ledgeHeight, feet(scene), POSITION_TOLERANCE, "did not step onto the ledge at $hz Hz")
-            assertTrue(scene.playerPosition.x > 3f, "stopped at the ledge at $hz Hz")
+            assertTrue(scene.player.position.x > 3f, "stopped at the ledge at $hz Hz")
         }
     }
 
@@ -128,11 +136,11 @@ class CharacterControllerTest {
             listOf(floor(), platform).forEach(scene::add)
             placePlayer(scene, 0f, feetY = 1.2f)
             run(scene, hz, SETTLE_SECONDS)
-            val startX = scene.playerPosition.x
+            val startX = scene.player.position.x
             run(scene, hz, 2f) { platform.transform.position.x += platformSpeed / hz }
             // The last frame moved the platform after its final step; one more step carries the body to match.
             scene.update(1f / hz)
-            assertEquals(startX + 2f * platformSpeed, scene.playerPosition.x, POSITION_TOLERANCE, "not carried at $hz Hz")
+            assertEquals(startX + 2f * platformSpeed, scene.player.position.x, POSITION_TOLERANCE, "not carried at $hz Hz")
             assertEquals(1.2f, feet(scene), POSITION_TOLERANCE, "left the platform at $hz Hz")
         }
     }
@@ -148,7 +156,7 @@ class CharacterControllerTest {
             walk(scene, WALK_SPEED)
             run(scene, hz, 2f)
             assertTrue(crate.transform.position.x > startX + 1f, "crate was not pushed at $hz Hz")
-            assertTrue(scene.playerPosition.x < crate.transform.position.x, "player passed through the crate at $hz Hz")
+            assertTrue(scene.player.position.x < crate.transform.position.x, "player passed through the crate at $hz Hz")
         }
     }
 
@@ -160,7 +168,7 @@ class CharacterControllerTest {
             placePlayer(scene, -3f)
             walk(scene, WALK_SPEED)
             run(scene, hz, 3f)
-            assertTrue(scene.playerPosition.x < 0f, "walked under a head-height overhang at $hz Hz")
+            assertTrue(scene.player.position.x < 0f, "walked under a head-height overhang at $hz Hz")
             assertEquals(0f, feet(scene), POSITION_TOLERANCE, "lifted by the overhang at $hz Hz")
         }
     }
@@ -188,11 +196,11 @@ class CharacterControllerTest {
         var rose = false
         repeat(hz * 2) { step ->
             if (leftAt >= 0 && step == leftAt + delaySteps) {
-                scene.character.intent.jumpRequested = true
+                scene.player.intent.jumpRequested = true
                 before = feet(scene)
             }
             scene.update(delayPerStep)
-            if (leftAt < 0 && !scene.character.grounded) leftAt = step
+            if (leftAt < 0 && !scene.player.grounded) leftAt = step
             if (leftAt >= 0 && step == leftAt + delaySteps + 1) rose = feet(scene) > before
         }
         return rose
@@ -202,7 +210,7 @@ class CharacterControllerTest {
         val run = rampRun(RAMP_SLOPE_UNDER_LIMIT)
         val rampObject = ramp(0f, RAMP_SLOPE_UNDER_LIMIT)
         val box = AABB(Vector3f(-run / 2f - 2f, 0.5f, -0.25f), Vector3f(-run / 2f - 1.5f, 1.5f, 0.25f))
-        val hit = PhysicsSystem.obstacleSweep(box, Vector3f(3f, 0f, 0f), rampObject)
+        val hit = PhysicsSolver.obstacleSweep(box, Vector3f(3f, 0f, 0f), rampObject)
         assertNotNull(hit)
         assertTrue(hit.normal.x < 0f && hit.normal.y > 0f, "normal ${hit.normal} should face up and back toward the player")
         assertEquals(1f, hit.normal.length(), 1e-4f)

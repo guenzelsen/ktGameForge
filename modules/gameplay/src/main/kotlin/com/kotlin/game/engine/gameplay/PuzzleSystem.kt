@@ -1,0 +1,62 @@
+package com.kotlin.game.engine.gameplay
+
+import com.kotlin.game.engine.gameplay.api.GameplayStatus
+import com.kotlin.game.engine.kernel.EngineSystem
+import com.kotlin.game.engine.kernel.Phase
+import com.kotlin.game.engine.kernel.SystemScheduler
+import com.kotlin.game.engine.physics.api.PlayerBody
+import com.kotlin.game.engine.scene.Scene
+import org.joml.Vector3f
+
+/** Coordinates the built-in plate, door, checkpoint, and exit sample behaviors. */
+class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
+    override var plateActive = false
+        private set
+    override var completed = false
+        private set
+    override var checkpointSpawn: List<Float>? = null
+        private set
+
+    override fun install(scheduler: SystemScheduler) {
+        scheduler.on(Phase.GAMEPLAY) { resolve() }
+        scene.onCleanup(::reset)
+        scene.services.register<GameplayStatus>(this)
+        scene.services.register<PuzzleSystem>(this)
+    }
+
+    /** Resolves all plate targets after contact hooks, before door and exit updates. */
+    private fun resolve() {
+        val objects = scene.objects()
+        val plates = objects.flatMap { it.components }.filterIsInstance<PressurePlate>()
+        plateActive = plates.any { it.active }
+        objects.forEach { obj ->
+            obj.component<Door>()?.open = plates.any { it.active && it.config.target == obj.id.toString() }
+        }
+        val playerBounds = scene.services.require<PlayerBody>().bounds()
+        objects.filter { it.component<Checkpoint>() != null && it.colliderBounds()?.intersects(playerBounds) == true
+        }.forEach { checkpoint ->
+            val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
+            checkpointSpawn = listOf(position.x, scene.settings.spawn[1], position.z)
+        }
+    }
+
+    override fun objective(): String {
+        if (completed) return scene.settings.completionText
+        if (scene.settings.objectives.isEmpty()) return if (plateActive) scene.settings.exitText else "Place the crate on the green pressure plate."
+        val objectives = if (checkpointSpawn != null) scene.settings.objectives.drop(1) else scene.settings.objectives
+        return objectives.firstOrNull { objective ->
+            objective.doorId?.let { scene.find(it)?.component<Door>()?.open != true } ?: true
+        }?.text ?: scene.settings.exitText
+    }
+
+    /** Whether the plate puzzles are solved, so the exit may complete the level. */
+    fun canComplete(): Boolean = scene.settings.objectives.lastOrNull()?.doorId
+        ?.let { scene.find(it)?.component<Door>()?.open == true } ?: plateActive
+
+    /** Marks the level as completed. */
+    fun complete() { completed = true }
+
+    override fun restoreCheckpoint(spawn: List<Float>) { checkpointSpawn = spawn }
+
+    private fun reset() { plateActive = false; completed = false; checkpointSpawn = null }
+}

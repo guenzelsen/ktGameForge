@@ -1,10 +1,19 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.core.port.GraphicsResourceFactory
-import com.kotlin.game.engine.core.port.MeshResource
-import com.kotlin.game.engine.core.port.SkyboxResource
-import com.kotlin.game.engine.core.port.TextureResource
-import com.kotlin.game.engine.graphics.MeshData
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.gameplay.Door
+import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MeshData
+import com.kotlin.game.engine.graphics.resource.MeshResource
+import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureResource
+import com.kotlin.game.engine.persistence.ProjectExports
+import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.testing.player
+import com.kotlin.game.engine.testing.puzzle
+import com.kotlin.game.engine.testing.update
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -67,20 +76,20 @@ class ProjectExportsTest {
                 assertTrue(room.children.first { it.name == "Gate" }.component<Door>()!!.open)
             }
             solveRoom(1)
-            scene.playerPosition.set(0f, 1.8f, -12f); scene.update(0f)
-            val checkpoint = scene.gameplay.checkpointSpawn
+            scene.player.position.set(0f, 1.8f, -12f); scene.update(0f)
+            val checkpoint = scene.puzzle.checkpointSpawn
             assertEquals(listOf(0f, 1.8f, -12f), checkpoint)
             solveRoom(2)
-            scene.playerPosition.set(0f, 1.8f, -35f); scene.update(0f)
-            assertTrue(scene.completed)
+            scene.player.position.set(0f, 1.8f, -35f); scene.update(0f)
+            assertTrue(scene.puzzle.completed)
             ScenePersistence.apply(scene, file, assets, refreshPrefabs = true)
-            scene.gameplay.restoreCheckpoint(checkpoint!!)
-            scene.playerPosition.set(0f, 1.8f, -12f); scene.update(0f)
-            assertFalse(scene.completed)
-            assertEquals("Room 2: place the next crate on its plate.", scene.gameplay.objective(scene))
+            scene.puzzle.restoreCheckpoint(checkpoint!!)
+            scene.player.position.set(0f, 1.8f, -12f); scene.update(0f)
+            assertFalse(scene.puzzle.completed)
+            assertEquals("Room 2: place the next crate on its plate.", scene.puzzle.objective())
             solveRoom(2)
-            scene.playerPosition.set(0f, 1.8f, -35f); scene.update(0f)
-            assertTrue(scene.completed)
+            scene.player.position.set(0f, 1.8f, -35f); scene.update(0f)
+            assertTrue(scene.puzzle.completed)
             scene.cleanup()
         }
     }

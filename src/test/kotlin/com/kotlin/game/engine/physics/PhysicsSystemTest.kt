@@ -1,7 +1,14 @@
 package com.kotlin.game.engine.physics
 
-import com.kotlin.game.engine.core.FixedStepClock
-import com.kotlin.game.engine.scene.*
+import com.kotlin.game.engine.gameplay.PressurePlate
+import com.kotlin.game.engine.kernel.FixedStepClock
+import com.kotlin.game.engine.scene.BodyTypes
+import com.kotlin.game.engine.scene.ComponentFile
+import com.kotlin.game.engine.scene.ComponentTypes
+import com.kotlin.game.engine.scene.GameObject
+import com.kotlin.game.engine.scene.Scene
+import com.kotlin.game.engine.testing.puzzle
+import com.kotlin.game.engine.testing.update
 import org.junit.jupiter.api.Test
 import kotlin.test.*
 
@@ -91,9 +98,9 @@ class PhysicsSystemTest {
             val dropped = crate(y = 3f)
             listOf(floor(), plate, dropped).forEach(scene::add)
             run(scene, hz, SETTLE_SECONDS)
-            assertTrue(scene.plateActive, "plate inactive at $hz Hz")
+            assertTrue(scene.puzzle.plateActive, "plate inactive at $hz Hz")
             run(scene, hz, 1f)
-            assertTrue(scene.plateActive, "plate released at $hz Hz")
+            assertTrue(scene.puzzle.plateActive, "plate released at $hz Hz")
         }
     }
 

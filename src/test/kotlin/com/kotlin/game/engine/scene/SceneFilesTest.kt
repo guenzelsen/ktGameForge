@@ -1,12 +1,14 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.graphics.UnusedGraphicsResources
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.testing.UnusedGraphicsResources
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.UUID
 import java.nio.file.Files
+import java.util.UUID
 
 class SceneFilesTest {
     private val parentId = UUID.randomUUID().toString()

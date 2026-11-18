@@ -1,10 +1,11 @@
 package com.kotlin.game.engine.scene
 
-import com.kotlin.game.engine.core.port.GraphicsResourceFactory
-import com.kotlin.game.engine.core.port.MeshResource
-import com.kotlin.game.engine.core.port.SkyboxResource
-import com.kotlin.game.engine.core.port.TextureResource
-import com.kotlin.game.engine.graphics.MeshData
+import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MeshData
+import com.kotlin.game.engine.graphics.resource.MeshResource
+import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureResource
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals

@@ -178,3 +178,14 @@ Feature matrix as of November 13, 2026 (milestone 14):
 | Installed editor/game, exported linked-rooms project | Supported | Supported |
 
 Remaining differences: Vulkan is opt-in for the standalone game; ImGui translucency and text antialiasing blend in a different colour space; rounding differs at the 8-bit level; macOS and Windows Vulkan runs are unverified.
+
+
+## System-of-systems refactor (November 2026)
+
+The engine was split into systems with explicit ports and then into Gradle modules (see [Architecture](ARCHITECTURE.md)). Checks on Linux (Wayland, AMD Radeon RX 9070 XT, Vulkan default, OpenGL with `--legacy`):
+
+- `./gradlew build` passes with 131 tests, including `ArchitectureTest` (layering rules with no known violations) and the new kernel, port-fake, control-system, and overlap/sound-event tests. The existing physics, character-controller, linked-rooms, gameplay, prefab, and persistence tests pass unchanged apart from driving the scene through `Simulation`.
+- `--smoke-test`, `--editor-smoke-test`, `--smoke-test --game`, `--gameplay-smoke-test --legacy`, and `--vulkan-probe` pass. The installed distribution (`installDist`) ran `--game --smoke-test` from `/tmp`.
+- Against the commit before the refactor, on the same machine, the Vulkan editor smoke run measured the same frame interval (50.5 ms in this window setup) and CPU frame work (0.58 ms versus 0.56 ms), and `--physics-benchmark` measured the same scene step with 20 moving bodies (30.0 ms versus 30.6 ms), isColliding (0.0155 versus 0.0157 ms), and raycast (0.161 versus 0.168 ms).
+- Scene format unchanged: `--export-project` of `samples/linked-rooms` works, behaviors are registered by `main` before any mode runs (tests register them through a JUnit extension, so each test class passes when run alone), and encoding `samples/linked-rooms/scenes/main.scene.json` produces the same 73,670 bytes before and after the refactor.
+- Unverified: hands-on play of `samples/linked-rooms` and audible sound cues after the audio and event rewiring, and builds on macOS and Windows.

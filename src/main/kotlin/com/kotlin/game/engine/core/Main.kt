@@ -1,15 +1,18 @@
 package com.kotlin.game.engine.core
 
+import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.diagnostics.EditorBenchmark
+import com.kotlin.game.engine.diagnostics.PhysicsBenchmark
+import com.kotlin.game.engine.gameplay.GameplayModule
 import com.kotlin.game.engine.graphics.opengl.OpenGlGraphicsAdapter
 import com.kotlin.game.engine.graphics.opengl.OpenGlImGuiBackend
 import com.kotlin.game.engine.graphics.opengl.OpenGlWindow
-import com.kotlin.game.engine.graphics.vulkan.VulkanProbe
 import com.kotlin.game.engine.graphics.vulkan.VulkanEditorAdapter
+import com.kotlin.game.engine.graphics.vulkan.VulkanProbe
 import com.kotlin.game.engine.graphics.vulkan.VulkanWindow
 import com.kotlin.game.engine.gui.GuiSystem
-import com.kotlin.game.engine.input.Input
-import com.kotlin.game.engine.scene.ProjectExports
-import com.kotlin.game.engine.scene.ProjectFiles
+import com.kotlin.game.engine.input.GlfwInput
+import com.kotlin.game.engine.persistence.ProjectExports
 import java.nio.file.Path
 
 const val WINDOW_WIDTH = 1920
@@ -29,6 +32,8 @@ private val SMOKE_ARGUMENTS = setOf("--smoke-test", "--editor-smoke-test", "--ga
 
 /** Selects the desktop backend (Vulkan, or OpenGL with `--legacy`) and starts the application. */
 fun main(args: Array<String>) {
+    // Scene files name behaviors, so they must be registered before any mode loads or exports a scene.
+    GameplayModule.register()
     if (PHYSICS_BENCHMARK_FLAG in args) return PhysicsBenchmark.run()
     if (EDITOR_BENCHMARK_FLAG in args) return EditorBenchmark.run()
     if (VULKAN_PROBE_FLAG in args) return VulkanProbe.run()
@@ -58,7 +63,7 @@ fun main(args: Array<String>) {
                 val uiScale = args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
                     ?: window.contentScale
                 GuiSystem(backend, editor = !settings.gameMode, uiScale = uiScale).use { gui ->
-                    Input(window.handle).use { input ->
+                    GlfwInput(window.handle).use { input ->
                         EngineApplication(settings, args, window, gui, input, backend).run()
                     }
                 }
@@ -71,7 +76,7 @@ fun main(args: Array<String>) {
         val uiScale = args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
             ?: window.contentScale
         GuiSystem(OpenGlImGuiBackend(window.handle), !settings.gameMode, uiScale).use { gui ->
-            Input(window.handle).use { input ->
+            GlfwInput(window.handle).use { input ->
                 OpenGlGraphicsAdapter().use { graphics ->
                     EngineApplication(settings, args, window, gui, input, graphics).run()
                 }
