@@ -158,7 +158,11 @@ class EngineApplication(
         val before = flow.screen
         val completed = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
         flow.update(input.isEscapeJustPressed(), completed)
-        if (flow.screen != before) input.setCursorMode(flow.running)
+        if (flow.screen != before) {
+            input.setCursorMode(flow.running)
+            // The world is frozen behind a menu, so sounds already playing must not carry on.
+            if (!flow.running) audio.stop()
+        }
     }
 
     private fun renderFrame() {
@@ -194,12 +198,14 @@ class EngineApplication(
 
     /** Rebuilds the scene from its snapshot and returns the player to the last checkpoint, or the spawn without one. */
     private fun restartAtCheckpoint() {
-        val checkpoint = scene.services.require<GameplayStatus>().checkpointSpawn
+        val status = scene.services.require<GameplayStatus>()
+        val checkpoint = status.checkpointSpawn
+        val checkpointId = status.checkpointId
         frontend.session.stop()
         frontend.session.play()
         resetPlayer()
         checkpoint?.let {
-            scene.services.require<GameplayStatus>().restoreCheckpoint(it)
+            scene.services.require<GameplayStatus>().restoreCheckpoint(it, checkpointId)
             playerController.teleport(Vector3f(it[0], it[1], it[2]))
         }
     }

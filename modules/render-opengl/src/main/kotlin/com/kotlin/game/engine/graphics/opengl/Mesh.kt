@@ -15,6 +15,7 @@ class Mesh(
     indices: IntArray,
     override val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f),
     override val importedTexture: String? = null,
+    override val importedNormalTexture: String? = null,
 ) : MeshResource {
     private val vaoId: Int
     private val posVboId: Int

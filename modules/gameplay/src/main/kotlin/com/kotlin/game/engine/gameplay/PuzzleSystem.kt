@@ -17,6 +17,8 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
         private set
     override var checkpointSpawn: List<Float>? = null
         private set
+    override var checkpointId: String? = null
+        private set
 
     /** Index of the last objective solved by reaching a checkpoint; earlier objectives are skipped. */
     private var solvedThrough = NONE_SOLVED
@@ -41,6 +43,7 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
         }.forEach { checkpoint ->
             val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
             checkpointSpawn = listOf(position.x, scene.settings.spawn[1], position.z)
+            checkpointId = checkpoint.id.toString()
             solve(checkpoint)
         }
     }
@@ -54,33 +57,38 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
     override fun objective(): String {
         if (completed) return scene.settings.completionText
         if (scene.settings.objectives.isEmpty()) return if (plateActive) scene.settings.exitText else "Place the crate on the green pressure plate."
-        return scene.settings.objectives.drop(solvedThrough + 1).firstOrNull { objective ->
-            objective.doorId?.let { scene.find(it)?.component<Door>()?.open != true } ?: true
-        }?.text ?: scene.settings.exitText
+        return scene.settings.objectives.withIndex().firstOrNull { !solved(it.index) }?.value?.text ?: scene.settings.exitText
+    }
+
+    /** An objective is solved by an open door, or because a checkpoint at or after it was reached. */
+    private fun solved(index: Int): Boolean {
+        if (index <= solvedThrough) return true
+        return scene.settings.objectives[index].doorId?.let { scene.find(it)?.component<Door>()?.open == true } ?: false
     }
 
     /**
-     * Whether the puzzles are solved, so the exit may complete the level: the last objective's door is open, or the
-     * last objective has no door because the exit itself is its goal. Without objectives a pressed plate counts.
+     * Whether the puzzles are solved, so the exit may complete the level. The last objective's door must be open. A
+     * last objective without a door means the exit is its goal, so every earlier objective must be solved; a lone
+     * doorless objective needs a pressed plate. Without objectives a pressed plate counts.
      */
     fun canComplete(): Boolean {
-        val last = scene.settings.objectives.lastOrNull() ?: return plateActive
-        return last.doorId?.let { scene.find(it)?.component<Door>()?.open == true } ?: true
+        val objectives = scene.settings.objectives
+        val last = objectives.lastOrNull() ?: return plateActive
+        last.doorId?.let { return scene.find(it)?.component<Door>()?.open == true }
+        if (objectives.size == 1) return plateActive
+        return (0 until objectives.lastIndex).all(::solved)
     }
 
     /** Marks the level as completed. */
     fun complete() { completed = true }
 
-    override fun restoreCheckpoint(spawn: List<Float>) {
+    override fun restoreCheckpoint(spawn: List<Float>, checkpointId: String?) {
         checkpointSpawn = spawn
-        scene.objects().firstOrNull { checkpoint ->
-            checkpoint.component<Checkpoint>() != null && checkpoint.transform.getWorldMatrix().getTranslation(Vector3f()).let {
-                it.x == spawn[0] && it.z == spawn[2]
-            }
-        }?.let(::solve)
+        this.checkpointId = checkpointId
+        checkpointId?.let(scene::find)?.takeIf { it.component<Checkpoint>() != null }?.let(::solve)
     }
 
-    private fun reset() { plateActive = false; completed = false; checkpointSpawn = null; solvedThrough = NONE_SOLVED }
+    private fun reset() { plateActive = false; completed = false; checkpointSpawn = null; checkpointId = null; solvedThrough = NONE_SOLVED }
 
     private companion object {
         const val NONE_SOLVED = -1

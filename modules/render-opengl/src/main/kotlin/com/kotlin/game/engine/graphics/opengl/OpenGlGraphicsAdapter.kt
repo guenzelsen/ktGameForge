@@ -48,7 +48,7 @@ class OpenGlGraphicsAdapter : GraphicsPort {
     override fun outline(objects: List<Renderable>, camera: Camera) = renderer.outline(objects, camera)
     override fun createViewport(): ViewportSurface = OpenGlViewportSurface()
     override fun createMesh(data: MeshData): MeshResource = Mesh(
-        data.positions, data.texCoords, data.normals, data.indices, data.color, data.importedTexture
+        data.positions, data.texCoords, data.normals, data.indices, data.color, data.importedTexture, data.material?.normalTexture
     )
     override fun createTexture(filePath: String): TextureResource = Texture(filePath)
     override fun createSkybox(filePaths: List<String>): SkyboxResource = Skybox(filePaths)

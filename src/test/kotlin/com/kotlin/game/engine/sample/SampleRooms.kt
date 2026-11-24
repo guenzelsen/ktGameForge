@@ -11,17 +11,6 @@ import com.kotlin.game.engine.scene.LightKinds
 import com.kotlin.game.engine.scene.ObjectFile
 import java.util.UUID
 
-/** Asset references the rooms use for their surfaces. */
-class RoomMaterials(val stone: String, val stoneNormal: String, val crate: String, val crateNormal: String)
-
-/** The rooms' ids and the objects that replace the sample's original finish area. */
-class GeneratedRooms(
-    val objects: List<ObjectFile>,
-    val hallCheckpointId: String,
-    val roomCheckpointIds: List<String>,
-    val doorIds: List<String>,
-)
-
 /**
  * Builds rooms 3 to 5 of the linked-rooms game, one after the other along -Z behind the sample's finish hall:
  * throw a crate over a fence, stack crates to climb a ledge, and ride a platform up a ramp to the exit. Object ids

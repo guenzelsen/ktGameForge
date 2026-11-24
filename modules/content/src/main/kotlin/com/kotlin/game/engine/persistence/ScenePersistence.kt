@@ -93,8 +93,9 @@ object ScenePersistence {
         obj.transform.rotation.set(file.rotation[0], file.rotation[1], file.rotation[2])
         obj.transform.scale.set(file.scale[0], file.scale[1], file.scale[2])
         val importedTexture = if (geometry?.type == GeometryTypes.MODEL && mesh != null) assets.importedTexture(geometry.path!!, mesh) else null
+        val importedNormal = if (geometry?.type == GeometryTypes.MODEL && mesh != null) assets.importedNormalTexture(geometry.path!!, mesh) else null
         val components = file.components ?: buildList {
-            if (mesh != null) add(ComponentFile(type = ComponentTypes.MESH_RENDERER, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z), texture = file.texture ?: importedTexture))
+            if (mesh != null) add(ComponentFile(type = ComponentTypes.MESH_RENDERER, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z), texture = file.texture ?: importedTexture, normalTexture = importedNormal))
             if (mesh != null || file.useGravity) {
                 val half = mesh?.let { Vector3f(it.max).sub(it.min).mul(BOUNDS_HALF) } ?: Vector3f(BOUNDS_HALF)
                 val center = mesh?.let { Vector3f(it.max).add(it.min).mul(BOUNDS_HALF) } ?: Vector3f()

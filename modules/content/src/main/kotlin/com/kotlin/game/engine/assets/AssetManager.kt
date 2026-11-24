@@ -71,9 +71,10 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
                     it.geometryRef = GeometryFile(GeometryTypes.MODEL, path, index, meshName = if (path.startsWith("asset:")) meshNames.getValue(cacheKey)[index] else null)
                     val texturePath = importedTexture(path, mesh)
                     it.textureRef = texturePath; it.texture = texturePath?.let(::texture)
+                    val normalPath = importedNormalTexture(path, mesh)
                     val center = org.joml.Vector3f(mesh.min).add(mesh.max).mul(0.5f)
                     val half = org.joml.Vector3f(mesh.max).sub(mesh.min).mul(0.5f)
-                    it.setComponents(listOf(ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = texturePath, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)),
+                    it.setComponents(listOf(ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = texturePath, normalTexture = normalPath, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)),
                         ComponentFile(type = ComponentTypes.COLLIDER, center = listOf(center.x, center.y, center.z), halfExtents = listOf(half.x.coerceAtLeast(0.01f), half.y.coerceAtLeast(0.01f), half.z.coerceAtLeast(0.01f)))))
                 })
             }
@@ -99,12 +100,15 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     /** Loads and caches the six faces of a skybox. */
     fun skybox(paths: List<String>): SkyboxResource = skyboxes.getOrPut(paths.map(::key)) { graphics.createSkybox(paths.map { source.file(it).toString() }) }
 
+    /** Resolves a model's normal map to an asset path. */
+    fun importedNormalTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedNormalTexture?.let { source.importedTexture(modelPath, it) }
+
     /** Resolves a model material texture to an asset path. */
     fun importedTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedTexture?.let { source.importedTexture(modelPath, it) }
 
     /**
      * Replaces live resources only after loading and uploading the complete asset succeeds. Call on the graphics thread.
-     * Returns warnings about imported data that is stored but not rendered yet.
+     * Returns warnings about imported data that is stored but not rendered yet (metallic-roughness and emissive maps).
      */
     fun reimport(reference: String, scene: Scene): List<String> {
         require(reference.startsWith("asset:")) { "Reimport needs a project asset" }
@@ -112,11 +116,15 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
         val asset = active.asset(reference.removePrefix("asset:"))
         val cacheKey = key(reference)
         if (asset.type == ProjectFiles.TEXTURE) {
-            val replacement = graphics.createTexture(source.file(reference).toString())
-            val previous = textures.put(cacheKey, replacement)
-            scene.objects().filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }.forEach { it.texture = replacement }
-            if (previous != null) retiredTextures.add(previous)
-            if (normalMaps.containsKey(cacheKey)) {
+            val usedAsNormalMap = normalMaps.containsKey(cacheKey)
+            // A texture that is only a normal map has no sRGB copy to replace; uploading one would leak it.
+            if (textures.containsKey(cacheKey) || !usedAsNormalMap) {
+                val replacement = graphics.createTexture(source.file(reference).toString())
+                val previous = textures.put(cacheKey, replacement)
+                scene.objects().filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }.forEach { it.texture = replacement }
+                if (previous != null) retiredTextures.add(previous)
+            }
+            if (usedAsNormalMap) {
                 val normalReplacement = graphics.createNormalMap(source.file(reference).toString())
                 val previousNormal = normalMaps.put(cacheKey, normalReplacement)
                 scene.objects().filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }.forEach { it.normalTexture = normalReplacement }
@@ -140,9 +148,16 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
                 newTexture?.let { source.file(it) }
                 val oldTexture = obj.mesh?.importedTexture?.let { source.importedTexture(reference, it) }
                 val oldColor = obj.mesh?.color?.let { listOf(it.x, it.y, it.z) }
-                Triple(obj, oldTexture to newTexture, oldColor to listOf(data[index].color.x, data[index].color.y, data[index].color.z))
+                val newNormal = data[index].material?.normalTexture?.let { source.importedTexture(reference, it) }
+                newNormal?.let { source.file(it) }
+                val oldNormal = obj.mesh?.importedNormalTexture?.let { source.importedTexture(reference, it) }
+                MaterialUpdate(obj, oldTexture to newTexture, oldColor to listOf(data[index].color.x, data[index].color.y, data[index].color.z), oldNormal to newNormal)
             }
-            val preparedTextures = materialUpdates.mapNotNull { (_, textures, _) ->
+            val preparedNormals = materialUpdates.mapNotNull { (_, _, _, normals) ->
+                val (old, new) = normals
+                if (new != null && new != old) new else null
+            }.distinct().associateWith(::normalTexture)
+            val preparedTextures = materialUpdates.mapNotNull { (_, textures, _, _) ->
                 val (old, new) = textures
                 if (new != null && new != old) new else null
             }
@@ -156,8 +171,12 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
                 val index = geometry.meshName?.let(names::indexOf) ?: geometry.mesh!!
                 obj.mesh = replacement[index]
             }
-            materialUpdates.forEach { (obj, textures, colors) ->
+            materialUpdates.forEach { (obj, textures, colors, normals) ->
                 val (old, new) = textures
+                val (oldNormal, newNormal) = normals
+                if (oldNormal != newNormal && obj.component<MeshRenderer>()?.config?.normalTexture == oldNormal) {
+                    obj.normalTexture = newNormal?.let { preparedNormals[it] ?: normalTexture(it) }
+                }
                 if (old != new && obj.textureRef == old) {
                     obj.textureRef = new
                     obj.texture = new?.let { preparedTextures[it] ?: texture(it) }
@@ -165,6 +184,7 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
                 obj.component<MeshRenderer>()?.let { renderer ->
                     var config = renderer.config
                     if (old != new && config.texture == old) config = config.copy(texture = new)
+                    if (oldNormal != newNormal && config.normalTexture == oldNormal) config = config.copy(normalTexture = newNormal)
                     if (config.color == colors.first) config = config.copy(color = colors.second)
                     renderer.config = config
                 }
@@ -176,6 +196,14 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             return loaded.warnings
         }
     }
+
+    /** What a model reimport changes on one object: its texture, tint colour and normal map, each as old to new. */
+    private data class MaterialUpdate(
+        val obj: GameObject,
+        val textures: Pair<String?, String?>,
+        val colors: Pair<List<Float>?, List<Float>>,
+        val normals: Pair<String?, String?>,
+    )
 
     /** Releases replaced resources after the last active scene reference disappears. */
     fun collectUnused(scene: Scene) {

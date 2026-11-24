@@ -33,6 +33,7 @@ internal class VulkanPrototypeMesh(
     override val max = Vector3f(Float.NEGATIVE_INFINITY)
     override val color = Vector3f(data.color)
     override val importedTexture: String? = data.importedTexture
+    override val importedNormalTexture: String? = data.material?.normalTexture
     val vertexCount = data.indices.size
     var buffer = VK10.VK_NULL_HANDLE
         private set

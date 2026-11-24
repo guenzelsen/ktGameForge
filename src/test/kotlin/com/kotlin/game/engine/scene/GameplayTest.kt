@@ -109,8 +109,46 @@ class GameplayTest {
         scene.cleanup()
         crate.transform.position.x = 4f; scene.player.position.zero(); scene.update(0f)
         assertFalse(door.component<Door>()!!.open)
-        scene.puzzle.restoreCheckpoint(saved!!)
+        scene.puzzle.restoreCheckpoint(saved!!, null)
         assertEquals(saved, scene.puzzle.checkpointSpawn)
+    }
+
+    @Test fun `doorless last objective still needs the plate or earlier objectives`() {
+        val scene = Scene()
+        val crate = body("dynamic", 4f)
+        val plate = body("trigger")
+        plate.components.add(PressurePlate(ComponentFile(type = "behavior")))
+        listOf(crate, plate).forEach(scene::add)
+        scene.settings = SceneSettings(objectives = listOf(ObjectiveSettings("Place the crate on the plate")))
+        scene.update(0f)
+        assertFalse(scene.puzzle.canComplete(), "a lone doorless objective must not open the exit")
+        crate.transform.position.x = 0f; scene.update(0f)
+        assertTrue(scene.puzzle.canComplete())
+    }
+
+    @Test fun `doorless last objective opens the exit once earlier objectives are solved`() {
+        val scene = Scene()
+        val door = body("static", 8f)
+        door.components.add(Door(ComponentFile(type = "behavior", behavior = BehaviorTypes.DOOR)))
+        scene.add(door)
+        scene.settings = SceneSettings(objectives = listOf(ObjectiveSettings("Open the gate", door.id.toString()), ObjectiveSettings("Reach the exit")))
+        scene.update(0f)
+        assertFalse(scene.puzzle.canComplete())
+        door.component<Door>()!!.open = true
+        assertTrue(scene.puzzle.canComplete())
+    }
+
+    @Test fun `restoring a checkpoint by id picks the right checkpoint among stacked ones`() {
+        val scene = Scene()
+        val lower = body("trigger", 4f).also { it.components.add(Checkpoint(ComponentFile(type = "behavior", behavior = BehaviorTypes.CHECKPOINT))) }
+        val upper = body("trigger", 4f).also { it.transform.position.y = 6f; it.components.add(Checkpoint(ComponentFile(type = "behavior", behavior = BehaviorTypes.CHECKPOINT))) }
+        listOf(lower, upper).forEach(scene::add)
+        scene.settings = SceneSettings(objectives = listOf(ObjectiveSettings("Lower", checkpointId = lower.id.toString()),
+            ObjectiveSettings("Upper", checkpointId = upper.id.toString()), ObjectiveSettings("Exit")))
+        scene.update(0f)
+        scene.puzzle.restoreCheckpoint(listOf(4f, 1.8f, 0f), upper.id.toString())
+        assertEquals("Exit", scene.puzzle.objective())
+        assertEquals(upper.id.toString(), scene.puzzle.checkpointId)
     }
 
     @Test fun `one active plate keeps a shared door open`() {

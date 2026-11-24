@@ -4,15 +4,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiWindowFlags
 
-/** What the game menus can ask the application to do. */
-class GameMenuActions(
-    val start: () -> Unit,
-    val resume: () -> Unit,
-    val restartCheckpoint: () -> Unit,
-    val restartGame: () -> Unit,
-    val quit: () -> Unit,
-)
-
 /** Draws the title, pause, and completion screens as centered ImGui windows. */
 object GameMenus {
     private const val BUTTON_WIDTH = 240f

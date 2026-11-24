@@ -167,6 +167,8 @@ class RoomsPlaythroughTest {
         run(scene, 1.5f)
         assertTrue(scene.player.position.x > 5.2f, "player did not step onto the deck: ${scene.player.position}")
         assertEquals(DECK_TOP, feet(scene), HEIGHT_TOLERANCE)
+        assertFalse(scene.puzzle.canComplete(), "the exit must stay closed until the earlier rooms are solved")
+        scene.objects().first { it.name == "Room 4 checkpoint" }.let { scene.puzzle.restoreCheckpoint(listOf(it.transform.position.x, 1.8f, it.transform.position.z), it.id.toString()) }
         scene.player.teleport(Vector3f(exit.transform.position.x, DECK_TOP + EYE_HEIGHT, exit.transform.position.z))
         scene.update(STEP_SECONDS)
         assertTrue(scene.puzzle.completed, "exit not reached at ${scene.player.position}")
@@ -193,6 +195,7 @@ class RoomsPlaythroughTest {
         scene.player.position.set(0f, 1.8f, ROOM_FOUR_Z - 4f); scene.update(0f)
         assertTrue(scene.puzzle.objective().startsWith("Room 5"), scene.puzzle.objective())
         val checkpoint = scene.puzzle.checkpointSpawn!!
+        val checkpointId = scene.puzzle.checkpointId
         assertEquals(listOf(0f, 1.8f, ROOM_FOUR_Z - 4f), checkpoint)
         // Restart: the rebuilt scene keeps the checkpoint's progress.
         val file = ScenePersistence.capture(scene)
@@ -200,7 +203,7 @@ class RoomsPlaythroughTest {
             assets.project = ProjectFiles.open(Path.of("samples/linked-rooms"))
             val fresh = Scene()
             ScenePersistence.apply(fresh, file, assets, refreshPrefabs = true)
-            fresh.puzzle.restoreCheckpoint(checkpoint)
+            fresh.puzzle.restoreCheckpoint(checkpoint, checkpointId)
             assertTrue(fresh.puzzle.objective().startsWith("Room 5"), fresh.puzzle.objective())
             assertFalse(fresh.puzzle.completed)
             fresh.cleanup()

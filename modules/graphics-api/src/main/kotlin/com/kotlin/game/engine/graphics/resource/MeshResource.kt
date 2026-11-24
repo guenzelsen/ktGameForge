@@ -8,4 +8,7 @@ interface MeshResource : AutoCloseable {
     val max: Vector3f
     val color: Vector3f
     val importedTexture: String?
+
+    /** Model-relative path of the imported normal map, or null. */
+    val importedNormalTexture: String? get() = null
 }

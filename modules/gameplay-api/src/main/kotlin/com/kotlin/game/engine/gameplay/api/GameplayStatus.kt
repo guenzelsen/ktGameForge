@@ -11,9 +11,12 @@ interface GameplayStatus {
     /** World x, y, z of the last reached checkpoint, or null. */
     val checkpointSpawn: List<Float>?
 
+    /** Object id of the last reached checkpoint, or null. */
+    val checkpointId: String?
+
     /** The current authored instruction, or the legacy demo instruction. */
     fun objective(): String
 
     /** Carries the reached checkpoint through a fresh puzzle snapshot. */
-    fun restoreCheckpoint(spawn: List<Float>)
+    fun restoreCheckpoint(spawn: List<Float>, checkpointId: String?)
 }
