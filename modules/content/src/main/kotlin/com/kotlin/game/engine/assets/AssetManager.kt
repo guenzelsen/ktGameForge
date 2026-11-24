@@ -21,6 +21,7 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     private val previews = HashMap<String, List<MeshData>>()
     private val floors = HashMap<Float, MeshResource>()
     private val textures = HashMap<String, TextureResource>()
+    private val normalMaps = HashMap<String, TextureResource>()
     private val skyboxes = HashMap<List<String>, SkyboxResource>()
     private val retiredMeshes = HashSet<MeshResource>()
     private val retiredTextures = HashSet<TextureResource>()
@@ -93,6 +94,8 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     fun floor(size: Float): MeshResource = floors.getOrPut(size) { graphics.createMesh(Data.generateFloorMesh(size)) }
     /** Loads and caches a texture asset. */
     fun texture(path: String): TextureResource = textures.getOrPut(key(path)) { graphics.createTexture(source.file(path).toString()) }
+    /** Loads and caches a tangent-space normal map, which backends keep out of sRGB decoding. */
+    fun normalTexture(path: String): TextureResource = normalMaps.getOrPut(key(path)) { graphics.createNormalMap(source.file(path).toString()) }
     /** Loads and caches the six faces of a skybox. */
     fun skybox(paths: List<String>): SkyboxResource = skyboxes.getOrPut(paths.map(::key)) { graphics.createSkybox(paths.map { source.file(it).toString() }) }
 
@@ -113,6 +116,12 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             val previous = textures.put(cacheKey, replacement)
             scene.objects().filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }.forEach { it.texture = replacement }
             if (previous != null) retiredTextures.add(previous)
+            if (normalMaps.containsKey(cacheKey)) {
+                val normalReplacement = graphics.createNormalMap(source.file(reference).toString())
+                val previousNormal = normalMaps.put(cacheKey, normalReplacement)
+                scene.objects().filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }.forEach { it.normalTexture = normalReplacement }
+                if (previousNormal != null) retiredTextures.add(previousNormal)
+            }
             collectUnused(scene)
             return emptyList()
         } else {
@@ -175,7 +184,7 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             if (objects.any { it.mesh === old }) false else { old.close(); true }
         }
         retiredTextures.removeIf { old ->
-            if (objects.any { it.texture === old }) false else { old.close(); true }
+            if (objects.any { it.texture === old || it.normalTexture === old }) false else { old.close(); true }
         }
     }
 
@@ -189,6 +198,9 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
         }
         textures.keys.filter { it.startsWith(prefix) }.forEach { key ->
             textures.remove(key)?.let(retiredTextures::add)
+        }
+        normalMaps.keys.filter { it.startsWith(prefix) }.forEach { key ->
+            normalMaps.remove(key)?.let(retiredTextures::add)
         }
         skyboxes.keys.filter { paths -> paths.any { it.startsWith(prefix) } }.forEach { key ->
             skyboxes.remove(key)?.close()
@@ -219,6 +231,7 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
         models.values.flatten().forEach { it.close() }
         floors.values.forEach { it.close() }
         textures.values.forEach { it.close() }
+        normalMaps.values.forEach { it.close() }
         retiredMeshes.forEach { it.close() }
         retiredTextures.forEach { it.close() }
         skyboxes.values.forEach { it.close() }

@@ -6,7 +6,7 @@ import com.kotlin.game.engine.scene.ComponentTypes
 /** Stable serialized property names used for component overrides. Add migration when renaming one. */
 object ComponentProperties {
     private val keysByType = mapOf(
-        ComponentTypes.MESH_RENDERER to listOf("color", "texture", "specular", "shininess"),
+        ComponentTypes.MESH_RENDERER to listOf("color", "texture", "normalTexture", "specular", "shininess"),
         ComponentTypes.COLLIDER to listOf("center", "halfExtents", "shape", "layer", "mask"),
         ComponentTypes.RIGID_BODY to listOf("body", "gravity"),
         ComponentTypes.LIGHT to listOf("color", "intensity", "range", "lightKind"),

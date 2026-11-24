@@ -30,8 +30,9 @@ object ModelPrefab {
         fun meshObject(index: Int, name: String, nodePath: String): ObjectFile {
             val mesh = scene.meshes[index]
             val texture = mesh.importedTexture?.let(textureRef)
+            val normal = mesh.material?.normalTexture?.let(textureRef)
             val components = buildList {
-                add(ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = texture, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)))
+                add(ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = texture, normalTexture = normal, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)))
                 if (options.generateColliders && nodePath !in options.skipColliders) add(collider(mesh))
             }
             return ObjectFile(id = id(mesh.name), name = name, geometry = GeometryFile(GeometryTypes.MODEL, reference, index, meshName = mesh.name),

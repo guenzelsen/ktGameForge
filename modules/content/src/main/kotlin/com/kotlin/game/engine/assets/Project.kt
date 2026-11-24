@@ -142,7 +142,7 @@ class Project(val root: Path, internal var file: ProjectFile) {
     }
 
     private fun importedTextureFiles(modelPath: String, scene: ModelScene): List<String> =
-        scene.meshes.mapNotNull { it.importedTexture }.distinct().map { texturePath(modelPath, it) }
+        scene.meshes.flatMap { listOfNotNull(it.importedTexture, it.material?.normalTexture) }.distinct().map { texturePath(modelPath, it) }
 
     private fun texturePath(modelPath: String, texture: String): String =
         (Path.of(modelPath).parent ?: Path.of("")).resolve(texture.replace('\\', '/')).normalize().toString().replace('\\', '/')

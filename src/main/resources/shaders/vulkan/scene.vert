@@ -17,6 +17,8 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     vec4 lightPosition[8]; // w: 0 directional, 1 point
     vec4 lightDirection[8];// w: range
     vec4 lightColor[8];
+    vec4 fogColor;
+    vec4 fogRange;
 } frame;
 
 layout(push_constant) uniform Draw {

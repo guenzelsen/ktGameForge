@@ -15,4 +15,6 @@ class Renderable(
     val bounds: AABB,
     /** Null for geometry drawn without an authored material, such as a selection outline. */
     val material: RenderMaterial?,
+    /** Tangent-space normal map, or null for the interpolated vertex normal. */
+    val normalTexture: TextureResource? = null,
 )

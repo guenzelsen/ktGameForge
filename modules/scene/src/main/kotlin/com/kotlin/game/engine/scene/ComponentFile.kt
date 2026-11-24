@@ -22,6 +22,8 @@ data class ComponentFile(
     val distance: Float = 4f,
     val travel: Float = 3f,
     val texture: String? = null,
+    /** Project asset path of a tangent-space normal map, or null. */
+    val normalTexture: String? = null,
     val specular: Float = 0.3f,
     val shininess: Float = 32f,
     val clips: List<AnimationClip> = emptyList(),

@@ -8,6 +8,8 @@ internal data class VulkanMeshDraw(
     val mesh: VulkanPrototypeMesh,
     val model: Matrix4f,
     val texture: VulkanPrototypeTexture? = null,
+    /** Tangent-space normal map in a UNORM image, or null for vertex normals. */
+    val normalTexture: VulkanPrototypeTexture? = null,
     /** sRGB-encoded material tint; the shader decodes it. */
     val tint: Vector3f = Vector3f(1f),
     val specular: Float = DEFAULT_SPECULAR,

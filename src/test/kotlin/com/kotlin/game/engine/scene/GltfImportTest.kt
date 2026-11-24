@@ -154,7 +154,7 @@ class GltfImportTest {
     fun `unused material maps are reported`() {
         val extras = ",\"normalTexture\":{\"index\":0},\"emissiveFactor\":[1,0,0]"
         val scene = ModelLoader.loadScene(GltfFixtures.writeExternal(directory, extras = extras).toString())
-        assertTrue(scene.warnings.any { "normal map" in it }, scene.warnings.toString())
+        assertTrue(scene.warnings.none { "normal map" in it }, "normal maps are rendered now: ${scene.warnings}")
         assertTrue(scene.warnings.any { "emissive" in it })
         assertNotNull(scene.meshes.first().material?.normalTexture)
     }
@@ -291,10 +291,24 @@ class GltfImportTest {
 
     @Test
     fun `import report surfaces unused material maps`() {
-        val extras = ",\"normalTexture\":{\"index\":0}"
+        val extras = ",\"emissiveFactor\":[1,0,0]"
         val imported = project().importModelReport(GltfFixtures.writeExternal(directory.resolve("src"), extras = extras))
-        assertTrue(imported.warnings.any { "normal map" in it }, imported.warnings.toString())
+        assertTrue(imported.warnings.any { "emissive" in it }, imported.warnings.toString())
     }
+
+    @Test
+    fun `normal map is cataloged and referenced by the prefab mesh renderer`() {
+        val extras = ",\"normalTexture\":{\"index\":0}"
+        val project = project()
+        val imported = project.importModelReport(GltfFixtures.writeExternal(directory.resolve("src"), extras = extras))
+        assertTrue(imported.warnings.none { "normal map" in it }, imported.warnings.toString())
+        val prefab = project.assets.first { it.type == ProjectFiles.PREFAB }
+        val renderers = SceneFiles.read(project.resolve(prefab.path)).objects.flatMap(::flatten).flatMap { it.components.orEmpty() }
+            .filter { it.type == ComponentTypes.MESH_RENDERER }
+        assertTrue(renderers.isNotEmpty() && renderers.all { it.normalTexture != null }, renderers.toString())
+    }
+
+    private fun flatten(root: ObjectFile): List<ObjectFile> = listOf(root) + root.children.flatMap(::flatten)
 
     @Test
     fun `source edits update linked instances while overrides survive`() {

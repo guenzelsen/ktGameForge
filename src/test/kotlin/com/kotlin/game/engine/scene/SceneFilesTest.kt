@@ -60,4 +60,23 @@ class SceneFilesTest {
             SceneFiles.validate(SceneFile(objects = listOf(ObjectFile(parentId, "A", texture = "../secret.png"))))
         }
     }
+
+    @Test
+    fun `fog settings round trip and default to disabled`() {
+        val fogged = SceneFile(settings = SceneSettings(fogEnabled = true, fogColor = listOf(0.1f, 0.2f, 0.3f), fogStart = 4f, fogEnd = 40f))
+        val decoded = SceneFiles.decode(SceneFiles.encode(fogged)).settings!!
+        assertEquals(true, decoded.fogEnabled)
+        assertEquals(listOf(0.1f, 0.2f, 0.3f), decoded.fogColor)
+        assertEquals(4f, decoded.fogStart)
+        assertEquals(40f, decoded.fogEnd)
+        val legacy = SceneFiles.decode("""{"version":4,"objects":[],"settings":{"spawn":[0,1,0]}}""").settings!!
+        assertEquals(false, legacy.fogEnabled)
+    }
+
+    @Test
+    fun `invalid fog settings are rejected`() {
+        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogStart = 10f, fogEnd = 10f))) }
+        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(2f, 0f, 0f)))) }
+        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(0f, 0f)))) }
+    }
 }

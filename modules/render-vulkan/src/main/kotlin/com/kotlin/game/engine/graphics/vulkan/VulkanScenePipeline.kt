@@ -98,6 +98,7 @@ internal class VulkanScenePipeline(
         private const val TEXTURES_PER_POOL = 64
         private const val FRAME_SET = 0
         private const val MATERIAL_SET = 1
+        private const val NORMAL_SET = 2
         /** Shadow map size used until a scene enables shadows. */
         private const val PLACEHOLDER_SHADOW_RESOLUTION = 1
         /** OpenGL clears to sRGB 0.1 grey on a UNORM target; the same bytes on an sRGB target need linear values. */
@@ -147,6 +148,7 @@ internal class VulkanScenePipeline(
     private val poolUsage = mutableMapOf<Long, Int>()
     private var fallbackSet = VK10.VK_NULL_HANDLE
     private val textureDescriptors = IdentityHashMap<VulkanPrototypeTexture, TextureDescriptor>()
+    private val normalDescriptors = IdentityHashMap<VulkanPrototypeTexture, TextureDescriptor>()
     private val skyboxDescriptors = IdentityHashMap<VulkanSkybox, TextureDescriptor>()
     private var mesh: VulkanPrototypeMesh? = null
     private var skyboxCube: VulkanPrototypeMesh? = null
@@ -348,13 +350,15 @@ internal class VulkanScenePipeline(
         VK10.vkCmdBindPipeline(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, scenePipeline)
         for (draw in frame.draws) {
             bindMaterial(commandBuffer, draw.texture?.let { textureDescriptors[it]?.set ?: registerTexture(it, stack) } ?: fallbackSet, stack)
+            VK10.vkCmdBindDescriptorSets(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, NORMAL_SET,
+                stack.longs(draw.normalTexture?.let { normalDescriptors[it]?.set ?: registerNormalMap(it, stack) } ?: fallbackSet), null)  // unused when the draw's material.z is 0
             bindMesh(commandBuffer, draw.mesh, stack)
             push.clear()
             draw.model.get(0, push)
             val values = push.asFloatBuffer()
             values.position(MATRIX_FLOATS)
             values.put(draw.tint.x).put(draw.tint.y).put(draw.tint.z).put(1f)
-                .put(draw.specular).put(draw.shininess).put(0f).put(0f)
+                .put(draw.specular).put(draw.shininess).put(if (draw.normalTexture != null) 1f else 0f).put(0f)
             pushConstants(commandBuffer, push)
             VK10.vkCmdDraw(commandBuffer, draw.mesh.vertexCount, 1, 0, 0)
         }
@@ -523,6 +527,12 @@ internal class VulkanScenePipeline(
         return descriptor.set
     }
 
+    private fun registerNormalMap(sampled: VulkanPrototypeTexture, stack: MemoryStack): Long {
+        val descriptor = allocateImageSet(sampled.imageView, sampled.sampler, stack)
+        normalDescriptors[sampled] = descriptor
+        return descriptor.set
+    }
+
     private fun registerSkybox(skybox: VulkanSkybox, stack: MemoryStack): Long {
         val descriptor = allocateImageSet(skybox.imageView, skybox.sampler, stack)
         skyboxDescriptors[skybox] = descriptor
@@ -530,7 +540,10 @@ internal class VulkanScenePipeline(
     }
 
     /** Retires a material descriptor before its image is replaced or released. */
-    fun retireTexture(texture: VulkanPrototypeTexture) = freeDescriptor(textureDescriptors.remove(texture))
+    fun retireTexture(texture: VulkanPrototypeTexture) {
+        freeDescriptor(textureDescriptors.remove(texture))
+        freeDescriptor(normalDescriptors.remove(texture))
+    }
 
     /** Retires a skybox descriptor before its cube image is released. */
     fun retireSkybox(skybox: VulkanSkybox) = freeDescriptor(skyboxDescriptors.remove(skybox))
@@ -668,7 +681,7 @@ internal class VulkanScenePipeline(
         pushConstants[0].stageFlags(PUSH_STAGES).offset(0).size(PUSH_CONSTANT_BYTES)
         val layoutInfo = VkPipelineLayoutCreateInfo.calloc(stack)
             .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO)
-            .pSetLayouts(stack.longs(checkNotNull(frameUniforms).layout, textureLayout))
+            .pSetLayouts(stack.longs(checkNotNull(frameUniforms).layout, textureLayout, textureLayout))
             .pPushConstantRanges(pushConstants)
         val output = stack.mallocLong(1)
         result(VK10.vkCreatePipelineLayout(device, layoutInfo, null, output), "create pipeline layout")
@@ -796,6 +809,7 @@ internal class VulkanScenePipeline(
         descriptorPools.clear()
         poolUsage.clear()
         textureDescriptors.clear()
+        normalDescriptors.clear()
         skyboxDescriptors.clear()
         if (textureLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(device, textureLayout, null)
         frameUniforms?.close()

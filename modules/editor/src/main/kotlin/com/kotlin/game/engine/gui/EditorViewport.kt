@@ -222,6 +222,18 @@ class EditorViewport(private val session: EditorSession, private val input: Inpu
         } else {
             ImGui.textDisabled("Shadows unavailable on this graphics backend")
         }
+        if (graphics.capabilities.fog) {
+            if (ImGui.checkbox("Distance fog", settings.fogEnabled)) settings = settings.copy(fogEnabled = !settings.fogEnabled)
+            if (settings.fogEnabled) {
+                val fog = settings.fogColor.toFloatArray()
+                if (ImGui.colorEdit3("Fog colour", fog)) settings = settings.copy(fogColor = fog.toList())
+                val start = ComponentInspector.number("Fog start", settings.fogStart, 0f, 500f)
+                val end = ComponentInspector.number("Fog end", settings.fogEnd, 1f, 1000f)
+                settings = settings.copy(fogStart = start, fogEnd = maxOf(end, start + 1f))
+            }
+        } else {
+            ImGui.textDisabled("Fog unavailable on this graphics backend")
+        }
         if (settings != session.scene.settings) pendingEdit = true
         session.scene.settings = settings
         ImGui.endDisabled()

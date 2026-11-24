@@ -25,6 +25,7 @@ class SceneRenderView private constructor(scene: Scene, skyboxes: (List<String>)
     override val settings = RenderSettings(
         scene.settings.shadows, scene.settings.shadowResolution, scene.settings.shadowBias,
         scene.settings.shadowExtent, scene.settings.spawn,
+        scene.settings.fogEnabled, scene.settings.fogColor, scene.settings.fogStart, scene.settings.fogEnd,
     )
 
     companion object {
@@ -48,7 +49,7 @@ class SceneRenderView private constructor(scene: Scene, skyboxes: (List<String>)
             if (config == null && requireMaterial) return null
             val mesh = obj.mesh ?: return null
             val material = config?.let { RenderMaterial(it.color.let { c -> Vector3f(c[0], c[1], c[2]) }, it.specular, it.shininess) }
-            return Renderable(mesh, obj.texture, obj.transform.getWorldMatrix(), obj.ownBounds()!!, material)
+            return Renderable(mesh, obj.texture, obj.transform.getWorldMatrix(), obj.ownBounds()!!, material, obj.normalTexture)
         }
     }
 }

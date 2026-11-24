@@ -20,6 +20,12 @@ object ShaderUniforms {
     const val LIGHT_DIRECTION = "uLightDirection"
     const val LIGHT_RANGE = "uLightRange"
     const val LIGHT_KIND = "uLightKind"
+    const val FOG_ENABLED = "uFogEnabled"
+    const val FOG_COLOR = "uFogColor"
+    const val FOG_START = "uFogStart"
+    const val FOG_END = "uFogEnd"
+    const val NORMAL_MAP = "uNormalMap"
+    const val HAS_NORMAL_MAP = "uHasNormalMap"
     const val OFFSET = "uOffset"
     const val SKYBOX = "skybox"
 }

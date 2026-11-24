@@ -16,14 +16,17 @@ layout(set = 0, binding = 0, std140) uniform Frame {
     vec4 lightPosition[8];
     vec4 lightDirection[8];
     vec4 lightColor[8];
+    vec4 fogColor;
+    vec4 fogRange;
 } frame;
 layout(set = 0, binding = 1) uniform sampler2D shadowMap;
 layout(set = 1, binding = 0) uniform sampler2D diffuseTexture;
+layout(set = 2, binding = 0) uniform sampler2D normalTexture;
 
 layout(push_constant) uniform Draw {
     mat4 model;
     vec4 tint;
-    vec4 material;
+    vec4 material;        // x: specular, y: shininess, z: 1 when a normal map is bound
 } draw;
 
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
@@ -42,9 +45,25 @@ float shadowFactor(vec3 normal, vec3 direction) {
     return visibility / 9.0;
 }
 
+// Perturbs [n] with a tangent-space normal using screen-space derivatives, so meshes need no tangent attribute.
+vec3 applyNormalMap(vec3 n) {
+    vec3 mapped = texture(normalTexture, inUv).xyz * 2.0 - 1.0;
+    vec3 dp1 = dFdx(inWorldPosition);
+    vec3 dp2 = dFdy(inWorldPosition);
+    vec2 duv1 = dFdx(inUv);
+    vec2 duv2 = dFdy(inUv);
+    vec3 dp2perp = cross(dp2, n);
+    vec3 dp1perp = cross(n, dp1);
+    vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+    vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+    float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+    return normalize(mat3(t * scale, b * scale, n) * mapped);
+}
+
 void main() {
     vec3 albedo = texture(diffuseTexture, inUv).rgb * toLinear(draw.tint.rgb);
     vec3 normal = normalize(inNormal);
+    if (draw.material.z > 0.5) normal = applyNormalMap(normal);
     vec3 viewDir = normalize(frame.viewPosition.xyz - inWorldPosition);
     vec3 result = albedo * frame.parameters.y;
     for (int i = 0; i < frame.counts.x; ++i) {
@@ -58,6 +77,12 @@ void main() {
             ? pow(max(dot(viewDir, reflect(-direction, normal)), 0.0), draw.material.y) * draw.material.x : 0.0;
         float visibility = i == frame.counts.y ? shadowFactor(normal, direction) : 1.0;
         result += (albedo * diffuse + vec3(spec)) * frame.lightColor[i].rgb * attenuation * visibility;
+    }
+    if (frame.fogColor.w > 0.5) {
+        // Fog is blended in linear space; the sRGB attachment encodes the result.
+        float fogFactor = clamp((length(frame.viewPosition.xyz - inWorldPosition) - frame.fogRange.x)
+            / max(frame.fogRange.y - frame.fogRange.x, 0.0001), 0.0, 1.0);
+        result = mix(result, toLinear(frame.fogColor.rgb), fogFactor);
     }
     outColor = vec4(clamp(result, 0.0, 1.0), 1.0);
 }

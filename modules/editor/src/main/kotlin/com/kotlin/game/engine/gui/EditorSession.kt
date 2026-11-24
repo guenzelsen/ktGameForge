@@ -197,7 +197,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         val ids = mutableMapOf<String, String>()
         fun copy(source: GameObject, preserveLink: Boolean): GameObject = GameObject(source.mesh, source.texture, source.name).also { clone ->
             ids[source.id.toString()] = clone.id.toString()
-            clone.setComponents(source.components.map { it.config }); clone.geometryRef = source.geometryRef; clone.textureRef = source.textureRef
+            clone.setComponents(source.components.map { it.config }); clone.geometryRef = source.geometryRef; clone.textureRef = source.textureRef; clone.normalTexture = source.normalTexture
             clone.prefabSourceId = if (preserveLink) source.prefabSourceId else null
             clone.prefabLink = if (preserveLink) source.prefabLink else null
             clone.transform.position.set(source.transform.position); clone.transform.rotation.set(source.transform.rotation)

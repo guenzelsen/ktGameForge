@@ -72,6 +72,14 @@ class ComponentInspector(private val assets: AssetManager) {
                                 }
                                 ImGui.endCombo()
                             }
+                            if (ImGui.beginCombo("Normal map", c.normalTexture ?: "None")) {
+                                if (ImGui.selectable("None")) { c = c.copy(normalTexture = null); obj.normalTexture = null }
+                                for (path in textures) if (ImGui.selectable(path)) {
+                                    try { obj.normalTexture = assets.normalTexture(path); c = c.copy(normalTexture = path) }
+                                    catch (e: Exception) { error = e.message }
+                                }
+                                ImGui.endCombo()
+                            }
                         } else {
                             if (ImGui.beginCombo("Kind", c.lightKind)) {
                                 for (kind in listOf(LightKinds.DIRECTIONAL, LightKinds.POINT)) if (ImGui.selectable(kind)) c = c.copy(lightKind = kind)

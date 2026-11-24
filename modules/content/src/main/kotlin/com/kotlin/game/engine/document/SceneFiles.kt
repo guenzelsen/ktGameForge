@@ -13,6 +13,7 @@ import com.kotlin.game.engine.scene.LightKinds
 import com.kotlin.game.engine.scene.ObjectFile
 import com.kotlin.game.engine.scene.PlayerSettings
 import com.kotlin.game.engine.scene.SceneFile
+import com.kotlin.game.engine.scene.SceneSettings
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -58,7 +59,8 @@ object SceneFiles {
                 settings.copy(
                     objectives = runCatching { settings.objectives }.getOrNull() ?: emptyList(),
                     exitText = runCatching { settings.exitText }.getOrNull() ?: "Reach the blue exit.",
-                    completionText = runCatching { settings.completionText }.getOrNull() ?: "Level complete!"
+                    completionText = runCatching { settings.completionText }.getOrNull() ?: "Level complete!",
+                    fogColor = runCatching { settings.fogColor }.getOrNull() ?: SceneSettings().fogColor
                 )
             }).also(::validate)
         }
@@ -102,6 +104,8 @@ object SceneFiles {
             require(it.exitText.isNotBlank() && it.completionText.isNotBlank()) { "Objective status text is empty" }
             require(it.shadowResolution in shadowResolutions) { "Invalid shadow resolution" }
             require(it.shadowBias.isFinite() && it.shadowBias in 0f..MAXIMUM_SHADOW_BIAS && it.shadowExtent.isFinite() && it.shadowExtent > 0f) { "Invalid shadow settings" }
+            require(it.fogColor.size == VECTOR_COMPONENTS && it.fogColor.all { c -> c.isFinite() && c in 0f..1f }) { "Invalid fog colour" }
+            require(it.fogStart.isFinite() && it.fogEnd.isFinite() && it.fogStart >= 0f && it.fogEnd > it.fogStart) { "Fog end must be beyond fog start" }
             validatePlayer(it.player)
         }
         ComponentProperties.validateSchema()
@@ -147,6 +151,7 @@ object SceneFiles {
                     if (c.type == ComponentTypes.ANIMATOR) validateAnimator(c)
                     c.target?.let { UUID.fromString(it) }
                     c.texture?.let(::assetPath)
+                    c.normalTexture?.let(::assetPath)
                 }
             }
             objectFile.children.forEach(::check)

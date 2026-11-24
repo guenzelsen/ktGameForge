@@ -104,6 +104,7 @@ object ScenePersistence {
         }
         obj.setComponents(components)
         obj.component<MeshRenderer>()?.config?.texture?.let { obj.texture = assets.texture(it); obj.textureRef = it }
+        obj.component<MeshRenderer>()?.config?.normalTexture?.let { obj.normalTexture = assets.normalTexture(it) }
         file.children.forEach { obj.addChild(buildObject(it, assets)) }
         if (file.components == null && file.useGravity) {
             obj.components.add(Interactable())

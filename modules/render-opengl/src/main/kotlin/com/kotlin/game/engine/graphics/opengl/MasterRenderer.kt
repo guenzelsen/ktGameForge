@@ -52,7 +52,7 @@ class MasterRenderer {
     private fun createSceneShader(vertex: String, fragment: String): ShaderProgram {
         val candidate = ShaderProgram(vertex, fragment)
         try {
-            listOf(ShaderUniforms.MODEL, ShaderUniforms.VIEW, ShaderUniforms.PROJECTION, ShaderUniforms.COLOR, ShaderUniforms.VIEW_POSITION, ShaderUniforms.SPECULAR, ShaderUniforms.SHININESS, ShaderUniforms.TEXTURE, ShaderUniforms.SHADOW, ShaderUniforms.LIGHT_COUNT, ShaderUniforms.SHADOW_LIGHT, ShaderUniforms.LIGHT_MATRIX, ShaderUniforms.SHADOW_BIAS).forEach(candidate::createUniform)
+            listOf(ShaderUniforms.MODEL, ShaderUniforms.VIEW, ShaderUniforms.PROJECTION, ShaderUniforms.COLOR, ShaderUniforms.VIEW_POSITION, ShaderUniforms.SPECULAR, ShaderUniforms.SHININESS, ShaderUniforms.TEXTURE, ShaderUniforms.SHADOW, ShaderUniforms.LIGHT_COUNT, ShaderUniforms.SHADOW_LIGHT, ShaderUniforms.LIGHT_MATRIX, ShaderUniforms.SHADOW_BIAS, ShaderUniforms.FOG_ENABLED, ShaderUniforms.FOG_COLOR, ShaderUniforms.FOG_START, ShaderUniforms.FOG_END, ShaderUniforms.NORMAL_MAP, ShaderUniforms.HAS_NORMAL_MAP).forEach(candidate::createUniform)
             for (i in 0 until MAX_LIGHTS) {
                 for (name in listOf(ShaderUniforms.LIGHT_POSITION, ShaderUniforms.LIGHT_COLOR, ShaderUniforms.LIGHT_DIRECTION, ShaderUniforms.LIGHT_RANGE, ShaderUniforms.LIGHT_KIND)) {
                     candidate.createUniform("$name[$i]")
@@ -152,10 +152,16 @@ class MasterRenderer {
         shader.setUniform(ShaderUniforms.VIEW_POSITION, camera.position)
         shader.setUniform(ShaderUniforms.TEXTURE, 0)
         shader.setUniform(ShaderUniforms.SHADOW, 1)
+        shader.setUniform(ShaderUniforms.NORMAL_MAP, 2)
         shader.setUniform(ShaderUniforms.LIGHT_COUNT, lights.size)
         shader.setUniform(ShaderUniforms.SHADOW_LIGHT, shadowIndex)
         shader.setUniform(ShaderUniforms.LIGHT_MATRIX, lightMatrix)
         shader.setUniform(ShaderUniforms.SHADOW_BIAS, scene.settings.shadowBias)
+        val fogColor = scene.settings.fogColor
+        shader.setUniform(ShaderUniforms.FOG_ENABLED, if (scene.settings.fogEnabled) 1 else 0)
+        shader.setUniform(ShaderUniforms.FOG_COLOR, Vector3f(fogColor[0], fogColor[1], fogColor[2]))
+        shader.setUniform(ShaderUniforms.FOG_START, scene.settings.fogStart)
+        shader.setUniform(ShaderUniforms.FOG_END, scene.settings.fogEnd)
         glActiveTexture(GL_TEXTURE1)
         glBindTexture(GL_TEXTURE_2D, shadowMap.texture)
         glActiveTexture(GL_TEXTURE0)
@@ -237,6 +243,13 @@ class MasterRenderer {
         program.setUniform(ShaderUniforms.SPECULAR, material?.specular ?: DEFAULT_SPECULAR)
         program.setUniform(ShaderUniforms.SHININESS, material?.shininess ?: DEFAULT_SHININESS)
         draw.texture?.let(::texture)?.bind() ?: Texture.WHITE.bind()
+        val normalMap = draw.normalTexture?.let(::texture)
+        program.setUniform(ShaderUniforms.HAS_NORMAL_MAP, if (normalMap != null) 1 else 0)
+        if (normalMap != null) {
+            glActiveTexture(GL_TEXTURE2)
+            glBindTexture(GL_TEXTURE_2D, normalMap.id)
+            glActiveTexture(GL_TEXTURE0)
+        }
         geometry.render()
     }
 

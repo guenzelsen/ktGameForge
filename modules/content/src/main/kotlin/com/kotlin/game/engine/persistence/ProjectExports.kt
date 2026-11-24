@@ -55,7 +55,7 @@ object ProjectExports {
         private fun objectRefs(obj: ObjectFile) {
             obj.geometry?.path?.let(::asset)
             obj.texture?.let(::asset)
-            obj.components.orEmpty().mapNotNull { it.texture }.forEach(::asset)
+            obj.components.orEmpty().flatMap { listOfNotNull(it.texture, it.normalTexture) }.forEach(::asset)
             obj.prefabLink?.let { link ->
                 if (link.asset.startsWith(REFERENCE_PREFIX)) asset(link.asset)
                 else issues += "Linked prefab '${obj.name}' must use a project asset ID"

@@ -17,6 +17,8 @@ class GameObject(
 ) {
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null
+    /** Tangent-space normal map resolved from the mesh renderer's `normalTexture`. */
+    var normalTexture: TextureResource? = null
     var prefabSourceId: String? = null
     var prefabLink: PrefabLink? = null
     val components = ArrayList<Component>()

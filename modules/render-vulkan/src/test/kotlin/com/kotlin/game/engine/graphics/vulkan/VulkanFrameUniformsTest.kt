@@ -26,7 +26,23 @@ class VulkanFrameUniformsTest {
         assertEquals(176, VulkanFrameUniforms.LIGHT_POSITION_OFFSET)
         assertEquals(304, VulkanFrameUniforms.LIGHT_DIRECTION_OFFSET)
         assertEquals(432, VulkanFrameUniforms.LIGHT_COLOR_OFFSET)
-        assertEquals(560, VulkanFrameUniforms.SIZE)
+        assertEquals(560, VulkanFrameUniforms.FOG_COLOR_OFFSET)
+        assertEquals(576, VulkanFrameUniforms.FOG_RANGE_OFFSET)
+        assertEquals(592, VulkanFrameUniforms.SIZE)
+    }
+
+    @Test
+    fun packsFogColorAndRange() {
+        val frame = VulkanSceneFrame(Matrix4f(), Matrix4f(), Vector3f(), null, 0f, 0, emptyList(), emptyList(),
+            fog = VulkanSceneFrame.Fog(true, listOf(0.1f, 0.2f, 0.3f), 5f, 50f))
+        val buffer = ByteBuffer.allocateDirect(VulkanFrameUniforms.SIZE).order(ByteOrder.nativeOrder())
+
+        VulkanFrameUniforms.pack(frame, buffer)
+
+        assertEquals(0.2f, buffer.getFloat(VulkanFrameUniforms.FOG_COLOR_OFFSET + 4))
+        assertEquals(1f, buffer.getFloat(VulkanFrameUniforms.FOG_COLOR_OFFSET + 12))
+        assertEquals(5f, buffer.getFloat(VulkanFrameUniforms.FOG_RANGE_OFFSET))
+        assertEquals(50f, buffer.getFloat(VulkanFrameUniforms.FOG_RANGE_OFFSET + 4))
     }
 
     @Test

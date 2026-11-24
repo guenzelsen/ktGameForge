@@ -44,7 +44,10 @@ internal object VulkanSceneDraws {
         }
         val material = renderable.material
         val tint = material?.tint ?: Vector3f(mesh.color)
-        return VulkanMeshDraw(mesh, model, texture, tint,
+        val normalTexture = renderable.normalTexture?.let {
+            it as? VulkanPrototypeTexture ?: error("Scene normal map belongs to another graphics backend.")
+        }
+        return VulkanMeshDraw(mesh, model, texture, normalTexture, tint,
             material?.specular ?: VulkanMeshDraw.DEFAULT_SPECULAR, material?.shininess ?: VulkanMeshDraw.DEFAULT_SHININESS)
     }
 }

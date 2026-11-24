@@ -46,6 +46,7 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
             selectionOutline = true,
             shaderReload = true,
             frustumCulling = true,
+            fog = true,
         )
         /** GLSL sources compiled by shaderc on reload, relative to the shader directory. */
         val SHADER_SOURCES = ShaderSourcePaths("vulkan/scene.vert", "vulkan/scene.frag")
@@ -169,7 +170,8 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         val lighting = SceneLighting.collect(scene, zZeroToOne = true)
         val skybox = scene.skybox?.let { it as? VulkanSkybox ?: error("Skybox belongs to another graphics backend.") }
         val sceneFrame = VulkanSceneFrame(viewProjection, skyViewProjection, Vector3f(camera.position), lighting,
-            scene.settings.shadowBias, scene.settings.shadowResolution, collected.draws, collected.shadowDraws, skybox)
+            scene.settings.shadowBias, scene.settings.shadowResolution, collected.draws, collected.shadowDraws, skybox,
+            fog = VulkanSceneFrame.Fog(scene.settings.fogEnabled, scene.settings.fogColor, scene.settings.fogStart, scene.settings.fogEnd))
         if (sceneFrame.castsShadows) {
             checkNotNull(pipeline).ensureShadowResolution(sceneFrame.shadowResolution)?.let { previous ->
                 releases.retire(checkNotNull(frames).recordingSerial) { previous.close() }
@@ -206,8 +208,12 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     override fun createViewport(): ViewportSurface = viewport
     override fun createMesh(data: MeshData): MeshResource = VulkanPrototypeMesh(context.device, context.physicalDevice, data)
 
-    override fun createTexture(filePath: String): TextureResource =
-        VulkanPrototypeTexture.fromFile(context.device, context.physicalDevice, context.queue, context.queueFamily, filePath).also { texture ->
+    override fun createTexture(filePath: String): TextureResource = createSampledTexture(filePath, srgb = true)
+
+    override fun createNormalMap(filePath: String): TextureResource = createSampledTexture(filePath, srgb = false)
+
+    private fun createSampledTexture(filePath: String, srgb: Boolean): TextureResource =
+        VulkanPrototypeTexture.fromFile(context.device, context.physicalDevice, context.queue, context.queueFamily, filePath, srgb).also { texture ->
             texture.beforeClose = {
                 imageRegistrations.remove(texture)?.let { registration ->
                     result(VK10.vkDeviceWaitIdle(context.device), "wait before retiring a preview image")

@@ -275,7 +275,6 @@ object ModelLoader {
             val maps = MaterialData(normal, metallicRoughness, emissive, emissiveFactor)
                 .takeIf { normal != null || metallicRoughness != null || emissive != null || emissiveFactor != null }
             val label = materialName(material, i)
-            if (normal != null) warnings.add("Material '$label': normal map '$normal' is stored but not used yet")
             if (metallicRoughness != null) warnings.add("Material '$label': metallic-roughness map '$metallicRoughness' is stored but not used yet")
             if (emissive != null || emissiveFactor != null) warnings.add("Material '$label': emissive data is stored but not used yet")
             val base = color(material, Assimp.AI_MATKEY_COLOR_DIFFUSE) ?: Vector3f(DEFAULT_COLOR_CHANNEL)

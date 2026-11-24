@@ -23,7 +23,7 @@ import org.lwjgl.vulkan.VkQueue
 import org.lwjgl.vulkan.VkSamplerCreateInfo
 import java.nio.ByteBuffer
 
-/** Uploads and owns an sRGB Vulkan sampled image. */
+/** Uploads and owns a Vulkan sampled image, sRGB for colour or UNORM for data such as normal maps. */
 internal class VulkanPrototypeTexture(
     private val device: VkDevice,
     private val physicalDevice: VkPhysicalDevice,
@@ -33,7 +33,11 @@ internal class VulkanPrototypeTexture(
     private val height: Int = CHECKER_HEIGHT,
     private val sourcePixels: ByteBuffer? = null,
     private val filter: Int = VK10.VK_FILTER_NEAREST,
+    /** False stores the bytes unchanged, which normal maps need. */
+    private val srgb: Boolean = true,
 ) : TextureResource {
+    private val imageFormat get() = if (srgb) VK10.VK_FORMAT_R8G8B8A8_SRGB else VK10.VK_FORMAT_R8G8B8A8_UNORM
+
     companion object {
         const val CHECKER_WIDTH = 2
         const val CHECKER_HEIGHT = 2
@@ -53,7 +57,7 @@ internal class VulkanPrototypeTexture(
 
         /** Decodes an asset texture and uploads it with the engine's scene UV orientation. */
         fun fromFile(device: VkDevice, physicalDevice: VkPhysicalDevice, queue: VkQueue, queueFamily: Int,
-                     filePath: String): VulkanPrototypeTexture = MemoryStack.stackPush().use { stack ->
+                     filePath: String, srgb: Boolean = true): VulkanPrototypeTexture = MemoryStack.stackPush().use { stack ->
             val width = stack.mallocInt(1)
             val height = stack.mallocInt(1)
             val channels = stack.mallocInt(1)
@@ -63,7 +67,7 @@ internal class VulkanPrototypeTexture(
                     ?: error("Could not decode texture '$filePath': ${STBImage.stbi_failure_reason()}")
                 try {
                     VulkanPrototypeTexture(device, physicalDevice, queue, queueFamily,
-                        width[0], height[0], pixels)
+                        width[0], height[0], pixels, srgb = srgb)
                 } finally {
                     STBImage.stbi_image_free(pixels)
                 }
@@ -155,7 +159,7 @@ internal class VulkanPrototypeTexture(
         val info = VkImageCreateInfo.calloc(stack)
             .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO)
             .imageType(VK10.VK_IMAGE_TYPE_2D)
-            .format(VK10.VK_FORMAT_R8G8B8A8_SRGB)
+            .format(imageFormat)
             .mipLevels(1)
             .arrayLayers(1)
             .samples(VK10.VK_SAMPLE_COUNT_1_BIT)
@@ -239,7 +243,7 @@ internal class VulkanPrototypeTexture(
             .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO)
             .image(image)
             .viewType(VK10.VK_IMAGE_VIEW_TYPE_2D)
-            .format(VK10.VK_FORMAT_R8G8B8A8_SRGB)
+            .format(imageFormat)
         info.subresourceRange().aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
             .baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1)
         val output = stack.mallocLong(1)

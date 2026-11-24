@@ -40,8 +40,12 @@ internal class VulkanFrameUniforms(
         const val LIGHT_POSITION_OFFSET = PARAMETERS_OFFSET + VECTOR_BYTES
         const val LIGHT_DIRECTION_OFFSET = LIGHT_POSITION_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
         const val LIGHT_COLOR_OFFSET = LIGHT_DIRECTION_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
+        /** `fogColor`: sRGB rgb, with 1 in w when fog is enabled. */
+        const val FOG_COLOR_OFFSET = LIGHT_COLOR_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
+        /** `fogRange`: start in x, end in y. */
+        const val FOG_RANGE_OFFSET = FOG_COLOR_OFFSET + VECTOR_BYTES
         /** std140 size of the `Frame` block declared in the scene shaders. */
-        const val SIZE = LIGHT_COLOR_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
+        const val SIZE = FOG_RANGE_OFFSET + VECTOR_BYTES
         /** Light-kind codes stored in `lightPosition[i].w`. */
         const val DIRECTIONAL_KIND = 0f
         const val POINT_KIND = 1f
@@ -68,6 +72,11 @@ internal class VulkanFrameUniforms(
                 target.putFloat(direction + 3 * Float.SIZE_BYTES, light.range)
                 light.color.get(LIGHT_COLOR_OFFSET + index * VECTOR_BYTES, target)
             }
+            val fog = frame.fog
+            fog.color.forEachIndexed { index, value -> target.putFloat(FOG_COLOR_OFFSET + index * Float.SIZE_BYTES, value) }
+            target.putFloat(FOG_COLOR_OFFSET + 3 * Float.SIZE_BYTES, if (fog.enabled) 1f else 0f)
+            target.putFloat(FOG_RANGE_OFFSET, fog.start)
+            target.putFloat(FOG_RANGE_OFFSET + Float.SIZE_BYTES, fog.end)
         }
     }
 
