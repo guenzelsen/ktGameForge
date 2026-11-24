@@ -8,5 +8,6 @@ object ComponentTypes {
     const val LIGHT = "light"
     const val INTERACTABLE = "interactable"
     const val BEHAVIOR = "behavior"
-    val ALL = setOf(MESH_RENDERER, COLLIDER, RIGID_BODY, LIGHT, INTERACTABLE, BEHAVIOR)
+    const val ANIMATOR = "animator"
+    val ALL = setOf(MESH_RENDERER, COLLIDER, RIGID_BODY, LIGHT, INTERACTABLE, BEHAVIOR, ANIMATOR)
 }

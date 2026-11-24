@@ -1,5 +1,9 @@
 package com.kotlin.game.engine.io
 
+import com.kotlin.game.engine.animation.AnimationClip
+import com.kotlin.game.engine.animation.Interpolation
+import com.kotlin.game.engine.animation.Keyframe
+import com.kotlin.game.engine.animation.Track
 import com.kotlin.game.engine.graphics.resource.MaterialData
 import com.kotlin.game.engine.graphics.resource.MeshData
 import org.joml.Matrix4f
@@ -9,6 +13,8 @@ import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
 import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.AINode
+import org.lwjgl.assimp.AIAnimation
+import org.lwjgl.assimp.AINodeAnim
 import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AITexture
@@ -28,6 +34,14 @@ object ModelLoader {
     private const val NODE_PATH_SEPARATOR = "/"
     private const val MESH_SUFFIX_SEPARATOR = ":"
     private const val DUPLICATE_MARKER = "#"
+    private const val DEFAULT_TICKS_PER_SECOND = 25.0
+    private const val DEFAULT_ANIMATION_NAME = "animation"
+    private const val MINIMUM_CLIP_SECONDS = 0.001f
+    private const val GLTF_STEP = "STEP"
+    private const val GLTF_CUBIC = "CUBICSPLINE"
+    private const val PATH_POSITION = "translation"
+    private const val PATH_ROTATION = "rotation"
+    private const val PATH_SCALE = "scale"
     private const val SHEAR_TOLERANCE = 1e-3f
     private const val MATRIX_SIZE = 16
     private const val SRGB_LINEAR_CUTOFF = 0.0031308f
@@ -81,11 +95,95 @@ object ModelLoader {
 
             val nodes = ArrayList<ModelNode>()
             val meshes = ArrayList<MeshData>()
-            collectNodes(root, null, rootAdjustment(settings), sourceMeshes, nodes, meshes)
-            return ModelScene(nodes, meshes, warnings.distinct(), hierarchical = true)
+            val adjustment = rootAdjustment(settings)
+            val rawNames = HashMap<String, MutableList<String>>()
+            collectNodes(root, null, adjustment, sourceMeshes, nodes, meshes, rawNames = rawNames)
+            val clips = readAnimations(scene, file.toPath(), nodes.first().path, rawNames, !adjustment.equals(Matrix4f(), 0f), warnings)
+            return ModelScene(nodes, meshes, warnings.distinct(), hierarchical = true, clips = clips)
         } finally {
             Assimp.aiReleaseImport(scene)
         }
+    }
+
+    /**
+     * Interpolation for one channel path. [modes] is null when the glTF document could not be read, and a missing entry
+     * means the channel could not be matched (for example an unnamed node); both fall back to linear with a warning.
+     */
+    private fun interpolationOf(modes: Map<Triple<Int, String, String>, String>?, key: Triple<Int, String, String>, what: String, warnings: MutableList<String>): Interpolation {
+        if (modes == null || key !in modes) {
+            warnings.add("Animation $what: sampler interpolation unavailable; imported as linear")
+            return Interpolation.LINEAR
+        }
+        return interpolationOf(modes.getValue(key), what, warnings)
+    }
+
+    private fun interpolationOf(mode: String?, what: String, warnings: MutableList<String>): Interpolation = when (mode) {
+        GLTF_STEP -> Interpolation.STEP
+        GLTF_CUBIC -> {
+            warnings.add("Animation $what uses cubic spline interpolation; imported as linear")
+            Interpolation.LINEAR
+        }
+        else -> Interpolation.LINEAR
+    }
+
+    /**
+     * Reads node animations. Channels are matched to nodes by name; a name shared by several nodes is ambiguous and
+     * skipped, as are morph/weight animations. Channels with a single key only restate the rest pose and are dropped.
+     */
+    private fun readAnimations(
+        scene: org.lwjgl.assimp.AIScene,
+        model: java.nio.file.Path,
+        rootPath: String,
+        rawNames: Map<String, List<String>>,
+        rootAdjusted: Boolean,
+        warnings: MutableList<String>,
+    ): List<AnimationClip> {
+        val animations = scene.mAnimations() ?: return emptyList()
+        // Assimp does not report step interpolation, so the sampler modes come from the glTF document itself.
+        val modes = try { GltfJson.interpolations(model) } catch (error: RuntimeException) { null }
+        val clips = ArrayList<AnimationClip>()
+        for (i in 0 until scene.mNumAnimations()) {
+            val animation = AIAnimation.create(animations.get(i))
+            val name = animation.mName().dataString().ifBlank { "$DEFAULT_ANIMATION_NAME$i" }
+            val ticks = animation.mTicksPerSecond().takeIf { it > 0.0 } ?: DEFAULT_TICKS_PER_SECOND
+            fun seconds(time: Double) = (time / ticks).toFloat()
+            val tracks = ArrayList<Track>()
+            val channels = animation.mChannels()
+            var duration = 0f
+            for (c in 0 until animation.mNumChannels()) {
+                val channel = AINodeAnim.create(channels!!.get(c))
+                val nodeName = channel.mNodeName().dataString()
+                val paths = rawNames[nodeName]
+                if (paths == null) { warnings.add("Animation '$name' targets unknown node '$nodeName'"); continue }
+                if (paths.size > 1) { warnings.add("Animation '$name' targets node '$nodeName', whose name is not unique"); continue }
+                val path = paths.single()
+                val what = "'$name' on '$nodeName'"
+                val position = ArrayList<Keyframe>()
+                val rotation = ArrayList<Keyframe>()
+                val scale = ArrayList<Keyframe>()
+                val positionMode = interpolationOf(modes, Triple(i, nodeName, PATH_POSITION), what, warnings)
+                val rotationMode = interpolationOf(modes, Triple(i, nodeName, PATH_ROTATION), what, warnings)
+                val scaleMode = interpolationOf(modes, Triple(i, nodeName, PATH_SCALE), what, warnings)
+                channel.mPositionKeys()?.let { keys -> for (k in 0 until channel.mNumPositionKeys()) keys.get(k).let { position.add(Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), positionMode)) } }
+                channel.mRotationKeys()?.let { keys -> for (k in 0 until channel.mNumRotationKeys()) keys.get(k).let { val q = it.mValue(); rotation.add(Keyframe(seconds(it.mTime()), listOf(q.x(), q.y(), q.z(), q.w()), rotationMode)) } }
+                channel.mScalingKeys()?.let { keys -> for (k in 0 until channel.mNumScalingKeys()) keys.get(k).let { scale.add(Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), scaleMode)) } }
+                val moving = listOf(position, rotation, scale).map { it.size > 1 }
+                if (moving.none { it }) continue
+                if (path == rootPath && rootAdjusted) {
+                    warnings.add("Animation $what moves the root node, which the import scale or up axis changes; channel skipped")
+                    continue
+                }
+                fun keep(keys: List<Keyframe>) = if (keys.size > 1) keys.groupBy { it.time }.map { it.value.last() }.sortedBy { it.time } else emptyList()
+                val track = Track(path.removePrefix(rootPath).removePrefix(NODE_PATH_SEPARATOR), keep(position), keep(rotation), keep(scale))
+                duration = maxOf(duration, (track.position + track.rotation + track.scale).maxOf { it.time })
+                tracks.add(track)
+            }
+            if (tracks.isEmpty()) continue
+            val declared = seconds(animation.mDuration())
+            clips.add(AnimationClip(name, maxOf(duration, declared).coerceAtLeast(MINIMUM_CLIP_SECONDS), tracks))
+        }
+        val unique = clips.groupBy { it.name }
+        return clips.mapIndexed { index, clip -> if (unique.getValue(clip.name).size > 1) clip.copy(name = "${clip.name}#${index + 1}") else clip }
     }
 
     private class LoadedMaterial(val color: Vector3f, val diffuseTexture: String?, val maps: MaterialData?)
@@ -104,11 +202,13 @@ object ModelLoader {
         nodes: MutableList<ModelNode>,
         meshes: MutableList<MeshData>,
         siblingNames: MutableMap<String, Int> = HashMap(),
+        rawNames: MutableMap<String, MutableList<String>> = HashMap(),
     ) {
         val rawName = node.mName().dataString().ifBlank { "node" }
         val duplicates = siblingNames.merge(rawName, 1, Int::plus)!!
         val name = if (duplicates > 1) "$rawName$DUPLICATE_MARKER$duplicates" else rawName
         val path = if (parentPath == null) name else "$parentPath$NODE_PATH_SEPARATOR$name"
+        rawNames.getOrPut(rawName) { ArrayList() }.add(path)
         var local = toMatrix(node.mTransformation())
         if (parentPath == null) local = Matrix4f(adjustment).mul(local)
         val (position, rotation, scale) = decompose(local, path)
@@ -126,7 +226,7 @@ object ModelLoader {
         val children = node.mChildren()
         val childNames = HashMap<String, Int>()
         for (i in 0 until node.mNumChildren()) {
-            collectNodes(AINode.create(children!!.get(i)), path, adjustment, source, nodes, meshes, childNames)
+            collectNodes(AINode.create(children!!.get(i)), path, adjustment, source, nodes, meshes, childNames, rawNames)
         }
     }
 

@@ -65,6 +65,20 @@ class GltfImportTest {
     }
 
     @Test
+    fun `animated models import their clips as an animator on the prefab root`() {
+        val project = project()
+        val model = project.importModel(GltfFixtures.writeExternal(directory.resolve("src"), animated = true))
+        val animator = prefab(project, model).objects.single().components!!.single { it.type == ComponentTypes.ANIMATOR }
+        assertEquals(listOf("Lift"), animator.clips.map { it.name })
+        assertEquals(2, animator.clips.single().tracks.size)
+        assertTrue(animator.autoPlay)
+        val off = project("noanim").importModel(GltfFixtures.writeExternal(directory.resolve("src2"), animated = true), ModelImportOptions(importAnimations = false))
+        val plain = ProjectFiles.open(directory.resolve("noanim"))
+        assertNull(prefab(plain, plain.assets.first { it.type == ProjectFiles.MODEL }).objects.single().components?.firstOrNull { it.type == ComponentTypes.ANIMATOR })
+        assertEquals("false", off.settings[ModelImportOptions.IMPORT_ANIMATIONS])
+    }
+
+    @Test
     fun `collider generation honours the per node opt out and the global switch`() {
         val skipped = project("skip").importModel(GltfFixtures.writeExternal(directory.resolve("a")), ModelImportOptions(skipColliders = setOf("Room/Floor")))
         val none = project("none").importModel(GltfFixtures.writeExternal(directory.resolve("b")), ModelImportOptions(generateColliders = false))

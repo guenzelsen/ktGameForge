@@ -22,6 +22,7 @@ object Components {
         ComponentTypes.RIGID_BODY -> RigidBody(file)
         ComponentTypes.LIGHT -> Light(file)
         ComponentTypes.INTERACTABLE -> Interactable(file)
+        ComponentTypes.ANIMATOR -> Animator(file)
         ComponentTypes.BEHAVIOR -> behaviors[file.behavior]?.invoke(file) ?: error("Unknown behavior '${file.behavior}'")
         else -> error("Unknown component '${file.type}'")
     }

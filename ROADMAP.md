@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated November 24, 2026. All milestones 1–17 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated November 24, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
 
-Milestones 15–17 are complete; 18–19 remain scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
+Milestones 15–18 are complete; 19 remains scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
 **Before milestone 15:** investigate the host faults recorded in the verification notes (zram oops, JDK SIGSEGVs, Btrfs checksum errors). Do this before using this Linux machine to record new baselines. Run a memory test and a filesystem scrub. Record the outcome in `docs/VERIFICATION.md`, then rerun the milestone 14 smoke and soak checks as the baseline for this cycle.
 
@@ -319,14 +319,16 @@ Completed November 24, 2026 (automated checks only). `ModelLoader.loadScene` imp
 
 Replace teleporting and step-wise doors with authored motion. Use the same animation data for imported and editor-authored movement.
 
-- [ ] Import glTF node animations (translation, rotation, scale) into a backend-independent animation clip format with linear and step interpolation.
-- [ ] Add an `Animator` component with clip playback, looping, speed, and events at named times. Drive it from behaviors such as `Door` and a new moving platform. Sample on the fixed physics step so kinematic movers stay in sync with collisions.
-- [ ] Add a minimal keyframe editor in the inspector: record the selected object's transform at a time and scrub a timeline. Recorded keys use the same clip format as imported animations.
-- [ ] Keep animation state out of saved scenes except authored clips and settings. Reset it on Play/Stop and checkpoint restart.
-- [ ] Defer skinned meshes unless the sample game needs an animated character. If it does, plan GPU skinning for both backends as a separate milestone.
-- [ ] Test clip sampling, events, Play/Stop reset, checkpoint reset, and a platform carrying a crate and the player.
+- [x] Import glTF node animations (translation, rotation, scale) into a backend-independent animation clip format with linear and step interpolation.
+- [x] Add an `Animator` component with clip playback, looping, speed, and events at named times. Drive it from behaviors such as `Door` and a new moving platform. Sample on the fixed physics step so kinematic movers stay in sync with collisions.
+- [x] Add a minimal keyframe editor in the inspector: record the selected object's transform at a time and scrub a timeline. Recorded keys use the same clip format as imported animations.
+- [x] Keep animation state out of saved scenes except authored clips and settings. Reset it on Play/Stop and checkpoint restart.
+- [x] Defer skinned meshes unless the sample game needs an animated character. If it does, plan GPU skinning for both backends as a separate milestone.
+- [x] Test clip sampling, events, Play/Stop reset, checkpoint reset, and a platform carrying a crate and the player.
 
 **Done when:** doors and platforms in the sample animate smoothly from authored or imported clips, carry the player and crates without clipping, and reset correctly on restart under both backends.
+
+Completed November 24, 2026 (automated checks only). The `animation` package defines `AnimationClip`, tracks, keyframes (linear or step), events, and `ClipSampler`. glTF/GLB node animations import into the prefab root's `Animator` (cubic spline is imported as linear with a warning; Assimp does not report step mode, so it is read from the glTF JSON). `AnimationSystem` advances animators in `PRE_PHYSICS`, ahead of the kinematic pass, so animated platforms carry crates and the player without the earlier one-step lag. `Door` and `MovingPlatform` use an authored `open`/`move` clip when present and otherwise synthesize one from `travel`, so existing scenes load unchanged without a version bump. The inspector has a minimal keyframe editor; scrubbing is a preview that is restored before any snapshot. Skinned meshes remain deferred because the sample needs no animated character. Animated rotation and scale are not carried by kinematic movers (translation only). The sample scenes still use the synthesized clips; no sample asset was authored with clips. Tests cover clip sampling, events, import, recording and undo, preview isolation, Play/Stop reset, and a platform carrying a crate at 30, 60 and 144 Hz. Hands-on timeline use and backend-specific visual checks of animated props are unverified; the game, gameplay and editor smoke runs passed under both backends.
 
 ## 19. Ship the puzzle game
 

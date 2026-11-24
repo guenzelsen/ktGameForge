@@ -38,6 +38,10 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         set(value) { session.selectedId = value?.id }
     private val prefabPath = ImString(512)
     private val componentInspector = ComponentInspector(assets)
+    init { session.restorePreview = componentInspector.animation::restore }
+
+    /** Captures [obj] after putting any timeline preview back, so previewed poses never reach saved documents. */
+    private fun captureObject(obj: GameObject): ObjectFile { componentInspector.animation.restore(); return ScenePersistence.captureObject(obj) }
     private val assetPanel = AssetBrowserPanel(assets, session, gui, { errorMessage = it }, { notice(it, NoticeKind.WARNING) })
     private val renameInput = ImString(256)
     private var renameObject: GameObject? = null
@@ -151,7 +155,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
                 try {
                     val obj = requireNotNull(selectedObject) { "Select an object first" }
                     val path = Path.of(prefabPath.get()).toAbsolutePath().normalize()
-                    SceneFiles.write(path, SceneFile(objects = listOf(ScenePersistence.captureObject(obj).let(Prefabs::unpack))))
+                    SceneFiles.write(path, SceneFile(objects = listOf(captureObject(obj).let(Prefabs::unpack))))
                     assets.project?.registerPrefab(path)
                     errorMessage = null
                 } catch (e: Exception) { errorMessage = e.message }
@@ -468,7 +472,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         }
         val prefabRoot = prefabRoot(obj)
         prefabRoot?.prefabLink?.let { link ->
-            val rootFile = ScenePersistence.captureObject(prefabRoot)
+            val rootFile = captureObject(prefabRoot)
             ImGui.textWrapped("Linked prefab: ${link.asset}")
             val changed = Prefabs.overrides(rootFile)
             ImGui.textWrapped("Overrides: ${if (changed.isEmpty()) "None" else changed.joinToString()}")
@@ -486,7 +490,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
                     val nextFile = SceneFiles.decode(updated)
                     require(nextFile != SceneFiles.read(path)) { "No prefab changes to apply" }
                     session.objects().filter { it.prefabLink?.asset == link.asset }.forEach {
-                        Prefabs.refresh(ScenePersistence.captureObject(it), nextFile)
+                        Prefabs.refresh(captureObject(it), nextFile)
                     }
                     savePrefab(link.asset, nextFile)
                     try {
@@ -607,7 +611,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         val now = System.nanoTime()
         if (now - lastRecoveryTime < 3_000_000_000L) return
         try {
-            SceneRecovery.write(path, ScenePersistence.capture(scene))
+            SceneRecovery.write(path, session.snapshot())
             lastRecoveryRevision = session.revision
             lastRecoveryTime = now
         } catch (error: Exception) { errorMessage = "Recovery save failed: ${error.message}" }

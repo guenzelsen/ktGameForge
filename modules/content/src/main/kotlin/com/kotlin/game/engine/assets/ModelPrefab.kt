@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.assets
 
+import com.kotlin.game.engine.animation.ClipNames
+import com.kotlin.game.engine.animation.LoopMode
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.io.ModelNode
 import com.kotlin.game.engine.io.ModelScene
@@ -43,7 +45,28 @@ object ModelPrefab {
             else ObjectFile(id = id(node.path), name = node.name, position = node.position.toList(), rotation = node.rotation.toList(), scale = node.scale.toList(),
                 children = own.mapIndexed { k, index -> meshObject(index, "${node.name} mesh $k", node.path) } + children)
         }
-        return SceneFile(objects = listOf(objectFor(byParent.getValue(null).single())))
+        val root = objectFor(byParent.getValue(null).single())
+        val animated = if (options.importAnimations && scene.clips.isNotEmpty()) root.copy(components = root.components.orEmpty() + animator(scene)) else root
+        return SceneFile(objects = listOf(animated))
+    }
+
+    /** Clips named for a behavior (door "open", platform "move") wait for that behavior; the rest play on load. */
+    private fun animator(scene: ModelScene) = ComponentFile(
+        loopMode = behaviorLoopMode(scene),
+        type = ComponentTypes.ANIMATOR,
+        clips = scene.clips,
+        clip = scene.clips.first().name,
+        autoPlay = scene.clips.none { it.name in ClipNames.BEHAVIOR_DRIVEN },
+    )
+
+    /** Doors stop at either end of their clip, platforms bounce; other clips keep the default looping. */
+    private fun behaviorLoopMode(scene: ModelScene): LoopMode {
+        val names = scene.clips.map { it.name }
+        return when {
+            ClipNames.OPEN in names -> LoopMode.ONCE
+            ClipNames.MOVE in names -> LoopMode.PING_PONG
+            else -> ComponentFile(type = ComponentTypes.ANIMATOR).loopMode
+        }
     }
 
     private fun collider(mesh: MeshData): ComponentFile {

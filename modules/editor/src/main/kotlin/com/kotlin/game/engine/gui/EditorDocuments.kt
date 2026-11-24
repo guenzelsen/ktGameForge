@@ -46,7 +46,7 @@ class EditorDocuments(
     fun saveAs(path: Path) {
         val absolute = path.toAbsolutePath().normalize()
         val previous = currentPath
-        SceneFiles.write(absolute, ScenePersistence.capture(scene))
+        SceneFiles.write(absolute, session.snapshot())
         currentPath = absolute; session.markSaved(); SceneRecovery.clear(absolute)
         if (previous != null && previous != absolute) SceneRecovery.clear(previous)
     }

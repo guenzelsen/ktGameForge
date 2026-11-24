@@ -20,6 +20,7 @@ import java.util.UUID
 /** Reads, writes, and validates scene documents. */
 object SceneFiles {
     private const val VECTOR_COMPONENTS = 3
+    private const val QUATERNION_COMPONENTS = 4
     private const val SKYBOX_FACES = 6
     private const val MINIMUM_VERSION = 1
     private const val KINEMATIC_VERSION = 4
@@ -76,6 +77,22 @@ object SceneFiles {
         require(player.stepHeight >= 0f && player.snapDistance >= 0f && player.coyoteSeconds >= 0f) { "Invalid player step settings" }
     }
 
+    private fun validateAnimator(c: ComponentFile) {
+        require(c.speed.isFinite()) { "Animator speed must be finite" }
+        require(c.clips.map { it.name }.let { names -> names.all(String::isNotBlank) && names.distinct().size == names.size }) { "Animator clips need unique names" }
+        require(c.clip.isEmpty() || c.clips.any { it.name == c.clip }) { "Animator clip '${c.clip}' does not exist" }
+        c.clips.forEach { clip ->
+            require(clip.duration.isFinite() && clip.duration > 0f) { "Clip '${clip.name}' needs a positive duration" }
+            require(clip.events.all { it.time.isFinite() && it.time in 0f..clip.duration && it.name.isNotBlank() }) { "Clip '${clip.name}' has an invalid event" }
+            clip.tracks.forEach { track ->
+                listOf(track.position to VECTOR_COMPONENTS, track.scale to VECTOR_COMPONENTS, track.rotation to QUATERNION_COMPONENTS).forEach { (keys, size) ->
+                    require(keys.all { it.value.size == size && it.value.all(Float::isFinite) && it.time.isFinite() }) { "Clip '${clip.name}' has an invalid keyframe" }
+                    require(keys.zipWithNext().all { (a, b) -> a.time < b.time }) { "Clip '${clip.name}' keyframes must be strictly ordered by time" }
+                }
+            }
+        }
+    }
+
     /** Rejects malformed scene data before loading or saving. */
     fun validate(file: SceneFile) {
         require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) { "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}" }
@@ -127,6 +144,7 @@ object SceneFiles {
                     require(listOf(c.range, c.distance, c.shininess).all { it.isFinite() && it > 0f }) { "Component ranges must be positive" }
                     require(listOf(c.intensity, c.specular, c.travel).all { it.isFinite() && it >= 0f }) { "Invalid component value" }
                     if (c.type == ComponentTypes.BEHAVIOR) require(Components.knownBehavior(c.behavior)) { "Unknown behavior '${c.behavior}'" }
+                    if (c.type == ComponentTypes.ANIMATOR) validateAnimator(c)
                     c.target?.let { UUID.fromString(it) }
                     c.texture?.let(::assetPath)
                 }

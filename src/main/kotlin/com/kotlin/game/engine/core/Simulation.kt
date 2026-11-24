@@ -5,6 +5,7 @@ import com.kotlin.game.engine.gameplay.PuzzleSystem
 import com.kotlin.game.engine.kernel.EngineSystem
 import com.kotlin.game.engine.kernel.SystemScheduler
 import com.kotlin.game.engine.physics.PhysicsWorld
+import com.kotlin.game.engine.scene.AnimationSystem
 import com.kotlin.game.engine.scene.ComponentLifecycleSystem
 import com.kotlin.game.engine.scene.Scene
 
@@ -19,13 +20,14 @@ class Simulation(val scene: Scene) {
 
     private val scheduler = SystemScheduler()
     val lifecycle = ComponentLifecycleSystem(scene)
+    val animation = AnimationSystem(scene)
     val physics = PhysicsWorld(scene)
     val puzzle = PuzzleSystem(scene)
 
     init {
         GameplayModule.register()
         // Registration order matters inside a phase: component updates resolve before the puzzle rules read them.
-        listOf(lifecycle, physics, puzzle).forEach(scheduler::install)
+        listOf(lifecycle, animation, physics, puzzle).forEach(scheduler::install)
     }
 
     /** Adds a system that depends on the frontend or input, such as player controls. Phases keep the step order. */

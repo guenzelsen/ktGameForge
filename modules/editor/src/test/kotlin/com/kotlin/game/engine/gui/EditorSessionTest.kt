@@ -51,6 +51,46 @@ class EditorSessionTest {
         assertTrue(scene.gameObjects.single().component<RigidBody>()!!.config.gravity)
     }
 
+    @Test fun `timeline preview never reaches history or the saved scene`() = withSession { scene, editor ->
+        val obj = GameObject(null, name = "Mover")
+        editor.create(obj)
+        editor.markSaved()
+        val inspector = AnimationInspector()
+        editor.restorePreview = inspector::restore
+        // A previewed pose is applied by the inspector; any snapshot must put the authored transform back first.
+        val clip = com.kotlin.game.engine.animation.ClipEditing.record(
+            com.kotlin.game.engine.animation.AnimationClip("c", 1f), "", 1f,
+            org.joml.Vector3f(9f, 0f, 0f), org.joml.Vector3f(), org.joml.Vector3f(1f, 1f, 1f))
+        obj.setComponents(listOf(ComponentFile(type = ComponentTypes.ANIMATOR, clips = listOf(clip), clip = "c", autoPlay = false)))
+        editor.commit(); editor.markSaved()
+        val previewRest = ScenePersistence.capture(scene)
+        val method = AnimationInspector::class.java.getDeclaredMethod("preview", GameObject::class.java, com.kotlin.game.engine.animation.AnimationClip::class.java, Float::class.javaPrimitiveType)
+        method.isAccessible = true
+        method.invoke(inspector, obj, clip, 1f)
+        assertEquals(9f, obj.transform.position.x)
+        editor.commit()
+        assertEquals(0f, obj.transform.position.x)
+        assertFalse(editor.dirty)
+        method.invoke(inspector, obj, clip, 1f)
+        assertEquals(previewRest, editor.snapshot())
+    }
+
+    @Test fun `recording a key is one undoable edit`() = withSession { _, editor ->
+        val obj = GameObject(null, name = "Mover")
+        obj.setComponents(listOf(ComponentFile(type = ComponentTypes.ANIMATOR, clips = listOf(com.kotlin.game.engine.animation.AnimationClip("c", 1f)), clip = "c")))
+        editor.create(obj)
+        editor.edit {
+            val animator = obj.component<com.kotlin.game.engine.scene.Animator>()!!
+            animator.config = animator.config.copy(clips = listOf(com.kotlin.game.engine.animation.ClipEditing.record(
+                animator.config.clips.single(), "", 0.5f, org.joml.Vector3f(1f, 2f, 3f), org.joml.Vector3f(), org.joml.Vector3f(1f, 1f, 1f))))
+        }
+        assertEquals(1, editor.selected!!.component<com.kotlin.game.engine.scene.Animator>()!!.config.clips.single().tracks.size)
+        editor.undo()
+        assertTrue(editor.selected!!.component<com.kotlin.game.engine.scene.Animator>()!!.config.clips.single().tracks.isEmpty())
+        editor.redo()
+        assertEquals(1, editor.selected!!.component<com.kotlin.game.engine.scene.Animator>()!!.config.clips.single().tracks.size)
+    }
+
     @Test fun `duplicate subtree has unique ids and independent transforms`() = withSession { scene, editor ->
         val parent = GameObject(null)
         val child = GameObject(null)

@@ -1,5 +1,8 @@
 package com.kotlin.game.engine.scene
 
+import com.kotlin.game.engine.animation.AnimationClip
+import com.kotlin.game.engine.animation.LoopMode
+
 /** Stores serializable settings for a runtime component. */
 data class ComponentFile(
     val type: String = ComponentTypes.COLLIDER,
@@ -20,7 +23,12 @@ data class ComponentFile(
     val travel: Float = 3f,
     val texture: String? = null,
     val specular: Float = 0.3f,
-    val shininess: Float = 32f
+    val shininess: Float = 32f,
+    val clips: List<AnimationClip> = emptyList(),
+    val clip: String = "",
+    val loopMode: LoopMode = LoopMode.LOOP,
+    val speed: Float = 1f,
+    val autoPlay: Boolean = true
 )
 
 /** Hooks run only during simulation. Removal/replacement pairs every creation with destruction. */

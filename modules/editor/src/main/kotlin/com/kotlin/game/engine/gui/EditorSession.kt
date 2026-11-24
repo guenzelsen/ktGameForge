@@ -32,7 +32,16 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     )
     private val undo = ArrayDeque<HistoryEntry>()
     private val redo = ArrayDeque<HistoryEntry>()
-    private var baseline = ScenePersistence.capture(scene)
+    /**
+     * Puts temporary preview poses (timeline scrubbing) back to the authored values. Called before every snapshot so
+     * history, saves and Play never capture a previewed pose.
+     */
+    var restorePreview: () -> Unit = {}
+
+    /** Captures the editable scene after dropping any timeline preview. */
+    fun snapshot(): SceneFile { restorePreview(); return ScenePersistence.capture(scene) }
+
+    private var baseline = snapshot()
     private var saved = baseline
     private var playSnapshot: SceneFile? = null
     var revision = 0L
@@ -65,7 +74,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     /** Commits one completed gesture to history. */
     fun commit() {
         if (mode != RunMode.EDIT) return
-        val current = ScenePersistence.capture(scene)
+        val current = snapshot()
         if (current != baseline) {
             undo.addLast(HistoryEntry(baseline))
             if (undo.size > HISTORY_LIMIT) undo.removeFirst()
@@ -84,7 +93,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
             entry.externalUndo?.invoke()
             redo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
             undo.removeLast()
-            restore(entry.file); baseline = ScenePersistence.capture(scene); revision++
+            restore(entry.file); baseline = snapshot(); revision++
         }
     }
     /** Restores the next editor state. */
@@ -94,7 +103,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         entry.externalRedo?.invoke()
         undo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
         redo.removeLast()
-        restore(entry.file); baseline = ScenePersistence.capture(scene); revision++
+        restore(entry.file); baseline = snapshot(); revision++
     }
     /** Couples the most recent scene edit to an external prefab document change. */
     fun attachExternalEdit(revert: () -> Unit, apply: () -> Unit) {
@@ -104,7 +113,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     }
 
     /** Clears accumulated state. */
-    fun reset() { undo.clear(); redo.clear(); selectedId = null; baseline = ScenePersistence.capture(scene); saved = baseline; revision++ }
+    fun reset() { undo.clear(); redo.clear(); selectedId = null; baseline = snapshot(); saved = baseline; revision++ }
     /** Applies an explicit recovery snapshot without changing the last saved revision. */
     fun recover(file: SceneFile) { if (mode == RunMode.EDIT) { restore(file); commit() } }
     /** Marks the current scene state as saved. */
@@ -114,7 +123,7 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
 
     /** Applies a document-level prefab edit as one undoable scene replacement. */
     fun replaceObjects(change: (ObjectFile) -> ObjectFile) = edit {
-        val file = ScenePersistence.capture(scene)
+        val file = snapshot()
         val selected = selectedId
         fun update(obj: ObjectFile): ObjectFile = change(obj).let { changed ->
             if (changed === obj) obj.copy(children = obj.children.map(::update)) else changed

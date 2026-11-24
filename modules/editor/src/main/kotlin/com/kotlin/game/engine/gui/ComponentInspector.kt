@@ -18,13 +18,15 @@ class ComponentInspector(private val assets: AssetManager) {
     private val bundledTextures = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }
         .orEmpty().filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
     private val textures get() = bundledTextures + (assets.project?.assets.orEmpty().filter { it.type == ProjectFiles.TEXTURE }.map { "asset:${it.id}" })
+    /** Keyframe editor state; its preview is cleared through [AnimationInspector.restore]. */
+    val animation = AnimationInspector()
     var error: String? = null
     /** Draws editable controls for an object’s components. */
     fun render(obj: GameObject, scene: Scene): Boolean {
         val before = obj.components.map { it.config }
         ImGui.text("Components")
         if (ImGui.beginCombo("Add component", "Choose type")) {
-            for (type in listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY, ComponentTypes.LIGHT, ComponentTypes.INTERACTABLE, ComponentTypes.BEHAVIOR)) {
+            for (type in listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY, ComponentTypes.LIGHT, ComponentTypes.INTERACTABLE, ComponentTypes.BEHAVIOR, ComponentTypes.ANIMATOR)) {
                 if (obj.components.none { it.config.type == type } && ImGui.selectable(type)) {
                     obj.components.add(Components.create(ComponentFile(type = type)))
                 }
@@ -79,6 +81,7 @@ class ComponentInspector(private val assets: AssetManager) {
                             ImGui.textWrapped("Directional rays follow the object's local -Z axis.")
                         }
                     }
+                    ComponentTypes.ANIMATOR -> c = animation.render(obj, c)
                     ComponentTypes.INTERACTABLE -> c = c.copy(distance = number("Pickup distance", c.distance, 0.1f, 20f))
                     ComponentTypes.BEHAVIOR -> {
                         if (ImGui.beginCombo("Behavior", c.behavior)) {

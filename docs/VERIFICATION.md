@@ -213,3 +213,12 @@ Not verified:
 - the import form (scale, up axis, collider list) and the "Auto reimport changed files" toggle in a desktop session;
 - real exporter output (Blender, glTF-Transform) beyond the fixtures. KHR extensions, cameras, lights and skins are ignored;
 - the watcher observes the project copy of a model, not the original import location. Re-exporting from an authoring tool to its original folder requires re-importing or copying over the project file.
+
+## Milestone 18: animation
+
+Automated: the full `./gradlew test --continue` suite passes, including `ClipSamplerTest` (linear/step, quaternion to Euler, wrapping, events), `ClipEditingTest` (record, delete, interpolation, scene round trip and validation), `AnimatorTest` (playback, speed, events across loops, name-path targets, Play/Stop and restart reset, an animated platform carrying a crate at 30, 60 and 144 Hz), `GltfAnimationTest` (`.gltf` and `.glb` clips, step interpolation, targets relative to the root), the animated prefab case in `GltfImportTest`, and the editor tests for undoable key recording and preview isolation. The existing door/plate, checkpoint and linked-rooms tests pass unchanged against the synthesized clips.
+
+Smoke runs on the Linux desktop (RADV, radeonsi) passed: `--game --smoke-test --gameplay-smoke-test` under Vulkan and under `--legacy` OpenGL, and `--editor-smoke-test` under Vulkan, each rendering 60 frames and shutting down cleanly. Khronos validation was not enabled for these runs.
+
+Not verified: hands-on use of the timeline (scrubbing, recording keys, hold preview) in a desktop session; imported clips from a real exporter (Blender, glTF-Transform) beyond the fixtures; macOS and Windows.
+

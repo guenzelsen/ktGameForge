@@ -12,6 +12,7 @@ object ComponentProperties {
         ComponentTypes.LIGHT to listOf("color", "intensity", "range", "lightKind"),
         ComponentTypes.INTERACTABLE to listOf("distance"),
         ComponentTypes.BEHAVIOR to listOf("behavior", "target", "travel"),
+        ComponentTypes.ANIMATOR to listOf("clips", "clip", "loopMode", "speed", "autoPlay"),
     )
 
     /** Returns persisted properties relevant to a component type. */

@@ -1,9 +1,7 @@
 package com.kotlin.game.engine.assets
 
-import com.google.gson.JsonParser
+import com.kotlin.game.engine.io.GltfJson
 import java.net.URLDecoder
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -11,10 +9,6 @@ import java.nio.file.Path
 /** Inspects local model dependencies (OBJ/MTL/textures, glTF buffers/images) before any project files are copied. */
 object ModelDependencies {
     private const val DATA_URI_PREFIX = "data:"
-    private const val GLB_HEADER_BYTES = 12
-    private const val GLB_CHUNK_HEADER_BYTES = 8
-    private const val GLB_JSON_CHUNK = 0x4E4F534A
-    private const val MAX_JSON_BYTES = 64 * 1024 * 1024
     private val GLTF_EXTENSIONS = setOf("gltf", "glb")
 
     /** Returns true when [path] names a glTF or GLB model. */
@@ -58,30 +52,9 @@ object ModelDependencies {
     private fun decode(uri: String): String = URLDecoder.decode(uri.replace("+", "%2B"), StandardCharsets.UTF_8)
 
     private fun gltfUris(model: Path): List<String> {
-        val json = try {
-            if (model.fileName.toString().endsWith(".glb", true)) glbJson(model) else Files.readString(model)
-        } catch (error: java.io.IOException) {
-            throw IllegalArgumentException("Cannot read model '$model': ${error.message}")
-        }
-        val root = try {
-            JsonParser.parseString(json).asJsonObject
-        } catch (error: RuntimeException) {
-            throw IllegalArgumentException("Invalid glTF JSON in $model: ${error.message}")
-        }
+        val root = GltfJson.read(model)
         return listOf("buffers", "images").flatMap { key ->
             root.getAsJsonArray(key)?.mapNotNull { entry -> entry.asJsonObject.get("uri")?.asString } ?: emptyList()
         }.filterNot { it.startsWith(DATA_URI_PREFIX) }
-    }
-
-    private fun glbJson(model: Path): String = Files.newInputStream(model).use { input ->
-        val header = input.readNBytes(GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES)
-        require(header.size == GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) { "Invalid GLB file $model" }
-        val buffer = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.position(GLB_HEADER_BYTES)
-        val length = buffer.int
-        require(buffer.int == GLB_JSON_CHUNK && length in 0..MAX_JSON_BYTES) { "GLB file $model has no JSON chunk" }
-        val bytes = input.readNBytes(length)
-        require(bytes.size == length) { "GLB file $model is truncated" }
-        String(bytes, StandardCharsets.UTF_8)
     }
 }
