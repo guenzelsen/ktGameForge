@@ -11,4 +11,5 @@ data class MeshData(
     val color: Vector3f = Vector3f(1f),
     val importedTexture: String? = null,
     val name: String = "",
+    val material: MaterialData? = null,
 )

@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated November 18, 2026. All milestones 1–16 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated November 24, 2026. All milestones 1–17 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
 
-Milestones 15–16 are complete; 17–19 remain scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
+Milestones 15–17 are complete; 18–19 remain scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
 **Before milestone 15:** investigate the host faults recorded in the verification notes (zram oops, JDK SIGSEGVs, Btrfs checksum errors). Do this before using this Linux machine to record new baselines. Run a memory test and a filesystem scrub. Record the outcome in `docs/VERIFICATION.md`, then rerun the milestone 14 smoke and soak checks as the baseline for this cycle.
 
@@ -304,14 +304,16 @@ Completed November 16, 2026. `CharacterControllerTest` covers the ramp, step, le
 
 Import authored props and room pieces with their hierarchy intact. `ModelLoader` currently reads the Assimp mesh array, ignores node transforms, and keeps only a diffuse color and texture per material.
 
-- [ ] Traverse the Assimp node tree. Apply node transforms, keep names, and map each node to a stable path so mesh references survive reimport. Existing OBJ references must keep working.
-- [ ] Import glTF 2.0 (`.gltf` and `.glb`), including embedded and external images. Map base color factor and texture into the existing material. Read normal, metallic-roughness, and emissive maps; store them for milestone 19 and report any that are not used yet.
-- [ ] Insert multi-node models as linked prefabs whose hierarchy mirrors the file. Generate box colliders from node bounds, with a per-node opt-out in import settings.
-- [ ] Extend the project catalog with glTF import settings (scale, up axis, collider generation). Extend dependency validation and export to cover `.bin` buffers and images.
-- [ ] Watch imported source files and offer automatic reimport through the existing failure-safe reimport path. Never replace a working asset with a failed import.
-- [ ] Test node transforms, renamed and removed nodes on reimport, missing buffers and images, `.glb` with embedded textures, and save/reopen after relocating the project.
+- [x] Traverse the Assimp node tree. Apply node transforms, keep names, and map each node to a stable path so mesh references survive reimport. Existing OBJ references must keep working.
+- [x] Import glTF 2.0 (`.gltf` and `.glb`), including embedded and external images. Map base color factor and texture into the existing material. Read normal, metallic-roughness, and emissive maps; store them for milestone 19 and report any that are not used yet.
+- [x] Insert multi-node models as linked prefabs whose hierarchy mirrors the file. Generate box colliders from node bounds, with a per-node opt-out in import settings.
+- [x] Extend the project catalog with glTF import settings (scale, up axis, collider generation). Extend dependency validation and export to cover `.bin` buffers and images.
+- [x] Watch imported source files and offer automatic reimport through the existing failure-safe reimport path. Never replace a working asset with a failed import.
+- [x] Test node transforms, renamed and removed nodes on reimport, missing buffers and images, `.glb` with embedded textures, and save/reopen after relocating the project.
 
 **Done when:** a multi-part glTF room piece imports into a project with its hierarchy, transforms, and textures. It saves and reopens after the project is moved, and it updates in place when its source file changes.
+
+Completed November 24, 2026 (automated checks only). `ModelLoader.loadScene` imports glTF/GLB node hierarchies with transforms, stable node paths, base color, and embedded or external images; OBJ imports are unchanged. Normal, metallic-roughness and emissive maps are stored and reported as unused. Importing a glTF writes a prefab source with one object per node and box colliders (with per-node and global opt-out), and "Insert model" instantiates it as a linked prefab. Scale, up axis, and collider settings are stored in the catalog. Validation and export cover `.bin` buffers and images. `AssetWatcher` plus the "Auto reimport changed files" toggle reimport edited project files through the failure-safe path. Reimport accepts added nodes and rejects removed or renamed ones. `GltfImportTest` covers the cases listed above, including relocation. The watcher polls the project copies of the files, not the original import source. Hands-on use of the import form and auto reimport in a desktop session is unverified.
 
 ## 18. Animation
 

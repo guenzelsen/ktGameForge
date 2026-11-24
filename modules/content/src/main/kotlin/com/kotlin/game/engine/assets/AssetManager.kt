@@ -99,8 +99,11 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     /** Resolves a model material texture to an asset path. */
     fun importedTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedTexture?.let { source.importedTexture(modelPath, it) }
 
-    /** Replaces live resources only after loading and uploading the complete asset succeeds. Call on the graphics thread. */
-    fun reimport(reference: String, scene: Scene) {
+    /**
+     * Replaces live resources only after loading and uploading the complete asset succeeds. Call on the graphics thread.
+     * Returns warnings about imported data that is stored but not rendered yet.
+     */
+    fun reimport(reference: String, scene: Scene): List<String> {
         require(reference.startsWith("asset:")) { "Reimport needs a project asset" }
         val active = requireNotNull(project)
         val asset = active.asset(reference.removePrefix("asset:"))
@@ -111,13 +114,16 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             scene.objects().filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }.forEach { it.texture = replacement }
             if (previous != null) retiredTextures.add(previous)
             collectUnused(scene)
+            return emptyList()
         } else {
-            val data = source.model(reference)
+            val loaded = source.scene(reference)
+            val data = loaded.meshes
             val names = stableMeshNames(data)
             val oldNames = asset.meshNames.ifEmpty { meshNames[cacheKey].orEmpty() }
-            require(oldNames.isEmpty() || oldNames.toSet() == names.toSet()) { "Model meshes removed or renamed in '${asset.name}': expected $oldNames, found $names" }
+            require(oldNames.isEmpty() || names.containsAll(oldNames)) { "Model meshes removed or renamed in '${asset.name}': expected $oldNames, found $names" }
             val affected = scene.objects().filter { it.geometryRef?.path == reference }
             require(oldNames == names || affected.all { it.geometryRef?.meshName != null }) { "Model mesh order changed but a scene reference has no mesh name" }
+            active.catalogTextures(asset, loaded)
             val materialUpdates = affected.map { obj ->
                 val geometry = obj.geometryRef!!
                 val index = geometry.meshName?.let(names::indexOf) ?: geometry.mesh!!
@@ -156,7 +162,9 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             }
             if (previous != null) retiredMeshes.addAll(previous)
             active.replace(asset.copy(meshNames = names))
+            active.syncPrefab(active.asset(asset.id), loaded)
             collectUnused(scene)
+            return loaded.warnings
         }
     }
 

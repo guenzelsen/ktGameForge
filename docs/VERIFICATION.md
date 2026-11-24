@@ -189,3 +189,27 @@ The engine was split into systems with explicit ports and then into Gradle modul
 - Against the commit before the refactor, on the same machine, the Vulkan editor smoke run measured the same frame interval (50.5 ms in this window setup) and CPU frame work (0.58 ms versus 0.56 ms), and `--physics-benchmark` measured the same scene step with 20 moving bodies (30.0 ms versus 30.6 ms), isColliding (0.0155 versus 0.0157 ms), and raycast (0.161 versus 0.168 ms).
 - Scene format unchanged: `--export-project` of `samples/linked-rooms` works, behaviors are registered by `main` before any mode runs (tests register them through a JUnit extension, so each test class passes when run alone), and encoding `samples/linked-rooms/scenes/main.scene.json` produces the same 73,670 bytes before and after the refactor.
 - Unverified: hands-on play of `samples/linked-rooms` and audible sound cues after the audio and event rewiring, and builds on macOS and Windows.
+
+
+## Milestone 17: glTF scene import (November 24, 2026)
+
+Linux, same machine as the system-of-systems checks. `./gradlew build --offline` passes. The new `GltfImportTest` (hand-built `.gltf`, `.glb` and external `.bin`/PNG fixtures, `GltfFixtures`) covers:
+- node hierarchy and transforms, including a compound rotation and a mirrored node compared by world matrix;
+- scale and up-axis settings, and the linear-to-sRGB conversion of the base color factor (the shaders linearize tint);
+- the embedded GLB texture, extracted and cataloged;
+- missing `.bin` or image, and an unreadable model, with import rollback;
+- collider opt-out per node and globally;
+- unused normal, emissive and metallic-roughness maps reported through `Project.importModelReport` and `AssetManager.reimport`;
+- export carrying buffers and images, and validation failing when one disappears;
+- relocation of the project followed by reopening;
+- reimport accepting added nodes and rejecting removed or renamed ones;
+- failed reimport keeping the working asset;
+- `AssetWatcher` change detection;
+- `AssetReimporter` updating a linked instance (moved node, added node) while an instance override survives.
+
+OBJ tests are unchanged and pass. `--smoke-test` rendered 60 frames under Vulkan and shut down cleanly (frame interval 6.06 ms mean, CPU frame work 0.56 ms).
+
+Not verified:
+- the import form (scale, up axis, collider list) and the "Auto reimport changed files" toggle in a desktop session;
+- real exporter output (Blender, glTF-Transform) beyond the fixtures. KHR extensions, cameras, lights and skins are ignored;
+- the watcher observes the project copy of a model, not the original import location. Re-exporting from an authoring tool to its original folder requires re-importing or copying over the project file.

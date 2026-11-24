@@ -2,7 +2,9 @@ package com.kotlin.game.engine.assets
 
 import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.graphics.resource.MeshData
+import com.kotlin.game.engine.io.ImportSettings
 import com.kotlin.game.engine.io.ModelLoader
+import com.kotlin.game.engine.io.ModelScene
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -24,7 +26,10 @@ class AssetSource : AutoCloseable {
         resolved
     } else extract(reference)
 
-    fun model(reference: String): List<MeshData> {
+    fun model(reference: String): List<MeshData> = scene(reference).meshes
+
+    /** Imports a model with its node hierarchy, applying the import options recorded in the catalog. */
+    fun scene(reference: String): ModelScene {
         val path = file(reference)
         if (reference.startsWith("asset:")) {
             val root = requireNotNull(project).root
@@ -35,7 +40,10 @@ class AssetSource : AutoCloseable {
                 extract(relativeAsset(reference, line.trim().substringAfter("mtllib ").trim()))
             }
         }
-        return ModelLoader.loadModel(path.toString())
+        val settings = if (reference.startsWith("asset:")) {
+            ModelImportOptions.from(requireNotNull(project).asset(reference.removePrefix("asset:")).settings).settings
+        } else ImportSettings()
+        return ModelLoader.loadScene(path.toString(), settings)
     }
 
     fun importedTexture(modelReference: String, textureReference: String): String = if (modelReference.startsWith("asset:")) {

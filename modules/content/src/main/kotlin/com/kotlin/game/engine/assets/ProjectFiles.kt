@@ -58,6 +58,7 @@ object ProjectFiles {
             SceneFiles.assetPath(asset.source)
             require(paths.add(asset.path)) { "Duplicate asset path ${asset.path}" }
             require(asset.meshNames.distinct().size == asset.meshNames.size) { "Ambiguous mesh names in ${asset.name}" }
+            if (asset.type == MODEL && ModelDependencies.isGltf(asset.path)) ModelImportOptions.from(asset.settings)
         }
     }
 

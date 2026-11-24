@@ -1,12 +1,20 @@
 package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.AssetWatcher
+import com.kotlin.game.engine.assets.ModelDependencies
+import com.kotlin.game.engine.assets.ModelImportOptions
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.io.ImportSettings
+import com.kotlin.game.engine.io.UpAxis
+import com.kotlin.game.engine.kernel.RunMode
 import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.persistence.Prefabs
 import com.kotlin.game.engine.persistence.ScenePersistence
 import com.kotlin.game.engine.scene.MeshRenderer
 import imgui.ImGui
+import imgui.type.ImBoolean
+import imgui.type.ImFloat
 import imgui.type.ImString
 import java.nio.file.Path
 
@@ -15,7 +23,8 @@ class AssetBrowserPanel(
     private val assets: AssetManager,
     private val session: EditorSession,
     private val gui: GuiSystem,
-    private val report: (String?) -> Unit
+    private val report: (String?) -> Unit,
+    private val warn: (String) -> Unit = report,
 ) {
     private val importPathInput = ImString(512)
     private val assetSearch = ImString(256)
@@ -23,6 +32,29 @@ class AssetBrowserPanel(
     private var renameAssetId: String? = null
     private var selectedAssetId: String? = null
     private var assetTypeFilter = "All"
+    private val importScale = ImFloat(1f)
+    private var importUpAxis = UpAxis.Y
+    private val importColliders = ImBoolean(true)
+    private val importSkipColliders = ImString(512)
+    private val autoReimport = ImBoolean(false)
+    private val watcher = AssetWatcher()
+    private var nextPollNanos = 0L
+
+    /**
+     * Reimports changed asset files when auto reimport is on. Call once per frame on the graphics thread.
+     * A failed reimport keeps the working asset and reports the error once per file change.
+     */
+    fun poll(nanoTime: Long = System.nanoTime()) {
+        val project = assets.project
+        if (!autoReimport.get() || project == null || session.mode != RunMode.EDIT || nanoTime < nextPollNanos) return
+        nextPollNanos = nanoTime + POLL_INTERVAL_NANOS
+        for (asset in watcher.poll(project)) {
+            try { AssetReimporter.reimport(assets, session, asset).takeIf { it.isNotEmpty() }?.let { warn(it.joinToString("\n")) } }
+            catch (error: Exception) { report("Auto reimport of '${asset.name}' failed: ${error.message}") }
+        }
+    }
+
+    private fun notify(warnings: List<String>) { if (warnings.isEmpty()) report(null) else warn(warnings.joinToString("\n")) }
 
     /** Draws searchable project assets and their actions. */
     fun render() {
@@ -31,13 +63,30 @@ class AssetBrowserPanel(
             return
         }
         if (ImGui.collapsingHeader("Import asset")) {
-            ImGui.inputText("OBJ or texture path", importPathInput)
+            ImGui.inputText("Model or texture path", importPathInput)
+            val gltf = ModelDependencies.isGltf(importPathInput.get().trim())
+            if (gltf) {
+                ImGui.inputFloat("Scale", importScale)
+                if (ImGui.beginCombo("Up axis", importUpAxis.name)) {
+                    for (axis in UpAxis.entries) if (ImGui.selectable(axis.name)) importUpAxis = axis
+                    ImGui.endCombo()
+                }
+                ImGui.checkbox("Generate colliders", importColliders)
+                if (importColliders.get()) ImGui.inputTextWithHint("##skip-colliders", "Nodes without collider (a|b)", importSkipColliders)
+            }
             if (ImGui.button("Import")) {
                 try {
-                    val source = Path.of(importPathInput.get()).toAbsolutePath().normalize()
-                    val asset = if (source.fileName.toString().endsWith(".obj", true)) project.importModel(source) else project.importTexture(source)
+                    var warnings = emptyList<String>()
+                    val source = Path.of(importPathInput.get().trim()).toAbsolutePath().normalize()
+                    val name = source.fileName.toString()
+                    val asset = if (name.endsWith(".obj", true) || ModelDependencies.isGltf(name)) {
+                        val imported = project.importModelReport(source, ModelImportOptions(ImportSettings(importScale.get(), importUpAxis), importColliders.get(),
+                            importSkipColliders.get().split(ModelImportOptions.SEPARATOR).map(String::trim).filter(String::isNotEmpty).toSet()))
+                        warnings = imported.warnings
+                        imported.asset
+                    } else project.importTexture(source)
                     selectedAssetId = asset.id
-                    report(null)
+                    notify(warnings)
                 } catch (error: Exception) { report(error.message ?: "Import failed") }
             }
         }
@@ -79,16 +128,24 @@ class AssetBrowserPanel(
         }
         ImGui.sameLine()
         if (ImGui.button("Reimport")) {
-            try { assets.reimport(project.reference(selected), session.scene); session.commit(); report(null) }
+            try { notify(AssetReimporter.reimport(assets, session, selected)) }
             catch (error: Exception) { report(error.message ?: "Reimport failed") }
         }
+        ImGui.checkbox("Auto reimport changed files", autoReimport)
+        EditorControls.tooltip("Reimports a model or texture when its project file changes on disk. A failed import keeps the working asset.")
         val reference = project.reference(selected)
         if (selected.type == ProjectFiles.MODEL) {
             ImGui.text("Meshes: ${selected.meshNames.joinToString()}")
             try { ModelPreview.draw(assets.modelPreview(reference)) }
             catch (error: Exception) { report(error.message) }
             if (ImGui.button("Insert model")) {
-                try { session.create(assets.modelObject(reference)); report(null) }
+                try {
+                    val prefab = selected.settings[ModelImportOptions.PREFAB]?.let(project::asset)
+                    if (prefab == null) session.create(assets.modelObject(reference))
+                    else session.create(ScenePersistence.buildObject(
+                        Prefabs.instantiate(SceneFiles.read(project.resolve(prefab.path)), project.reference(prefab)), assets))
+                    report(null)
+                }
                 catch (error: Exception) { report(error.message) }
             }
         } else if (selected.type == ProjectFiles.TEXTURE) {
@@ -117,4 +174,7 @@ class AssetBrowserPanel(
         }
     }
 
+    private companion object {
+        const val POLL_INTERVAL_NANOS = 500_000_000L
+    }
 }

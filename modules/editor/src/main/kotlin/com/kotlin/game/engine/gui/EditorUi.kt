@@ -38,7 +38,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         set(value) { session.selectedId = value?.id }
     private val prefabPath = ImString(512)
     private val componentInspector = ComponentInspector(assets)
-    private val assetPanel = AssetBrowserPanel(assets, session, gui) { errorMessage = it }
+    private val assetPanel = AssetBrowserPanel(assets, session, gui, { errorMessage = it }, { notice(it, NoticeKind.WARNING) })
     private val renameInput = ImString(256)
     private var renameObject: GameObject? = null
     private val catalog = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }.orEmpty()
@@ -141,6 +141,7 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
         }
         ImGui.endDisabled()
         ImGui.end()
+        assetPanel.poll()
         ImGui.begin("Assets")
         ImGui.beginDisabled(session.mode != RunMode.EDIT)
         assetPanel.render()
