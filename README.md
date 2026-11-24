@@ -57,6 +57,8 @@ Play starts a scene snapshot with the player at the saved Player spawn position 
 - `E`: pick up or drop an explicitly interactable dynamic body within four units ahead of the camera.
 - Left mouse button: throw a held object.
 
+In the standalone game (`--game`) the title screen starts play, `Escape` opens the pause menu (resume, restart from the last checkpoint, restart the game, quit), and a completion screen follows the last exit. The menus list the current key bindings.
+
 For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-benchmark"`.
 
 For an editor integration smoke check, run `./gradlew run --args="--editor-smoke-test"`. It exercises editing/history with GPU assets, scene saving, and Play/Pause/Step/Stop, checks the active graphics backend, and closes after 60 frames. Add `--legacy` inside the args string to check the OpenGL editor. Add `--screenshot=/absolute/path/editor.png` to capture the final rendered frame. Regression tests cover hierarchy cycles, snapshot history, Play isolation, and gizmo matrix conversion. Automated smoke checks do not replace hands-on testing of every mouse gesture on each desktop platform.
@@ -91,7 +93,7 @@ The viewport reports frame interval, scene physics time, actual scene draw calls
 
 ## Distributions
 
-Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`; the installed launcher is `build/install/kotlin-game-engine/bin/kotlin-game-engine`. Extract the package built for your OS, install JDK 25, and run `bin/kotlin-game-engine --game` (Windows: `bin\kotlin-game-engine.bat --game`). Models, textures, shaders, prefabs, WAV audio and scenes are bundled in the JAR; the working directory may be anywhere. The CI matrix uploads one package per platform.
+Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`; the installed launcher is `build/install/kotlin-game-engine/bin/kotlin-game-engine`. Extract the package built for your OS, install JDK 25, and run `bin/kotlin-game-engine --game` (Windows: `bin\kotlin-game-engine.bat --game`). Models, textures, shaders, prefabs, WAV audio and scenes are bundled in the JAR; the working directory may be anywhere. The CI matrix builds the packages on each platform (`build` includes `distZip` and `distTar`) but does not publish them; build the archive for your platform locally.
 
 From the installed directory, run `bin/kotlin-game-engine --smoke-test --gameplay-smoke-test --game` to verify the puzzle, restart, shader recovery, rendering and cleanup. Add `--screenshot=/absolute/path/game.png` to capture the final frame. `--physics-benchmark` runs the reproducible 1,000-collider benchmark without a window.
 

@@ -222,3 +222,22 @@ Smoke runs on the Linux desktop (RADV, radeonsi) passed: `--game --smoke-test --
 
 Not verified: hands-on use of the timeline (scrubbing, recording keys, hold preview) in a desktop session; imported clips from a real exporter (Blender, glTF-Transform) beyond the fixtures; macOS and Windows.
 
+
+## Milestone 19: the puzzle game (November 24, 2026)
+
+Linux only (Wayland, AMD Radeon RX 9070 XT, RADV/radeonsi). Khronos validation was not available for these runs.
+
+**Automated.** `RoomsPlaythroughTest` covers the three new rooms with the player and crate physics: a crate thrown over the fence opens the gate (at 30, 60 and 144 Hz), the closed fence blocks the player, the ledge cannot be reached without crates and can with a two-crate stack, the ramp reaches the deck, the platform carries the player to the exit deck, and objectives advance through the checkpoints and survive a restart. `GameFlowTest` covers the title, pause and completion transitions. Scene-file tests cover fog and objective-checkpoint validation; `VulkanFrameUniformsTest` pins the std140 layout with the fog block.
+
+**Soak.** `--smoke-test --soak-test --vulkan-resize-smoke --frame-samples=20000` on `samples/linked-rooms` (now 168 draws, five rooms) completed 20,010 frames under Vulkan with 42 Play, 42 Stop, 41 shader reloads and 41 model reimports; RSS 658 MiB, heap 161 MiB. The frame-time maximum (225 ms) and p95 (11.9 ms) come from the forced swapchain resizes, not from steady rendering; CPU frame mean was 0.76 ms.
+
+**Feature matrix additions.**
+
+| Feature | OpenGL | Vulkan |
+| --- | --- | --- |
+| Normal maps (glTF `normalTexture`, derivative tangent frame) | Supported | Supported (UNORM image, descriptor set 2) |
+| Distance fog (scene settings) | Supported | Supported (scene meshes; skybox unfogged) |
+
+**Screenshots** (1280×720, reviewed): [Vulkan room 3](screenshots/milestone-19/vulkan-room-3-fence.png) and [OpenGL room 3](screenshots/milestone-19/opengl-room-3-fence.png) show the brick wall and plank crate normal maps with matching lighting; [Vulkan room 5](screenshots/milestone-19/vulkan-room-5-ramp.png); [Vulkan fog](screenshots/milestone-19/vulkan-fog.png) and [OpenGL fog](screenshots/milestone-19/opengl-fog.png) are visually identical. The checked-in scene enables fog; the sky is the dark clear colour, so the default fog colour matches it.
+
+**Not done.** Windows and macOS (MoltenVK) runs on hardware, running exported archives on those platforms, and the playtest by someone other than the author were not performed. CI only builds and tests on all three systems and publishes nothing. Hands-on play of the title, pause and completion screens, and audible output, are unverified. The exported-project launch for the larger sample was not rerun from `/tmp`.

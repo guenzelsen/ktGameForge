@@ -6,7 +6,7 @@ Updated November 24, 2026. All milestones 1–18 are complete. On November 18 th
 
 ## Next cycle
 
-Milestones 15–18 are complete; 19 remains scheduled (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
+Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
 **Before milestone 15:** investigate the host faults recorded in the verification notes (zram oops, JDK SIGSEGVs, Btrfs checksum errors). Do this before using this Linux machine to record new baselines. Run a memory test and a filesystem scrub. Record the outcome in `docs/VERIFICATION.md`, then rerun the milestone 14 smoke and soak checks as the baseline for this cycle.
 
@@ -334,14 +334,16 @@ Completed November 24, 2026 (automated checks only). The `animation` package def
 
 Use milestones 15–18 in a finished, shareable game and set a visual target for it.
 
-- [ ] Author three or more rooms from imported glTF props. Include throwing across a gap, a crate stack to reach a ledge, a ramp, and a timed or moving platform. Keep the linked-rooms rooms as the opening.
-- [ ] Choose a visual target with reference screenshots. Implement only what it requires, likely normal maps from milestone 17 and distance fog, in both backends. Update the feature matrix in `docs/VERIFICATION.md`.
-- [ ] Add a title screen, pause menu with restart-from-checkpoint and quit, and a completion screen. Show controls from the current input bindings.
-- [ ] Extend the automated playthrough to the new rooms using the milestone 16 test driver, and rerun the soak test on the larger project.
+- [x] Author three or more rooms from imported glTF props. Include throwing across a gap, a crate stack to reach a ledge, a ramp, and a timed or moving platform. Keep the linked-rooms rooms as the opening.
+- [x] Choose a visual target with reference screenshots. Implement only what it requires, likely normal maps from milestone 17 and distance fog, in both backends. Update the feature matrix in `docs/VERIFICATION.md`.
+- [x] Add a title screen, pause menu with restart-from-checkpoint and quit, and a completion screen. Show controls from the current input bindings.
+- [x] Extend the automated playthrough to the new rooms using the milestone 16 test driver, and rerun the soak test on the larger project.
 - [ ] Run the exported game from release archives on Linux, Windows, and macOS (MoltenVK). Record which platforms were verified on hardware and which only in CI.
 - [ ] Have someone other than the author play the exported game from start to finish. Record their issues and fix the blocking ones. This hands-on check is required for this milestone.
 
 **Done when:** a player without the source checkout can download the release, launch it on at least two desktop platforms, finish every room, restart from checkpoints, and quit cleanly. Screenshots, measurements, and remaining limits are recorded.
+
+Implemented November 24, 2026 (automated checks and Linux smoke runs only). Normal maps and distance fog render in both backends; `./gradlew generateSample` adds three glTF-prop rooms to `samples/linked-rooms` (throw over a fence, crate stack to a ledge, ramp and moving platform); objectives can be solved by checkpoints; the game has title, pause and completion screens; `RoomsPlaythroughTest` and a 20,000-frame soak cover the larger project. The two items above stay open on purpose: archives on Windows and macOS hardware, and a playtest by someone else, were not done, so the "Done when" condition is not met. See `docs/VERIFICATION.md`.
 
 ## Later candidates
 

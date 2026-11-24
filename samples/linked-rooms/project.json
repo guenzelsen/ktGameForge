@@ -22,7 +22,9 @@
         "triangulate": "true",
         "generateNormals": "true"
       },
-      "meshNames": []
+      "meshNames": [
+        "defaultobject"
+      ]
     },
     {
       "id": "05ec9bc6-a87d-5033-b547-3baeb7ed0a28",
