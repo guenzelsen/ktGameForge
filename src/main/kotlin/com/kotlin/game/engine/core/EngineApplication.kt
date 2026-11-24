@@ -11,6 +11,10 @@ import com.kotlin.game.engine.controls.PlayerControlSystem
 import com.kotlin.game.engine.controls.PlayerController
 import com.kotlin.game.engine.diagnostics.SmokeHarness
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.gameplay.GameFlow
+import com.kotlin.game.engine.gameplay.GameMenuActions
+import com.kotlin.game.engine.gameplay.GameMenus
+import com.kotlin.game.engine.gameplay.GameScreen
 import com.kotlin.game.engine.gameplay.GameplayHud
 import com.kotlin.game.engine.gameplay.api.GameplayStatus
 import com.kotlin.game.engine.graphics.port.GraphicsPort
@@ -53,6 +57,8 @@ class EngineApplication(
     private val playerControl = PlayerControlSystem(playerController, input).also(simulation::install)
     private val fixedStepClock = FixedStepClock()
     private val smoke = SmokeHarness(args, scene, graphics)
+    /** Smoke runs skip the title screen so the scripted checks start in the world. */
+    private val flow = GameFlow(if (smoke.enabled) GameScreen.PLAYING else GameScreen.TITLE)
     private lateinit var frontend: Frontend
     private var previousMode = RunMode.EDIT
 
@@ -104,6 +110,7 @@ class EngineApplication(
                 ::resetPlayer, window::requestClose, ::resetPlayer)
         }
         frontend.start()
+        if (settings.gameMode && flow.running) input.setCursorMode(true)
         smoke.start(frontend.session, assets, (frontend as? EditorFrontend)?.viewport, simulation, ::resetPlayer)
         previousMode = frontend.session.mode
     }
@@ -124,8 +131,8 @@ class EngineApplication(
     }
 
     private fun updateSimulation() {
-        if (input.isEscapeJustPressed()) input.setCursorMode(false)
-        frontend.handleCursorCapture()
+        if (settings.gameMode) updateGameFlow() else if (input.isEscapeJustPressed()) input.setCursorMode(false)
+        if (!settings.gameMode || flow.running) frontend.handleCursorCapture()
         val session = frontend.session
         val mode = session.mode
         if (mode != previousMode) {
@@ -133,7 +140,9 @@ class EngineApplication(
             fixedStepClock.reset()
             previousMode = mode
         }
-        if (mode == RunMode.PLAY) {
+        if (settings.gameMode && !flow.running) {
+            playerControl.enabled = false
+        } else if (mode == RunMode.PLAY) {
             cameraController.update(!input.isCursorLocked)
             playerController.handleInteraction(!input.isCursorLocked, !input.isCursorLocked)
             playerControl.enabled = true
@@ -144,29 +153,62 @@ class EngineApplication(
         }
     }
 
+    /** Applies Escape and puzzle completion to the game screens and keeps the cursor in step with them. */
+    private fun updateGameFlow() {
+        val before = flow.screen
+        val completed = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
+        flow.update(input.isEscapeJustPressed(), completed)
+        if (flow.screen != before) input.setCursorMode(flow.running)
+    }
+
     private fun renderFrame() {
         val width = gui.framebufferWidth()
         val height = gui.framebufferHeight()
         graphics.beginFrame(width, height)
         frontend.drawWorld(width, height)
-        if (frontend.session.mode != RunMode.EDIT) drawHud()
+        if (frontend.session.mode != RunMode.EDIT) {
+            if (!settings.gameMode || flow.running) drawHud()
+            if (settings.gameMode) drawGameMenus()
+        }
         gui.render()
         smoke.afterRender(width, height)
     }
 
     private fun drawHud() {
         val status = scene.services.require<GameplayStatus>()
-        GameplayHud.render(status, frontend.isGame, playerController.controlLabels(), playerController.interactionPrompt(), {
-            val checkpoint = status.checkpointSpawn
-            frontend.session.stop()
-            frontend.session.play()
-            resetPlayer()
-            checkpoint?.let {
-                status.restoreCheckpoint(it)
-                playerController.teleport(Vector3f(it[0], it[1], it[2]))
-            }
-        }, window::requestClose)
+        GameplayHud.render(status, frontend.isGame, playerController.controlLabels(), playerController.interactionPrompt(),
+            ::restartAtCheckpoint, window::requestClose)
         audio.error?.let { gui.showError("Audio", it) }
+    }
+
+    private fun drawGameMenus() {
+        val status = scene.services.require<GameplayStatus>()
+        GameMenus.render(flow.screen, playerController.controlLabels(), scene.settings.completionText, status.checkpointSpawn != null,
+            GameMenuActions(::startPlaying, ::startPlaying, { restartAtCheckpoint(); startPlaying() }, ::restartGame, window::requestClose))
+    }
+
+    private fun startPlaying() {
+        flow.play()
+        input.setCursorMode(true)
+    }
+
+    /** Rebuilds the scene from its snapshot and returns the player to the last checkpoint, or the spawn without one. */
+    private fun restartAtCheckpoint() {
+        val checkpoint = scene.services.require<GameplayStatus>().checkpointSpawn
+        frontend.session.stop()
+        frontend.session.play()
+        resetPlayer()
+        checkpoint?.let {
+            scene.services.require<GameplayStatus>().restoreCheckpoint(it)
+            playerController.teleport(Vector3f(it[0], it[1], it[2]))
+        }
+    }
+
+    private fun restartGame() {
+        frontend.session.stop()
+        frontend.session.play()
+        resetPlayer()
+        startPlaying()
     }
 
     private fun resetPlayer() {

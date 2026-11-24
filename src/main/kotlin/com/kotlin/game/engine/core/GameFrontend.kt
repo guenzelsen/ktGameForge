@@ -10,7 +10,7 @@ import com.kotlin.game.engine.persistence.ScenePersistence
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneRenderView
 
-/** Runs the scene full-window with the gameplay HUD and no editor. */
+/** Runs the scene full-window with the gameplay HUD and no editor. The application's game flow owns the cursor. */
 class GameFrontend(
     private val scene: Scene,
     private val assets: AssetManager,
@@ -28,7 +28,6 @@ class GameFrontend(
 
     override fun start() {
         session.play()
-        input.setCursorMode(true)
     }
 
     override fun allowClose() = true
