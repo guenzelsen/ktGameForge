@@ -130,3 +130,13 @@ distributions {
         }
     }
 }
+
+// Developer tool: regenerates the generated rooms and props of samples/linked-rooms (see SampleGenerator).
+tasks.register<JavaExec>("generateSample") {
+    group = "application"
+    description = "Extends samples/linked-rooms with the glTF-prop rooms."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.kotlin.game.engine.sample.SampleGenerator")
+    args(layout.projectDirectory.dir("samples/linked-rooms").asFile.path)
+    dependsOn("testClasses")
+}

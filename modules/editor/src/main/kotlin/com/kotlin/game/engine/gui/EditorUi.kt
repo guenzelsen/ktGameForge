@@ -375,6 +375,15 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
                 }
                 ImGui.endCombo()
             }
+            val selectedCheckpoint = scene.find(objective.checkpointId)
+            if (ImGui.beginCombo("Solved at checkpoint", selectedCheckpoint?.name ?: "No checkpoint")) {
+                if (ImGui.selectable("No checkpoint", objective.checkpointId == null)) setObjectiveCheckpoint(index, null)
+                scene.objects().filter { it.components.any { c -> c is KotlinBehavior && c.config.behavior == BehaviorTypes.CHECKPOINT } }.forEach { checkpoint ->
+                    if (ImGui.selectable("${checkpoint.name}##${checkpoint.id}", objective.checkpointId == checkpoint.id.toString()))
+                        setObjectiveCheckpoint(index, checkpoint.id.toString())
+                }
+                ImGui.endCombo()
+            }
             if (ImGui.button("Remove objective")) {
                 scene.settings = scene.settings.copy(objectives = scene.settings.objectives.filterIndexed { i, _ -> i != index })
                 session.commit()
@@ -388,6 +397,13 @@ class EditorUi(private val scene: Scene, private val assets: AssetManager, initi
     private fun setObjectiveDoor(index: Int, doorId: String?) {
         scene.settings = scene.settings.copy(objectives = scene.settings.objectives.toMutableList().also {
             it[index] = it[index].copy(doorId = doorId)
+        })
+        session.commit()
+    }
+
+    private fun setObjectiveCheckpoint(index: Int, checkpointId: String?) {
+        scene.settings = scene.settings.copy(objectives = scene.settings.objectives.toMutableList().also {
+            it[index] = it[index].copy(checkpointId = checkpointId)
         })
         session.commit()
     }

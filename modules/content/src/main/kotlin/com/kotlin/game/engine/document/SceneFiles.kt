@@ -100,7 +100,7 @@ object SceneFiles {
         require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) { "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}" }
         file.settings?.let {
             require(it.spawn.size == VECTOR_COMPONENTS && it.spawn.all(Float::isFinite)) { "Invalid player spawn" }
-            require(it.objectives.all { objective -> objective.text.isNotBlank() && (objective.doorId == null || runCatching { UUID.fromString(objective.doorId) }.isSuccess) }) { "Invalid objective" }
+            require(it.objectives.all { objective -> objective.text.isNotBlank() && listOfNotNull(objective.doorId, objective.checkpointId).all { id -> runCatching { UUID.fromString(id) }.isSuccess } }) { "Invalid objective" }
             require(it.exitText.isNotBlank() && it.completionText.isNotBlank()) { "Objective status text is empty" }
             require(it.shadowResolution in shadowResolutions) { "Invalid shadow resolution" }
             require(it.shadowBias.isFinite() && it.shadowBias in 0f..MAXIMUM_SHADOW_BIAS && it.shadowExtent.isFinite() && it.shadowExtent > 0f) { "Invalid shadow settings" }

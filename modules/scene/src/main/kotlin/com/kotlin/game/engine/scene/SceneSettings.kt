@@ -13,7 +13,7 @@ data class SceneSettings(
     val player: PlayerSettings = PlayerSettings(),
     /** Whether distance fog blends distant surfaces towards [fogColor]. */
     val fogEnabled: Boolean = false,
-    /** sRGB fog colour; match it to the skybox horizon. */
+    /** sRGB fog colour; match it to the skybox horizon or, without a skybox, the clear colour. */
     val fogColor: List<Float> = listOf(DEFAULT_FOG_RED, DEFAULT_FOG_GREEN, DEFAULT_FOG_BLUE),
     /** Distance from the camera where fog starts. */
     val fogStart: Float = DEFAULT_FOG_START,
@@ -21,9 +21,10 @@ data class SceneSettings(
     val fogEnd: Float = DEFAULT_FOG_END,
 ) {
     companion object {
-        const val DEFAULT_FOG_RED = 0.62f
-        const val DEFAULT_FOG_GREEN = 0.72f
-        const val DEFAULT_FOG_BLUE = 0.82f
+        /** The viewport clear colour, so fogged geometry fades into the empty background. */
+        const val DEFAULT_FOG_RED = 0.1f
+        const val DEFAULT_FOG_GREEN = 0.1f
+        const val DEFAULT_FOG_BLUE = 0.1f
         const val DEFAULT_FOG_START = 18f
         const val DEFAULT_FOG_END = 70f
     }

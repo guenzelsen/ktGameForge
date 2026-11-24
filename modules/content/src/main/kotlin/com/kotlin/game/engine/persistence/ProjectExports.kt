@@ -72,6 +72,8 @@ object ProjectExports {
             file.objects.forEach(::collect)
             file.settings?.objectives.orEmpty().mapNotNull { it.doorId }.filter { it !in ids }
                 .forEach { issues += "Objective has missing door $it" }
+            file.settings?.objectives.orEmpty().mapNotNull { it.checkpointId }.filter { it !in ids }
+                .forEach { issues += "Objective has missing checkpoint $it" }
         }
     }
 

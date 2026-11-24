@@ -16,12 +16,12 @@
       "name": "Imported textured panel",
       "type": "model",
       "path": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/models/textured-panel.obj",
+      "source": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/models/textured-panel.obj",
       "settings": {
         "format": "obj",
         "triangulate": "true",
         "generateNormals": "true"
       },
-      "source": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/models/textured-panel.obj",
       "meshNames": []
     },
     {
@@ -30,6 +30,185 @@
       "type": "texture",
       "path": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/textures/texture.png",
       "source": "assets/c7b687e9-d988-5cd7-9042-15f74820f2f2/textures/texture.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "name": "stone-wall.png",
+      "type": "texture",
+      "path": "assets/c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544/stone-wall.png",
+      "source": "assets/c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544/stone-wall.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+      "name": "stone-wall-normal.png",
+      "type": "texture",
+      "path": "assets/01f4b26f-1c79-4d5e-9a1e-d8d187684303/stone-wall-normal.png",
+      "source": "assets/01f4b26f-1c79-4d5e-9a1e-d8d187684303/stone-wall-normal.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "name": "crate-wood.png",
+      "type": "texture",
+      "path": "assets/b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3/crate-wood.png",
+      "source": "assets/b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3/crate-wood.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+      "name": "crate-wood-normal.png",
+      "type": "texture",
+      "path": "assets/1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7/crate-wood-normal.png",
+      "source": "assets/1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7/crate-wood-normal.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "2ae53827-277c-4103-b47c-5d34dce7894f",
+      "name": "stone-pillar",
+      "type": "model",
+      "path": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/stone-pillar.gltf",
+      "source": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/stone-pillar.gltf",
+      "settings": {
+        "format": "gltf",
+        "scale": "1.0",
+        "upAxis": "Y",
+        "generateColliders": "true",
+        "importAnimations": "true",
+        "prefab": "796bb0af-4a0b-45be-8854-dda7f219e9b6"
+      },
+      "meshNames": [
+        "Pillar",
+        "Pillar/Base",
+        "Pillar/Shaft",
+        "Pillar/Capital"
+      ]
+    },
+    {
+      "id": "06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "name": "prop-stone.png",
+      "type": "texture",
+      "path": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/prop-stone.png",
+      "source": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/prop-stone.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "223dc464-ac0a-4cf4-ab55-2dde21be6126",
+      "name": "prop-stone-normal.png",
+      "type": "texture",
+      "path": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/prop-stone-normal.png",
+      "source": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/prop-stone-normal.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "796bb0af-4a0b-45be-8854-dda7f219e9b6",
+      "name": "stone-pillar.prefab.json",
+      "type": "prefab",
+      "path": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/stone-pillar.prefab.json",
+      "source": "assets/2ae53827-277c-4103-b47c-5d34dce7894f/stone-pillar.prefab.json",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+      "name": "lamp-post",
+      "type": "model",
+      "path": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/lamp-post.gltf",
+      "source": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/lamp-post.gltf",
+      "settings": {
+        "format": "gltf",
+        "scale": "1.0",
+        "upAxis": "Y",
+        "generateColliders": "true",
+        "importAnimations": "true",
+        "prefab": "05c5d592-68b5-4625-befd-a08af974aec9"
+      },
+      "meshNames": [
+        "Lamp",
+        "Lamp/Post",
+        "Lamp/Head"
+      ]
+    },
+    {
+      "id": "059c114c-e527-4f60-b710-39a8f1c7c544",
+      "name": "prop-stone.png",
+      "type": "texture",
+      "path": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/prop-stone.png",
+      "source": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/prop-stone.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "d2def156-397a-404a-84df-cd43998904c0",
+      "name": "prop-stone-normal.png",
+      "type": "texture",
+      "path": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/prop-stone-normal.png",
+      "source": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/prop-stone-normal.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "05c5d592-68b5-4625-befd-a08af974aec9",
+      "name": "lamp-post.prefab.json",
+      "type": "prefab",
+      "path": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/lamp-post.prefab.json",
+      "source": "assets/8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6/lamp-post.prefab.json",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+      "name": "crate-pile",
+      "type": "model",
+      "path": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/crate-pile.gltf",
+      "source": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/crate-pile.gltf",
+      "settings": {
+        "format": "gltf",
+        "scale": "1.0",
+        "upAxis": "Y",
+        "generateColliders": "true",
+        "importAnimations": "true",
+        "prefab": "1ac48ac0-5be8-4e6d-99de-04a7f4d50096"
+      },
+      "meshNames": [
+        "Pile",
+        "Pile/Bottom left",
+        "Pile/Bottom right",
+        "Pile/Top"
+      ]
+    },
+    {
+      "id": "1e4c985f-269d-4fb1-a579-875aeb3dca34",
+      "name": "prop-stone.png",
+      "type": "texture",
+      "path": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/prop-stone.png",
+      "source": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/prop-stone.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "aaa2a628-d08a-4c0d-900f-685775732efd",
+      "name": "prop-stone-normal.png",
+      "type": "texture",
+      "path": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/prop-stone-normal.png",
+      "source": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/prop-stone-normal.png",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "1ac48ac0-5be8-4e6d-99de-04a7f4d50096",
+      "name": "crate-pile.prefab.json",
+      "type": "prefab",
+      "path": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/crate-pile.prefab.json",
+      "source": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/crate-pile.prefab.json",
       "settings": {},
       "meshNames": []
     }

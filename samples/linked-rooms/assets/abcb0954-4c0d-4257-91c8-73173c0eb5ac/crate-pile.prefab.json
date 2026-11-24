@@ -1,0 +1,254 @@
+{
+  "version": 4,
+  "objects": [
+    {
+      "id": "241a2c1a-a012-3eea-ba1a-91d13ac10bb9",
+      "name": "Pile",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+        "mesh": 0,
+        "meshName": "Pile"
+      },
+      "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+      "useGravity": false,
+      "children": [
+        {
+          "id": "208540bc-d60d-3f7b-b8c9-5d3e572e1bc0",
+          "name": "Bottom left",
+          "position": [
+            -0.55,
+            0.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 1,
+            "meshName": "Pile/Bottom left"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "useGravity": false,
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "22148f42-6a9f-3a51-962e-c1aaebf244ea",
+          "name": "Bottom right",
+          "position": [
+            0.55,
+            0.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 2,
+            "meshName": "Pile/Bottom right"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "useGravity": false,
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        },
+        {
+          "id": "35d9fb62-7010-38aa-8d5f-98f9f5573fb5",
+          "name": "Top",
+          "position": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 3,
+            "meshName": "Pile/Top"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "useGravity": false,
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+            "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -32,8 +32,8 @@ class ProjectExportsTest {
         val exported = ProjectExports.export(source, temporary.resolve("portable"))
         val reopened = ProjectFiles.open(exported)
         val scene = SceneFiles.read(reopened.startupScene)
-        assertEquals(2, scene.objects.count { it.prefabLink != null })
-        assertEquals(2, scene.settings!!.objectives.size)
+        assertEquals(2, scene.objects.count { it.prefabLink != null && it.name.startsWith("Puzzle room") })
+        assertEquals(5, scene.settings!!.objectives.size)
         assertTrue(Files.isRegularFile(exported.resolve("game.properties")))
         assertTrue(Files.isRegularFile(exported.resolve("PLAY.txt")))
         assertTrue(ProjectExports.validate(reopened).isEmpty())
@@ -67,6 +67,7 @@ class ProjectExportsTest {
             val file = SceneFiles.read(assets.project!!.startupScene)
             val scene = Scene()
             ScenePersistence.apply(scene, file, assets, refreshPrefabs = true)
+            val exit = scene.gameObjects.first { it.name == "Final exit" }.transform.position
             fun solveRoom(index: Int) {
                 val room = scene.gameObjects.first { it.name == "Puzzle room $index" }
                 val crate = room.children.first { it.name == "Puzzle crate" }
@@ -80,7 +81,7 @@ class ProjectExportsTest {
             val checkpoint = scene.puzzle.checkpointSpawn
             assertEquals(listOf(0f, 1.8f, -12f), checkpoint)
             solveRoom(2)
-            scene.player.position.set(0f, 1.8f, -35f); scene.update(0f)
+            scene.player.position.set(exit.x, exit.y, exit.z); scene.update(0f)
             assertTrue(scene.puzzle.completed)
             ScenePersistence.apply(scene, file, assets, refreshPrefabs = true)
             scene.puzzle.restoreCheckpoint(checkpoint!!)
@@ -88,7 +89,7 @@ class ProjectExportsTest {
             assertFalse(scene.puzzle.completed)
             assertEquals("Room 2: place the next crate on its plate.", scene.puzzle.objective())
             solveRoom(2)
-            scene.player.position.set(0f, 1.8f, -35f); scene.update(0f)
+            scene.player.position.set(exit.x, exit.y, exit.z); scene.update(0f)
             assertTrue(scene.puzzle.completed)
             scene.cleanup()
         }
