@@ -5,10 +5,10 @@ import com.kotlin.game.engine.assets.AssetWatcher
 import com.kotlin.game.engine.assets.ModelDependencies
 import com.kotlin.game.engine.assets.ModelImportOptions
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.io.ImportSettings
 import com.kotlin.game.engine.io.UpAxis
 import com.kotlin.game.engine.kernel.RunMode
-import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.persistence.Prefabs
 import com.kotlin.game.engine.persistence.ScenePersistence
 import com.kotlin.game.engine.scene.MeshRenderer
@@ -49,19 +49,27 @@ class AssetBrowserPanel(
         if (!autoReimport.get() || project == null || session.mode != RunMode.EDIT || nanoTime < nextPollNanos) return
         nextPollNanos = nanoTime + POLL_INTERVAL_NANOS
         for (asset in watcher.poll(project)) {
-            try { AssetReimporter.reimport(assets, session, asset).takeIf { it.isNotEmpty() }?.let { warn(it.joinToString("\n")) } }
-            catch (error: Exception) { report("Auto reimport of '${asset.name}' failed: ${error.message}") }
+            try {
+                AssetReimporter.reimport(assets, session, asset).takeIf { it.isNotEmpty() }?.let { warn(it.joinToString("\n")) }
+            } catch (
+                error: Exception,
+            ) {
+                report("Auto reimport of '${asset.name}' failed: ${error.message}")
+            }
         }
     }
 
-    private fun notify(warnings: List<String>) { if (warnings.isEmpty()) report(null) else warn(warnings.joinToString("\n")) }
+    private fun notify(warnings: List<String>) {
+        if (warnings.isEmpty()) report(null) else warn(warnings.joinToString("\n"))
+    }
 
     /** Draws searchable project assets and their actions. */
     fun render() {
-        val project = assets.project ?: run {
-            ImGui.textDisabled("Open a project to import and organize assets.")
-            return
-        }
+        val project =
+            assets.project ?: run {
+                ImGui.textDisabled("Open a project to import and organize assets.")
+                return
+            }
         if (ImGui.collapsingHeader("Import asset")) {
             ImGui.inputText("Model or texture path", importPathInput)
             val gltf = ModelDependencies.isGltf(importPathInput.get().trim())
@@ -79,35 +87,64 @@ class AssetBrowserPanel(
                     var warnings = emptyList<String>()
                     val source = Path.of(importPathInput.get().trim()).toAbsolutePath().normalize()
                     val name = source.fileName.toString()
-                    val asset = if (name.endsWith(".obj", true) || ModelDependencies.isGltf(name)) {
-                        val imported = project.importModelReport(source, ModelImportOptions(ImportSettings(importScale.get(), importUpAxis), importColliders.get(),
-                            importSkipColliders.get().split(ModelImportOptions.SEPARATOR).map(String::trim).filter(String::isNotEmpty).toSet()))
-                        warnings = imported.warnings
-                        imported.asset
-                    } else project.importTexture(source)
+                    val asset =
+                        if (name.endsWith(".obj", true) || ModelDependencies.isGltf(name)) {
+                            val imported =
+                                project.importModelReport(
+                                    source,
+                                    ModelImportOptions(
+                                        ImportSettings(importScale.get(), importUpAxis),
+                                        importColliders.get(),
+                                        importSkipColliders
+                                            .get()
+                                            .split(
+                                                ModelImportOptions.SEPARATOR,
+                                            ).map(String::trim)
+                                            .filter(String::isNotEmpty)
+                                            .toSet(),
+                                    ),
+                                )
+                            warnings = imported.warnings
+                            imported.asset
+                        } else {
+                            project.importTexture(source)
+                        }
                     selectedAssetId = asset.id
                     notify(warnings)
-                } catch (error: Exception) { report(error.message ?: "Import failed") }
+                } catch (error: Exception) {
+                    report(error.message ?: "Import failed")
+                }
             }
         }
         ImGui.setNextItemWidth(-1f)
         ImGui.inputTextWithHint("##asset-search", "Search assets", assetSearch)
         if (ImGui.beginCombo("Type", assetTypeFilter)) {
-            for (type in listOf("All", ProjectFiles.MODEL, ProjectFiles.TEXTURE, ProjectFiles.PREFAB)) if (ImGui.selectable(type)) assetTypeFilter = type
+            for (type in listOf("All", ProjectFiles.MODEL, ProjectFiles.TEXTURE, ProjectFiles.PREFAB)) {
+                if (ImGui.selectable(type)) {
+                    assetTypeFilter =
+                        type
+                }
+            }
             ImGui.endCombo()
         }
-        val visible = project.assets.filter { asset ->
-            (assetTypeFilter == "All" || asset.type == assetTypeFilter) &&
-                (asset.name.contains(assetSearch.get(), true) || asset.path.contains(assetSearch.get(), true))
-        }
-        if (visible.isEmpty()) ImGui.textDisabled(if (project.assets.isEmpty()) "No project assets yet. Import an OBJ or texture to begin." else "No assets match this search.")
-        for ((type, entries) in visible.groupBy { it.type }) {
-            val group = when (type) {
-                ProjectFiles.MODEL -> "Models"
-                ProjectFiles.TEXTURE -> "Textures"
-                ProjectFiles.PREFAB -> "Prefabs"
-                else -> "Other assets"
+        val visible =
+            project.assets.filter { asset ->
+                (assetTypeFilter == "All" || asset.type == assetTypeFilter) &&
+                    (asset.name.contains(assetSearch.get(), true) || asset.path.contains(assetSearch.get(), true))
             }
+        if (visible.isEmpty()) {
+            ImGui.textDisabled(
+                if (project.assets.isEmpty()) "No project assets yet. Import an OBJ or texture to begin." else "No assets match this search.",
+            )
+        }
+        for ((type, entries) in visible.groupBy { it.type }) {
+            val group =
+                when (type) {
+                    ProjectFiles.MODEL -> "Models"
+                    ProjectFiles.TEXTURE -> "Textures"
+                    ProjectFiles.PREFAB -> "Prefabs"
+                    else -> "Other assets"
+                }
             if (ImGui.treeNode(group)) {
                 for (asset in entries) {
                     if (ImGui.selectable("${asset.name}##${asset.id}", selectedAssetId == asset.id)) selectedAssetId = asset.id
@@ -117,44 +154,70 @@ class AssetBrowserPanel(
             }
         }
         val selected = project.assets.firstOrNull { it.id == selectedAssetId } ?: return
-        if (renameAssetId != selected.id) { assetRename.set(selected.name); renameAssetId = selected.id }
+        if (renameAssetId != selected.id) {
+            assetRename.set(selected.name)
+            renameAssetId = selected.id
+        }
         ImGui.textWrapped("${selected.name} · ${selected.type}")
         ImGui.textDisabled("Source: ${Path.of(selected.path).fileName}")
         EditorControls.tooltip(selected.path)
         ImGui.inputText("Asset name", assetRename)
         if (ImGui.button("Rename asset")) {
-            try { project.rename(selected.id, assetRename.get()); report(null) }
-            catch (error: Exception) { report(error.message) }
+            try {
+                project.rename(selected.id, assetRename.get())
+                report(null)
+            } catch (error: Exception) {
+                report(error.message)
+            }
         }
         ImGui.sameLine()
         if (ImGui.button("Reimport")) {
-            try { notify(AssetReimporter.reimport(assets, session, selected)) }
-            catch (error: Exception) { report(error.message ?: "Reimport failed") }
+            try {
+                notify(AssetReimporter.reimport(assets, session, selected))
+            } catch (
+                error: Exception,
+            ) {
+                report(error.message ?: "Reimport failed")
+            }
         }
         ImGui.checkbox("Auto reimport changed files", autoReimport)
-        EditorControls.tooltip("Reimports a model or texture when its project file changes on disk. A failed import keeps the working asset.")
+        EditorControls.tooltip(
+            "Reimports a model or texture when its project file changes on disk. A failed import keeps the working asset.",
+        )
         val reference = project.reference(selected)
         if (selected.type == ProjectFiles.MODEL) {
             ImGui.text("Meshes: ${selected.meshNames.joinToString()}")
-            try { ModelPreview.draw(assets.modelPreview(reference)) }
-            catch (error: Exception) { report(error.message) }
+            try {
+                ModelPreview.draw(assets.modelPreview(reference))
+            } catch (error: Exception) {
+                report(error.message)
+            }
             if (ImGui.button("Insert model")) {
                 try {
                     val prefab = selected.settings[ModelImportOptions.PREFAB]?.let(project::asset)
-                    if (prefab == null) session.create(assets.modelObject(reference))
-                    else session.create(ScenePersistence.buildObject(
-                        Prefabs.instantiate(SceneFiles.read(project.resolve(prefab.path)), project.reference(prefab)), assets))
+                    if (prefab == null) {
+                        session.create(assets.modelObject(reference))
+                    } else {
+                        session.create(
+                            ScenePersistence.buildObject(
+                                Prefabs.instantiate(SceneFiles.read(project.resolve(prefab.path)), project.reference(prefab)),
+                                assets,
+                            ),
+                        )
+                    }
                     report(null)
+                } catch (error: Exception) {
+                    report(error.message)
                 }
-                catch (error: Exception) { report(error.message) }
             }
         } else if (selected.type == ProjectFiles.TEXTURE) {
             try {
                 val scale = ImGui.getFontSize() / 16f
                 val previewSize = ImGui.getContentRegionAvailX().coerceIn(64f * scale, 140f * scale)
                 gui.image(assets.texture(reference), previewSize, previewSize)
+            } catch (error: Exception) {
+                report(error.message)
             }
-            catch (error: Exception) { report(error.message) }
             if (ImGui.button("Assign to selected object")) {
                 try {
                     val obj = requireNotNull(session.selected) { "Select an object first" }
@@ -163,14 +226,18 @@ class AssetBrowserPanel(
                     obj.component<MeshRenderer>()?.let { it.config = it.config.copy(texture = reference) }
                     session.commit()
                     report(null)
-                } catch (error: Exception) { report(error.message) }
+                } catch (error: Exception) {
+                    report(error.message)
+                }
             }
         } else if (selected.type == ProjectFiles.PREFAB && ImGui.button("Instantiate linked")) {
             try {
                 val file = SceneFiles.read(project.resolve(selected.path))
                 session.create(ScenePersistence.buildObject(Prefabs.instantiate(file, reference), assets))
                 report(null)
-            } catch (error: Exception) { report(error.message ?: "Prefab instantiation failed") }
+            } catch (error: Exception) {
+                report(error.message ?: "Prefab instantiation failed")
+            }
         }
     }
 

@@ -28,7 +28,12 @@ internal data class VulkanSceneFrame(
     val castsShadows: Boolean get() = lighting != null && lighting.shadowIndex != SceneLighting.NO_SHADOW
 
     /** Distance fog: [color] is sRGB; fog applies only when [enabled]. */
-    data class Fog(val enabled: Boolean, val color: List<Float>, val start: Float, val end: Float) {
+    data class Fog(
+        val enabled: Boolean,
+        val color: List<Float>,
+        val start: Float,
+        val end: Float,
+    ) {
         companion object {
             val NONE = Fog(false, listOf(0f, 0f, 0f), 0f, 1f)
         }

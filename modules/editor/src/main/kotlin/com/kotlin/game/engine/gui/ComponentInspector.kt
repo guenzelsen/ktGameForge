@@ -14,19 +14,47 @@ import imgui.ImGui
 import imgui.type.ImInt
 
 /** Draws controls for the selected object’s components. */
-class ComponentInspector(private val assets: AssetManager) {
-    private val bundledTextures = javaClass.getResourceAsStream("/assets.txt")?.bufferedReader()?.use { it.readLines() }
-        .orEmpty().filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
-    private val textures get() = bundledTextures + (assets.project?.assets.orEmpty().filter { it.type == ProjectFiles.TEXTURE }.map { "asset:${it.id}" })
+class ComponentInspector(
+    private val assets: AssetManager,
+) {
+    private val bundledTextures =
+        javaClass
+            .getResourceAsStream("/assets.txt")
+            ?.bufferedReader()
+            ?.use { it.readLines() }
+            .orEmpty()
+            .filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
+    private val textures get() =
+        bundledTextures +
+            (
+                assets.project
+                    ?.assets
+                    .orEmpty()
+                    .filter { it.type == ProjectFiles.TEXTURE }
+                    .map { "asset:${it.id}" }
+            )
+
     /** Keyframe editor state; its preview is cleared through [AnimationInspector.restore]. */
     val animation = AnimationInspector()
     var error: String? = null
+
     /** Draws editable controls for an object’s components. */
-    fun render(obj: GameObject, scene: Scene): Boolean {
+    fun render(
+        obj: GameObject,
+        scene: Scene,
+    ): Boolean {
         val before = obj.components.map { it.config }
         ImGui.text("Components")
         if (ImGui.beginCombo("Add component", "Choose type")) {
-            for (type in listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY, ComponentTypes.LIGHT, ComponentTypes.INTERACTABLE, ComponentTypes.BEHAVIOR, ComponentTypes.ANIMATOR)) {
+            for (type in listOf(
+                ComponentTypes.MESH_RENDERER,
+                ComponentTypes.COLLIDER,
+                ComponentTypes.RIGID_BODY,
+                ComponentTypes.LIGHT,
+                ComponentTypes.INTERACTABLE,
+                ComponentTypes.BEHAVIOR,
+                ComponentTypes.ANIMATOR,
+            )) {
                 if (obj.components.none { it.config.type == type } && ImGui.selectable(type)) {
                     obj.components.add(Components.create(ComponentFile(type = type)))
                 }
@@ -43,18 +71,32 @@ class ComponentInspector(private val assets: AssetManager) {
                         val center = c.center.toFloatArray()
                         if (ImGui.dragFloat3("Center", center, 0.05f)) c = c.copy(center = center.toList())
                         val extents = c.halfExtents.toFloatArray()
-                        if (ImGui.dragFloat3("Half extents", extents, 0.05f, 0.01f, 1000f)) c = c.copy(halfExtents = extents.map { it.coerceIn(0.01f, 1000f) })
+                        if (ImGui.dragFloat3("Half extents", extents, 0.05f, 0.01f, 1000f)) {
+                            c =
+                                c.copy(halfExtents = extents.map { it.coerceIn(0.01f, 1000f) })
+                        }
                         if (ImGui.beginCombo("Shape", c.shape)) {
-                            for (shape in listOf(ColliderShapes.BOX, ColliderShapes.RAMP)) if (ImGui.selectable(shape)) c = c.copy(shape = shape)
+                            for (shape in listOf(ColliderShapes.BOX, ColliderShapes.RAMP)) {
+                                if (ImGui.selectable(shape)) {
+                                    c =
+                                        c.copy(shape = shape)
+                                }
+                            }
                             ImGui.endCombo()
                         }
-                        val layer = ImInt(c.layer); val mask = ImInt(c.mask)
+                        val layer = ImInt(c.layer)
+                        val mask = ImInt(c.mask)
                         if (ImGui.inputInt("Layer bits", layer)) c = c.copy(layer = layer.get())
                         if (ImGui.inputInt("Mask bits", mask)) c = c.copy(mask = mask.get())
                     }
                     ComponentTypes.RIGID_BODY -> {
                         if (ImGui.beginCombo("Body", c.body)) {
-                            for (body in listOf(BodyTypes.STATIC, BodyTypes.DYNAMIC, BodyTypes.KINEMATIC, BodyTypes.TRIGGER)) if (ImGui.selectable(body)) c = c.copy(body = body)
+                            for (body in listOf(BodyTypes.STATIC, BodyTypes.DYNAMIC, BodyTypes.KINEMATIC, BodyTypes.TRIGGER)) {
+                                if (ImGui.selectable(body)) {
+                                    c =
+                                        c.copy(body = body)
+                                }
+                            }
                             ImGui.endCombo()
                         }
                         if (ImGui.checkbox("Gravity", c.gravity)) c = c.copy(gravity = !c.gravity)
@@ -63,26 +105,59 @@ class ComponentInspector(private val assets: AssetManager) {
                         val color = c.color.toFloatArray()
                         if (ImGui.colorEdit3("Color", color)) c = c.copy(color = color.toList())
                         if (c.type == ComponentTypes.MESH_RENDERER) {
-                            c = c.copy(specular = number("Specular", c.specular, 0f, 1f), shininess = number("Shininess", c.shininess, 1f, 256f))
+                            c =
+                                c.copy(
+                                    specular = number("Specular", c.specular, 0f, 1f),
+                                    shininess = number("Shininess", c.shininess, 1f, 256f),
+                                )
                             if (ImGui.beginCombo("Texture", c.texture ?: "None")) {
-                                if (ImGui.selectable("None")) { c = c.copy(texture = null); obj.texture = null; obj.textureRef = null }
-                                for (path in textures) if (ImGui.selectable(path)) {
-                                    try { obj.texture = assets.texture(path); obj.textureRef = path; c = c.copy(texture = path) }
-                                    catch (e: Exception) { error = e.message }
+                                if (ImGui.selectable("None")) {
+                                    c = c.copy(texture = null)
+                                    obj.texture = null
+                                    obj.textureRef = null
+                                }
+                                for (path in textures) {
+                                    if (ImGui.selectable(path)) {
+                                        try {
+                                            obj.texture = assets.texture(path)
+                                            obj.textureRef = path
+                                            c = c.copy(texture = path)
+                                        } catch (
+                                            e: Exception,
+                                        ) {
+                                            error = e.message
+                                        }
+                                    }
                                 }
                                 ImGui.endCombo()
                             }
                             if (ImGui.beginCombo("Normal map", c.normalTexture ?: "None")) {
-                                if (ImGui.selectable("None")) { c = c.copy(normalTexture = null); obj.normalTexture = null }
-                                for (path in textures) if (ImGui.selectable(path)) {
-                                    try { obj.normalTexture = assets.normalTexture(path); c = c.copy(normalTexture = path) }
-                                    catch (e: Exception) { error = e.message }
+                                if (ImGui.selectable("None")) {
+                                    c = c.copy(normalTexture = null)
+                                    obj.normalTexture = null
+                                }
+                                for (path in textures) {
+                                    if (ImGui.selectable(path)) {
+                                        try {
+                                            obj.normalTexture = assets.normalTexture(path)
+                                            c = c.copy(normalTexture = path)
+                                        } catch (
+                                            e: Exception,
+                                        ) {
+                                            error = e.message
+                                        }
+                                    }
                                 }
                                 ImGui.endCombo()
                             }
                         } else {
                             if (ImGui.beginCombo("Kind", c.lightKind)) {
-                                for (kind in listOf(LightKinds.DIRECTIONAL, LightKinds.POINT)) if (ImGui.selectable(kind)) c = c.copy(lightKind = kind)
+                                for (kind in listOf(LightKinds.DIRECTIONAL, LightKinds.POINT)) {
+                                    if (ImGui.selectable(kind)) {
+                                        c =
+                                            c.copy(lightKind = kind)
+                                    }
+                                }
                                 ImGui.endCombo()
                             }
                             c = c.copy(intensity = number("Intensity", c.intensity, 0f, 10f), range = number("Range", c.range, 0.1f, 1000f))
@@ -96,9 +171,18 @@ class ComponentInspector(private val assets: AssetManager) {
                             for (name in Components.behaviorNames()) if (ImGui.selectable(name)) c = c.copy(behavior = name)
                             ImGui.endCombo()
                         }
-                        if (ImGui.beginCombo("Target", scene.find(c.target)?.name ?: if (c.target == null) "None" else "Missing: ${c.target}")) {
+                        if (ImGui.beginCombo(
+                                "Target",
+                                scene.find(c.target)?.name ?: if (c.target == null) "None" else "Missing: ${c.target}",
+                            )
+                        ) {
                             if (ImGui.selectable("None")) c = c.copy(target = null)
-                            for (target in scene.objects()) if (ImGui.selectable("${target.name}##${target.id}")) c = c.copy(target = target.id.toString())
+                            for (target in scene.objects()) {
+                                if (ImGui.selectable("${target.name}##${target.id}")) {
+                                    c =
+                                        c.copy(target = target.id.toString())
+                                }
+                            }
                             ImGui.endCombo()
                         }
                         c = c.copy(travel = number("Door travel", c.travel, 0f, 30f))
@@ -106,8 +190,13 @@ class ComponentInspector(private val assets: AssetManager) {
                 }
             }
             if (c != component.config) {
-                if (c.type == ComponentTypes.BEHAVIOR && c.behavior != component.config.behavior) obj.components[obj.components.indexOf(component)] = Components.create(c)
-                else component.config = c
+                if (c.type == ComponentTypes.BEHAVIOR &&
+                    c.behavior != component.config.behavior
+                ) {
+                    obj.components[obj.components.indexOf(component)] = Components.create(c)
+                } else {
+                    component.config = c
+                }
             }
             ImGui.popID()
         }
@@ -116,7 +205,12 @@ class ComponentInspector(private val assets: AssetManager) {
     }
 
     companion object {
-        fun number(label: String, value: Float, min: Float, max: Float): Float {
+        fun number(
+            label: String,
+            value: Float,
+            min: Float,
+            max: Float,
+        ): Float {
             val values = floatArrayOf(value)
             return if (ImGui.dragFloat(label, values, 0.02f, min, max)) values[0].coerceIn(min, max) else value
         }

@@ -3,10 +3,16 @@ package com.kotlin.game.engine.math
 import org.joml.Vector3f
 
 /** The first contact found while sweeping a box: [time] is the fraction of the motion travelled before contact. */
-class SweepHit(val time: Float, val normal: Vector3f)
+class SweepHit(
+    val time: Float,
+    val normal: Vector3f,
+)
 
 /** An axis-aligned box used for overlap, sweep, and ray tests. */
-class AABB(val min: Vector3f, val max: Vector3f) {
+class AABB(
+    val min: Vector3f,
+    val max: Vector3f,
+) {
     companion object {
         /** Overlap and penetration slack that keeps resting and sliding contacts from catching on seams. */
         const val CONTACT_EPSILON = 1e-4f
@@ -18,7 +24,10 @@ class AABB(val min: Vector3f, val max: Vector3f) {
      * penetrates beyond [CONTACT_EPSILON] is ignored so that overlapping bodies can separate.
      * The normal points away from [other].
      */
-    fun sweep(delta: Vector3f, other: AABB): SweepHit? {
+    fun sweep(
+        delta: Vector3f,
+        other: AABB,
+    ): SweepHit? {
         var entry = Float.NEGATIVE_INFINITY
         var exit = Float.POSITIVE_INFINITY
         var hitAxis = -1
@@ -37,7 +46,10 @@ class AABB(val min: Vector3f, val max: Vector3f) {
                 near = (other.max[axis] - min[axis]) / d
                 far = (other.min[axis] - max[axis]) / d
             }
-            if (near > entry) { entry = near; hitAxis = axis }
+            if (near > entry) {
+                entry = near
+                hitAxis = axis
+            }
             exit = minOf(exit, far)
         }
         if (hitAxis < 0 || entry >= exit || entry >= 1f) return null
@@ -49,9 +61,12 @@ class AABB(val min: Vector3f, val max: Vector3f) {
 
     /** Checks whether two axis-aligned boxes overlap. */
     fun intersects(other: AABB): Boolean =
-        min.x <= other.max.x && max.x >= other.min.x &&
-            min.y <= other.max.y && max.y >= other.min.y &&
-            min.z <= other.max.z && max.z >= other.min.z
+        min.x <= other.max.x &&
+            max.x >= other.min.x &&
+            min.y <= other.max.y &&
+            max.y >= other.min.y &&
+            min.z <= other.max.z &&
+            max.z >= other.min.z
 
     /** Returns the distance to the first ray hit, if any. */
     fun intersectRay(ray: Ray): Float? {

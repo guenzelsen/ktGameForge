@@ -7,5 +7,8 @@ import java.nio.file.Path
 object FileTextStore : TextStore {
     override fun read(path: Path): String = Files.readString(path)
 
-    override fun write(path: Path, contents: String) = AtomicFiles.write(path, contents)
+    override fun write(
+        path: Path,
+        contents: String,
+    ) = AtomicFiles.write(path, contents)
 }

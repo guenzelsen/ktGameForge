@@ -35,8 +35,12 @@ class SmokeHarness(
     val enabled = args.any { it in setOf(SMOKE_TEST_FLAG, EDITOR_SMOKE_TEST_FLAG, GAMEPLAY_SMOKE_TEST_FLAG) }
 
     private val screenshotPath = args.firstOrNull { it.startsWith(SCREENSHOT_FLAG) }?.substringAfter('=')?.let(Path::of)
-    private val frameSamples = args.firstOrNull { it.startsWith(FRAME_SAMPLES_ARGUMENT) }?.substringAfter('=')?.toInt()
-        ?.also { require(it > 0) { "--frame-samples must be positive" } } ?: DEFAULT_FRAME_SAMPLES
+    private val frameSamples =
+        args
+            .firstOrNull { it.startsWith(FRAME_SAMPLES_ARGUMENT) }
+            ?.substringAfter('=')
+            ?.toInt()
+            ?.also { require(it > 0) { "--frame-samples must be positive" } } ?: DEFAULT_FRAME_SAMPLES
     private val totalFrames = SMOKE_WARMUP_FRAMES + frameSamples
 
     /** Captured on the last smoke frame, after every measured frame has been drawn. */
@@ -59,7 +63,13 @@ class SmokeHarness(
     }
 
     /** Prepares the checks once the scene is loaded; [viewport] is null in game mode. */
-    fun start(session: EditorSession, assets: AssetManager, viewport: EditorViewport?, simulation: Simulation, resetPlayer: () -> Unit) {
+    fun start(
+        session: EditorSession,
+        assets: AssetManager,
+        viewport: EditorViewport?,
+        simulation: Simulation,
+        resetPlayer: () -> Unit,
+    ) {
         editorSmoke = if (EDITOR_SMOKE_TEST_FLAG in args) EditorSmokeTest(session, assets, checkNotNull(viewport)) else null
         if (SOAK_TEST_FLAG in args) soak = SoakTest(session, assets, graphics)
         if (GAMEPLAY_SMOKE_TEST_FLAG in args) {
@@ -81,7 +91,10 @@ class SmokeHarness(
     }
 
     /** Checks the graphics API and captures the requested screenshot after the frame was drawn. */
-    fun afterRender(width: Int, height: Int) {
+    fun afterRender(
+        width: Int,
+        height: Int,
+    ) {
         if (!enabled) return
         graphics.checkError()
         if (renderedFrames == screenshotFrame) screenshotPath?.let { graphics.screenshot(it, width, height) }
@@ -116,10 +129,22 @@ class SmokeHarness(
     private fun reportMetrics() {
         val frames = FrameStatistics.of(measuredFrames.map(Float::toDouble))
         val cpu = FrameStatistics.of(renderTimes)
-        println("Measured ${measuredFrames.size} frames after $SMOKE_WARMUP_FRAMES warmups: frame $frames; CPU frame $cpu; physics mean %.3f ms"
-            .format(physicsFrames.average()))
-        println(if (gpuFrames.isEmpty()) "GPU scene time unavailable" else "GPU scene ${FrameStatistics.of(gpuFrames)} (${gpuFrames.size} samples)")
-        println("Scene draws=${graphics.drawCalls}, triangles=${graphics.triangles}, culled=${graphics.culledObjects}, overlap candidates=${scene.stats.collisionPairChecks}")
+        println(
+            "Measured ${measuredFrames.size} frames after $SMOKE_WARMUP_FRAMES warmups: frame $frames; CPU frame $cpu; physics mean %.3f ms"
+                .format(physicsFrames.average()),
+        )
+        println(
+            if (gpuFrames.isEmpty()) {
+                "GPU scene time unavailable"
+            } else {
+                "GPU scene ${FrameStatistics.of(
+                    gpuFrames,
+                )} (${gpuFrames.size} samples)"
+            },
+        )
+        println(
+            "Scene draws=${graphics.drawCalls}, triangles=${graphics.triangles}, culled=${graphics.culledObjects}, overlap candidates=${scene.stats.collisionPairChecks}",
+        )
         println(MemoryReport.current())
         println(graphics.deviceDescription())
     }

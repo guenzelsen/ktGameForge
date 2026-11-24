@@ -22,9 +22,15 @@ object ModelDependencies {
         val model = source.toAbsolutePath().normalize()
         require(Files.isRegularFile(model)) { "Missing model '$model'" }
         val files = linkedSetOf(model)
-        fun dependency(name: String, owner: Path): Path {
+
+        fun dependency(
+            name: String,
+            owner: Path,
+        ): Path {
             val normalized = name.trim().replace('\\', '/')
-            require(normalized.isNotBlank() && !normalized.startsWith('/') && !normalized.contains(':')) { "Invalid dependency '$name' in $owner" }
+            require(
+                normalized.isNotBlank() && !normalized.startsWith('/') && !normalized.contains(':'),
+            ) { "Invalid dependency '$name' in $owner" }
             val path = owner.parent.resolve(normalized).normalize()
             require(Files.isRegularFile(path)) { "Missing dependency '$name' referenced by $owner" }
             return path
@@ -53,8 +59,9 @@ object ModelDependencies {
 
     private fun gltfUris(model: Path): List<String> {
         val root = GltfJson.read(model)
-        return listOf("buffers", "images").flatMap { key ->
-            root.getAsJsonArray(key)?.mapNotNull { entry -> entry.asJsonObject.get("uri")?.asString } ?: emptyList()
-        }.filterNot { it.startsWith(DATA_URI_PREFIX) }
+        return listOf("buffers", "images")
+            .flatMap { key ->
+                root.getAsJsonArray(key)?.mapNotNull { entry -> entry.asJsonObject.get("uri")?.asString } ?: emptyList()
+            }.filterNot { it.startsWith(DATA_URI_PREFIX) }
     }
 }

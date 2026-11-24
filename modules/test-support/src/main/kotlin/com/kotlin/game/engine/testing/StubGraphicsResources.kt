@@ -11,14 +11,20 @@ import org.joml.Vector3f
 object StubGraphicsResources : GraphicsResourceFactory {
     private const val HALF = 0.5f
 
-    override fun createMesh(data: MeshData): MeshResource = object : MeshResource {
-        override val min = Vector3f(-HALF)
-        override val max = Vector3f(HALF)
-        override val color = data.color
-        override val importedTexture = data.importedTexture
-        override fun close() {}
-    }
+    override fun createMesh(data: MeshData): MeshResource =
+        object : MeshResource {
+            override val min = Vector3f(-HALF)
+            override val max = Vector3f(HALF)
+            override val color = data.color
+            override val importedTexture = data.importedTexture
 
-    override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
+            override fun close() {}
+        }
+
+    override fun createTexture(filePath: String): TextureResource =
+        object : TextureResource {
+            override fun close() {}
+        }
+
     override fun createSkybox(filePaths: List<String>): SkyboxResource = error("The stub has no skybox")
 }

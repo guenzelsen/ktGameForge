@@ -6,7 +6,10 @@ import kotlin.test.assertEquals
 class FixedStepClockTest {
     @Test
     fun simulationTimeMatchesAtDifferentRenderRates() {
-        fun simulate(frames: Int, frameSeconds: Double): Float {
+        fun simulate(
+            frames: Int,
+            frameSeconds: Double,
+        ): Float {
             val clock = FixedStepClock()
             var simulated = 0f
             repeat(frames) { clock.advance(frameSeconds) { simulated += it } }

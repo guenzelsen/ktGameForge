@@ -28,32 +28,44 @@ import java.util.IdentityHashMap
  * The scene always renders into an offscreen target. The editor shows it in its viewport panel; in game mode,
  * when no viewport is bound during [render], a window-sized target is drawn behind all ImGui windows.
  */
-class VulkanEditorAdapter(private val window: VulkanWindow, private val exerciseResize: Boolean = false) : GraphicsPort, GuiBackend {
+class VulkanEditorAdapter(
+    private val window: VulkanWindow,
+    private val exerciseResize: Boolean = false,
+) : GraphicsPort,
+    GuiBackend {
     private companion object {
         /** With resize exercise on, the window shrinks at frame 20 and is restored at frame 40, repeating every 40. */
         const val RESIZE_FRAME = 20
         const val RESIZE_PERIOD = 40
         const val RESIZE_PERCENT = 80
+
         /** Frames an asset preview may go undrawn before its GUI image registration is released. */
         const val STALE_PREVIEW_FRAMES = 120
         const val TRIANGLE_VERTICES = 3
+
         /** The skybox cube is twelve triangles. */
         const val SKYBOX_TRIANGLES = 12
+
         /** The outline draws the silhouette mask once and eight offset copies. */
         const val OUTLINE_PASSES = 9
-        val CAPABILITIES = GraphicsCapabilities(
-            shadows = true,
-            selectionOutline = true,
-            shaderReload = true,
-            frustumCulling = true,
-            fog = true,
-        )
+        val CAPABILITIES =
+            GraphicsCapabilities(
+                shadows = true,
+                selectionOutline = true,
+                shaderReload = true,
+                frustumCulling = true,
+                fog = true,
+            )
+
         /** GLSL sources compiled by shaderc on reload, relative to the shader directory. */
         val SHADER_SOURCES = ShaderSourcePaths("vulkan/scene.vert", "vulkan/scene.frag")
     }
 
     /** One texture's ImGui descriptor and the last frame serial that drew it. */
-    private class Registration(val descriptor: Long, var lastUsedSerial: Long)
+    private class Registration(
+        val descriptor: Long,
+        var lastUsedSerial: Long,
+    )
 
     override val capabilities: GraphicsCapabilities = CAPABILITIES
     private val context = VulkanDeviceContext(window.handle)
@@ -68,12 +80,15 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var frame: VulkanSceneFrame? = null
+
     /** True once the editor bound its viewport this frame; otherwise [render] targets the whole window. */
     private var viewportBound = false
+
     /** True between the GUI frame start and presentation, when ImGui draw lists accept commands. */
     private var guiFrameOpen = false
     private var reloadError: String? = null
     private var swapchainDirty = false
+
     /** Set after a same-size recreation, so a surface that stays suboptimal is not rebuilt every frame. */
     private var suboptimalRecreated = false
     private var pendingScreenshot: Path? = null
@@ -110,10 +125,22 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     override fun initialize() {
         val target = checkNotNull(pipeline)
         val current = checkNotNull(swapchain)
-        val renderer = VulkanPrototypeImGui(context.device, context.physicalDevice, context.queue, context.queueFamily,
-            window.handle, target.renderPassHandle, current.width, current.height,
-            target.previewImageView, target.previewSampler, ownsContext = false,
-            outputFormat = current.format, frameSlots = VulkanEditorFrames.FRAMES_IN_FLIGHT)
+        val renderer =
+            VulkanPrototypeImGui(
+                context.device,
+                context.physicalDevice,
+                context.queue,
+                context.queueFamily,
+                window.handle,
+                target.renderPassHandle,
+                current.width,
+                current.height,
+                target.previewImageView,
+                target.previewSampler,
+                ownsContext = false,
+                outputFormat = current.format,
+                frameSlots = VulkanEditorFrames.FRAMES_IN_FLIGHT,
+            )
         guiRenderer = renderer
         viewportImageId = renderer.previewImageId
     }
@@ -129,16 +156,26 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     /** ImGui.render has finished; Vulkan commands are recorded and submitted by WindowPort.present. */
     override fun render() {}
 
-    override fun image(surface: ViewportSurface, width: Float, height: Float) {
+    override fun image(
+        surface: ViewportSurface,
+        width: Float,
+        height: Float,
+    ) {
         check(surface === viewport) { "Viewport belongs to another graphics backend." }
         ImGui.image(viewportImageId, width, height)
     }
 
-    override fun image(texture: TextureResource, width: Float, height: Float) {
+    override fun image(
+        texture: TextureResource,
+        width: Float,
+        height: Float,
+    ) {
         val sampled = texture as? VulkanPrototypeTexture ?: error("Texture belongs to another graphics backend.")
         val serial = checkNotNull(frames).recordingSerial
-        val registration = imageRegistrations[sampled] ?: registerImage(sampled.imageView, sampled.sampler)
-            ?.let { Registration(it, serial) }?.also { imageRegistrations[sampled] = it }
+        val registration =
+            imageRegistrations[sampled] ?: registerImage(sampled.imageView, sampled.sampler)
+                ?.let { Registration(it, serial) }
+                ?.also { imageRegistrations[sampled] = it }
         if (registration == null) {
             // Every registration is drawn this frame; leave the space empty rather than failing the frame.
             ImGui.dummy(width, height)
@@ -148,7 +185,10 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         ImGui.image(registration.descriptor, width, height)
     }
 
-    override fun beginFrame(width: Int, height: Int) {
+    override fun beginFrame(
+        width: Int,
+        height: Int,
+    ) {
         // The editor renders its scene target before this call; presentation begins after ImGui.render.
     }
 
@@ -158,10 +198,19 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         culledCount = 0
     }
 
-    override fun render(scene: RenderScene, camera: Camera) {
+    override fun render(
+        scene: RenderScene,
+        camera: Camera,
+    ) {
         if (!viewportBound) showWindowTarget()
-        val projection = Matrix4f().setPerspective(Math.toRadians(camera.fov.toDouble()).toFloat(),
-            viewportWidth.toFloat() / viewportHeight, camera.zNear, camera.zFar, true)
+        val projection =
+            Matrix4f().setPerspective(
+                Math.toRadians(camera.fov.toDouble()).toFloat(),
+                viewportWidth.toFloat() / viewportHeight,
+                camera.zNear,
+                camera.zFar,
+                true,
+            )
         projection.m11(-projection.m11())
         val view = camera.getViewMatrix()
         val viewProjection = Matrix4f(projection).mul(view)
@@ -169,9 +218,25 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         val collected = VulkanSceneDraws.collect(scene, viewProjection, culling)
         val lighting = SceneLighting.collect(scene, zZeroToOne = true)
         val skybox = scene.skybox?.let { it as? VulkanSkybox ?: error("Skybox belongs to another graphics backend.") }
-        val sceneFrame = VulkanSceneFrame(viewProjection, skyViewProjection, Vector3f(camera.position), lighting,
-            scene.settings.shadowBias, scene.settings.shadowResolution, collected.draws, collected.shadowDraws, skybox,
-            fog = VulkanSceneFrame.Fog(scene.settings.fogEnabled, scene.settings.fogColor, scene.settings.fogStart, scene.settings.fogEnd))
+        val sceneFrame =
+            VulkanSceneFrame(
+                viewProjection,
+                skyViewProjection,
+                Vector3f(camera.position),
+                lighting,
+                scene.settings.shadowBias,
+                scene.settings.shadowResolution,
+                collected.draws,
+                collected.shadowDraws,
+                skybox,
+                fog =
+                    VulkanSceneFrame.Fog(
+                        scene.settings.fogEnabled,
+                        scene.settings.fogColor,
+                        scene.settings.fogStart,
+                        scene.settings.fogEnd,
+                    ),
+            )
         if (sceneFrame.castsShadows) {
             checkNotNull(pipeline).ensureShadowResolution(sceneFrame.shadowResolution)?.let { previous ->
                 releases.retire(checkNotNull(frames).recordingSerial) { previous.close() }
@@ -186,7 +251,10 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         culledCount = collected.frustumCulled
     }
 
-    override fun outline(objects: List<Renderable>, camera: Camera) {
+    override fun outline(
+        objects: List<Renderable>,
+        camera: Camera,
+    ) {
         val current = frame ?: return
         val outline = VulkanSceneDraws.outline(objects)
         frame = current.copy(outline = outline)
@@ -205,14 +273,19 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         val io = ImGui.getIO()
         ImGui.getBackgroundDrawList().addImage(viewportImageId, 0f, 0f, io.displaySizeX, io.displaySizeY)
     }
+
     override fun createViewport(): ViewportSurface = viewport
+
     override fun createMesh(data: MeshData): MeshResource = VulkanPrototypeMesh(context.device, context.physicalDevice, data)
 
     override fun createTexture(filePath: String): TextureResource = createSampledTexture(filePath, srgb = true)
 
     override fun createNormalMap(filePath: String): TextureResource = createSampledTexture(filePath, srgb = false)
 
-    private fun createSampledTexture(filePath: String, srgb: Boolean): TextureResource =
+    private fun createSampledTexture(
+        filePath: String,
+        srgb: Boolean,
+    ): TextureResource =
         VulkanPrototypeTexture.fromFile(context.device, context.physicalDevice, context.queue, context.queueFamily, filePath, srgb).also { texture ->
             texture.beforeClose = {
                 imageRegistrations.remove(texture)?.let { registration ->
@@ -231,37 +304,73 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
             }
         }
 
-    override fun reloadShaders(directory: Path) = reloadShaderSources(
-        runCatching { Files.readString(directory.resolve(SHADER_SOURCES.vertex)) },
-        runCatching { Files.readString(directory.resolve(SHADER_SOURCES.fragment)) })
+    override fun reloadShaders(directory: Path) =
+        reloadShaderSources(
+            runCatching { Files.readString(directory.resolve(SHADER_SOURCES.vertex)) },
+            runCatching { Files.readString(directory.resolve(SHADER_SOURCES.fragment)) },
+        )
 
     /** Compiles both sources with shaderc and swaps the scene pipeline; on failure the previous one stays active. */
-    override fun reloadShaderSources(vertex: Result<String>, fragment: Result<String>): Boolean = try {
-        val vertexSpirv = VulkanShaderCompiler.compile(vertex.getOrThrow(), VulkanShaderCompiler.Stage.VERTEX, SHADER_SOURCES.vertex)
-        val fragmentSpirv = VulkanShaderCompiler.compile(fragment.getOrThrow(), VulkanShaderCompiler.Stage.FRAGMENT, SHADER_SOURCES.fragment)
-        val target = checkNotNull(pipeline)
-        val previous = target.replaceSceneShaders(vertexSpirv, fragmentSpirv)
-        releases.retire(checkNotNull(frames).recordingSerial) { target.destroyPipeline(previous) }
-        reloadError = null
-        true
-    } catch (error: Exception) {
-        reloadError = error.message ?: error.toString()
-        false
-    }
+    override fun reloadShaderSources(
+        vertex: Result<String>,
+        fragment: Result<String>,
+    ): Boolean =
+        try {
+            val vertexSpirv = VulkanShaderCompiler.compile(vertex.getOrThrow(), VulkanShaderCompiler.Stage.VERTEX, SHADER_SOURCES.vertex)
+            val fragmentSpirv =
+                VulkanShaderCompiler.compile(
+                    fragment.getOrThrow(),
+                    VulkanShaderCompiler.Stage.FRAGMENT,
+                    SHADER_SOURCES.fragment,
+                )
+            val target = checkNotNull(pipeline)
+            val previous = target.replaceSceneShaders(vertexSpirv, fragmentSpirv)
+            releases.retire(checkNotNull(frames).recordingSerial) { target.destroyPipeline(previous) }
+            reloadError = null
+            true
+        } catch (error: Exception) {
+            reloadError = error.message ?: error.toString()
+            false
+        }
+
     override fun checkError() = check(context.errorCount == 0) { "Vulkan validation reported ${context.errorCount} errors." }
+
     override fun deviceDescription(): String = "GPU: ${context.deviceName}; Vulkan graphics/present queue ${context.queueFamily}"
-    override fun screenshot(path: Path, width: Int, height: Int) {
+
+    override fun screenshot(
+        path: Path,
+        width: Int,
+        height: Int,
+    ) {
         pendingScreenshot = path
     }
 
     private fun createPresentation() {
         val current = VulkanEditorSwapchain(context, window.handle)
         try {
-            val target = VulkanScenePipeline(context.device, context.physicalDevice, context.queueFamily, current.handle,
-                current.format, viewportWidth, viewportHeight, checkNotNull(fallbackTexture), current.width, current.height,
-                VulkanEditorFrames.FRAMES_IN_FLIGHT)
-            val frameOwner = try { VulkanEditorFrames(context.device, context.queue, context.queueFamily, current.handle) }
-                catch (error: Throwable) { target.close(); throw error }
+            val target =
+                VulkanScenePipeline(
+                    context.device,
+                    context.physicalDevice,
+                    context.queueFamily,
+                    current.handle,
+                    current.format,
+                    viewportWidth,
+                    viewportHeight,
+                    checkNotNull(fallbackTexture),
+                    current.width,
+                    current.height,
+                    VulkanEditorFrames.FRAMES_IN_FLIGHT,
+                )
+            val frameOwner =
+                try {
+                    VulkanEditorFrames(context.device, context.queue, context.queueFamily, current.handle)
+                } catch (
+                    error: Throwable,
+                ) {
+                    target.close()
+                    throw error
+                }
             swapchain = current
             pipeline = target
             frames = frameOwner
@@ -302,7 +411,10 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     }
 
     /** Swaps in a new offscreen target; the old target and its GUI image are released once in-flight frames finish. */
-    private fun ensureViewport(width: Int, height: Int) {
+    private fun ensureViewport(
+        width: Int,
+        height: Int,
+    ) {
         if (width == viewportWidth && height == viewportHeight) return
         val target = checkNotNull(pipeline)
         val previous = target.resizeViewport(width, height)
@@ -311,9 +423,10 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         val renderer = guiRenderer
         val retiredImage = viewportImageId
         if (renderer != null) {
-            viewportImageId = checkNotNull(registerImage(target.previewImageView, target.previewSampler)) {
-                "No GUI image registration is available for the editor viewport."
-            }
+            viewportImageId =
+                checkNotNull(registerImage(target.previewImageView, target.previewSampler)) {
+                    "No GUI image registration is available for the editor viewport."
+                }
         }
         releases.retire(checkNotNull(frames).recordingSerial) {
             if (renderer != null && retiredImage != renderer.previewImageId) renderer.releaseImage(retiredImage)
@@ -322,7 +435,10 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     }
 
     /** Registers an ImGui image, reclaiming previews not drawn this frame when the pool is full; null if none can be freed. */
-    private fun registerImage(imageView: Long, sampler: Long): Long? {
+    private fun registerImage(
+        imageView: Long,
+        sampler: Long,
+    ): Long? {
         val renderer = checkNotNull(guiRenderer)
         if (renderer.registrationsFull) {
             val serial = checkNotNull(frames).recordingSerial
@@ -368,18 +484,40 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         viewportBound = false
         guiFrameOpen = false
         val canCaptureWindow = presentation.supportsCapture && VulkanFormats.isCapturable(presentation.format)
-        val capture = if (screenshot != null && canCaptureWindow) VulkanEditorCapture(context.device,
-            context.physicalDevice, presentation.format, presentation.width, presentation.height) else null
+        val capture =
+            if (screenshot != null && canCaptureWindow) {
+                VulkanEditorCapture(
+                    context.device,
+                    context.physicalDevice,
+                    presentation.format,
+                    presentation.width,
+                    presentation.height,
+                )
+            } else {
+                null
+            }
         try {
             var recorded = false
             val slot = currentFrames.currentSlot
-            val outcome = currentFrames.present(beforeRecord = { releases.collect(currentFrames.completedSerial()) }) {
-                    commandBuffer, imageIndex, stack ->
-                target.record(commandBuffer, imageIndex, slot, sceneFrame, stack,
-                    { commands, frameStack -> renderer.record(commands, frameStack, slot) },
-                    capture?.let { imageCapture -> { commands, image, frameStack -> imageCapture.record(commands, image, frameStack) } })
-                recorded = true
-            }
+            val outcome =
+                currentFrames.present(beforeRecord = { releases.collect(currentFrames.completedSerial()) }) {
+                    commandBuffer,
+                    imageIndex,
+                    stack,
+                    ->
+                    target.record(
+                        commandBuffer,
+                        imageIndex,
+                        slot,
+                        sceneFrame,
+                        stack,
+                        { commands, frameStack -> renderer.record(commands, frameStack, slot) },
+                        capture?.let { imageCapture ->
+                            { commands, image, frameStack -> imageCapture.record(commands, image, frameStack) }
+                        },
+                    )
+                    recorded = true
+                }
             when (outcome) {
                 VulkanEditorFrames.Outcome.OUT_OF_DATE -> swapchainDirty = true
                 VulkanEditorFrames.Outcome.SUBOPTIMAL -> if (!suboptimalRecreated) swapchainDirty = true
@@ -387,12 +525,26 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
             }
             if (screenshot != null && recorded) {
                 result(VK10.vkDeviceWaitIdle(context.device), "wait for editor capture")
-                println("Vulkan editor capture: swapchain ${presentation.width}x${presentation.height}, " +
-                    "ImGui ${ImGui.getDrawData().displaySizeX}x${ImGui.getDrawData().displaySizeY}, " +
-                    "framebuffer scale ${ImGui.getDrawData().framebufferScaleX}x${ImGui.getDrawData().framebufferScaleY}")
-                if (capture != null) capture.save(screenshot)
-                else VulkanPrototypeCapture.save(context.device, context.physicalDevice, context.queue, context.queueFamily,
-                    target.previewImage, target.sceneFormat, target.viewportWidth, target.viewportHeight, screenshot)
+                println(
+                    "Vulkan editor capture: swapchain ${presentation.width}x${presentation.height}, " +
+                        "ImGui ${ImGui.getDrawData().displaySizeX}x${ImGui.getDrawData().displaySizeY}, " +
+                        "framebuffer scale ${ImGui.getDrawData().framebufferScaleX}x${ImGui.getDrawData().framebufferScaleY}",
+                )
+                if (capture != null) {
+                    capture.save(screenshot)
+                } else {
+                    VulkanPrototypeCapture.save(
+                        context.device,
+                        context.physicalDevice,
+                        context.queue,
+                        context.queueFamily,
+                        target.previewImage,
+                        target.sceneFormat,
+                        target.viewportWidth,
+                        target.viewportHeight,
+                        screenshot,
+                    )
+                }
                 pendingScreenshot = null
             }
         } finally {
@@ -403,9 +555,11 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
         }
         presentedFrames++
         if (exerciseResize && presentedFrames % RESIZE_PERIOD == RESIZE_FRAME) {
-            GLFW.glfwSetWindowSize(window.handle,
+            GLFW.glfwSetWindowSize(
+                window.handle,
                 (originalWidth[0] * RESIZE_PERCENT / 100).coerceAtLeast(1),
-                (originalHeight[0] * RESIZE_PERCENT / 100).coerceAtLeast(1))
+                (originalHeight[0] * RESIZE_PERCENT / 100).coerceAtLeast(1),
+            )
         }
         if (exerciseResize && presentedFrames % RESIZE_PERIOD == 0) {
             GLFW.glfwSetWindowSize(window.handle, originalWidth[0], originalHeight[0])
@@ -432,19 +586,38 @@ class VulkanEditorAdapter(private val window: VulkanWindow, private val exercise
     }
 
     /** A frame with nothing to draw, for presentation before the first scene render. */
-    private fun emptyFrame() = VulkanSceneFrame(Matrix4f(), Matrix4f(), Vector3f(), null, 0f, 0,
-        emptyList(), emptyList())
+    private fun emptyFrame() =
+        VulkanSceneFrame(
+            Matrix4f(),
+            Matrix4f(),
+            Vector3f(),
+            null,
+            0f,
+            0,
+            emptyList(),
+            emptyList(),
+        )
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 
     private inner class EditorSurface : ViewportSurface {
-        override fun bind(width: Int, height: Int) {
+        override fun bind(
+            width: Int,
+            height: Int,
+        ) {
             viewportBound = true
             ensureViewport(width, height)
         }
+
         override fun unbind() {}
-        override fun close() { result(VK10.vkDeviceWaitIdle(context.device), "wait before closing Vulkan viewport") }
+
+        override fun close() {
+            result(VK10.vkDeviceWaitIdle(context.device), "wait before closing Vulkan viewport")
+        }
     }
 }

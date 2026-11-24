@@ -9,7 +9,9 @@ internal object VulkanShaderCompiler {
     private const val ENTRY_POINT = "main"
 
     /** Shader stages the scene pipeline reloads. */
-    enum class Stage(val kind: Int) {
+    enum class Stage(
+        val kind: Int,
+    ) {
         VERTEX(Shaderc.shaderc_glsl_vertex_shader),
         FRAGMENT(Shaderc.shaderc_glsl_fragment_shader),
     }
@@ -19,7 +21,11 @@ internal object VulkanShaderCompiler {
      *
      * @throws IllegalArgumentException with shaderc's diagnostics when compilation fails.
      */
-    fun compile(source: String, stage: Stage, name: String): ByteBuffer {
+    fun compile(
+        source: String,
+        stage: Stage,
+        name: String,
+    ): ByteBuffer {
         val compiler = Shaderc.shaderc_compiler_initialize()
         check(compiler != MemoryUtil.NULL) { "Could not initialize the shaderc compiler." }
         val options = Shaderc.shaderc_compile_options_initialize()

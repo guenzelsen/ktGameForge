@@ -8,13 +8,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** User-specific editor state stored separately from scenes and projects. */
-class EditorPreferences(private val directory: Path = Path.of(System.getProperty("user.home"), ".kotlin-graphic-engine")) {
+class EditorPreferences(
+    private val directory: Path = Path.of(System.getProperty("user.home"), ".kotlin-graphic-engine"),
+) {
     /** Camera pose and recent project list saved outside scene files. */
     data class Data(
         val cameraPosition: List<Float> = listOf(0f, 5f, 12f),
         val cameraRotation: List<Float> = listOf(15f, 0f, 0f),
-        val recentProjects: List<String> = emptyList()
+        val recentProjects: List<String> = emptyList(),
     )
+
     private val gson = Gson()
     private val document get() = directory.resolve("editor.json")
     val layoutPath: Path get() = directory.resolve("layout.ini")
@@ -23,9 +26,15 @@ class EditorPreferences(private val directory: Path = Path.of(System.getProperty
         private set
 
     /** Saves camera and recent-project changes. */
-    fun save(cameraPosition: Vector3f, cameraRotation: Vector3f) {
-        data = data.copy(cameraPosition = listOf(cameraPosition.x, cameraPosition.y, cameraPosition.z),
-            cameraRotation = listOf(cameraRotation.x, cameraRotation.y, cameraRotation.z))
+    fun save(
+        cameraPosition: Vector3f,
+        cameraRotation: Vector3f,
+    ) {
+        data =
+            data.copy(
+                cameraPosition = listOf(cameraPosition.x, cameraPosition.y, cameraPosition.z),
+                cameraRotation = listOf(cameraRotation.x, cameraRotation.y, cameraRotation.z),
+            )
         Files.createDirectories(directory)
         AtomicFiles.write(document, gson.toJson(data))
     }

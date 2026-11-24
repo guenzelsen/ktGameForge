@@ -14,7 +14,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SceneLightingTest {
-    private fun light(kind: String, configure: GameObject.() -> Unit = {}) = GameObject(null).also {
+    private fun light(
+        kind: String,
+        configure: GameObject.() -> Unit = {},
+    ) = GameObject(null).also {
         it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, lightKind = kind)))
         it.configure()
     }
@@ -66,10 +69,17 @@ class SceneLightingTest {
     @Test
     fun lightColorIsLinearTimesIntensity() {
         val scene = Scene()
-        scene.add(GameObject(null).also {
-            it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, color = listOf(1f, 0f, 0.5f), intensity = 2f)))
-        })
-        val color = SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true).lights.single().color
+        scene.add(
+            GameObject(null).also {
+                it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, color = listOf(1f, 0f, 0.5f), intensity = 2f)))
+            },
+        )
+        val color =
+            SceneLighting
+                .collect(SceneRenderView.of(scene), zZeroToOne = true)
+                .lights
+                .single()
+                .color
         assertEquals(2f, color.x, 1e-5f)
         assertEquals(0f, color.y, 1e-5f)
         assertEquals(SceneLighting.linear(0.5f) * 2f, color.z, 1e-5f)

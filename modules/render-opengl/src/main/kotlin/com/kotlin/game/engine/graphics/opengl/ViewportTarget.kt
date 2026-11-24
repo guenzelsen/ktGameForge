@@ -11,10 +11,14 @@ class ViewportTarget : AutoCloseable {
     private var height = 0
 
     /** Activates this graphics resource for rendering. */
-    fun bind(w: Int, h: Int) {
+    fun bind(
+        w: Int,
+        h: Int,
+    ) {
         glBindFramebuffer(GL_FRAMEBUFFER, framebuffer)
         if (w != width || h != height) {
-            width = w; height = h
+            width = w
+            height = h
             glBindTexture(GL_TEXTURE_2D, texture)
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0L)
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
@@ -29,7 +33,13 @@ class ViewportTarget : AutoCloseable {
         }
         glViewport(0, 0, w, h)
     }
+
     /** Restores the default graphics binding. */
     fun unbind() = glBindFramebuffer(GL_FRAMEBUFFER, 0)
-    override fun close() { glDeleteRenderbuffers(depth); glDeleteTextures(texture); glDeleteFramebuffers(framebuffer) }
+
+    override fun close() {
+        glDeleteRenderbuffers(depth)
+        glDeleteTextures(texture)
+        glDeleteFramebuffers(framebuffer)
+    }
 }

@@ -15,23 +15,30 @@ object ConvexDistance {
     private const val SINGULAR_PIVOT = 1e-9f
 
     /** Signed distance from a point to a solid (positive outside) and the closest point on the solid. */
-    class Closest(val distance: Float, val point: Vector3f)
+    class Closest(
+        val distance: Float,
+        val point: Vector3f,
+    )
 
     /** The six half-spaces of an axis-aligned box. */
-    fun boxPlanes(box: AABB): List<Plane> = listOf(
-        Plane(Vector3f(1f, 0f, 0f), box.max.x),
-        Plane(Vector3f(-1f, 0f, 0f), -box.min.x),
-        Plane(Vector3f(0f, 1f, 0f), box.max.y),
-        Plane(Vector3f(0f, -1f, 0f), -box.min.y),
-        Plane(Vector3f(0f, 0f, 1f), box.max.z),
-        Plane(Vector3f(0f, 0f, -1f), -box.min.z)
-    )
+    fun boxPlanes(box: AABB): List<Plane> =
+        listOf(
+            Plane(Vector3f(1f, 0f, 0f), box.max.x),
+            Plane(Vector3f(-1f, 0f, 0f), -box.min.x),
+            Plane(Vector3f(0f, 1f, 0f), box.max.y),
+            Plane(Vector3f(0f, -1f, 0f), -box.min.y),
+            Plane(Vector3f(0f, 0f, 1f), box.max.z),
+            Plane(Vector3f(0f, 0f, -1f), -box.min.z),
+        )
 
     /** The solid of a collider: its ramp planes, or its box for a box collider. Null when [obj] has no bounds. */
     fun planesOf(obj: GameObject): List<Plane>? = ConvexSweep.rampPlanes(obj) ?: obj.colliderBounds()?.let(::boxPlanes)
 
     /** Returns the closest point of the solid to [point]. Points inside the solid get a negative distance. */
-    fun closest(point: Vector3f, planes: List<Plane>): Closest {
+    fun closest(
+        point: Vector3f,
+        planes: List<Plane>,
+    ): Closest {
         var minimumSlack = Float.POSITIVE_INFINITY
         var outside = false
         for (plane in planes) {
@@ -43,6 +50,7 @@ object ConvexDistance {
 
         var bestSquared = Float.POSITIVE_INFINITY
         var bestPoint: Vector3f? = null
+
         fun consider(active: IntArray) {
             val projected = project(point, planes, active) ?: return
             if (!feasible(projected, planes)) return
@@ -64,7 +72,11 @@ object ConvexDistance {
     }
 
     /** Projects [point] onto the intersection of the planes at [active], or returns null when they are parallel. */
-    private fun project(point: Vector3f, planes: List<Plane>, active: IntArray): Vector3f? {
+    private fun project(
+        point: Vector3f,
+        planes: List<Plane>,
+        active: IntArray,
+    ): Vector3f? {
         val size = active.size
         val gram = Array(size) { row -> FloatArray(size) { column -> planes[active[row]].normal.dot(planes[active[column]].normal) } }
         val residual = FloatArray(size) { row -> planes[active[row]].distance - planes[active[row]].normal.dot(point) }
@@ -74,11 +86,16 @@ object ConvexDistance {
         return result
     }
 
-    private fun feasible(point: Vector3f, planes: List<Plane>): Boolean =
-        planes.all { it.normal.dot(point) <= it.distance + FEASIBILITY_TOLERANCE }
+    private fun feasible(
+        point: Vector3f,
+        planes: List<Plane>,
+    ): Boolean = planes.all { it.normal.dot(point) <= it.distance + FEASIBILITY_TOLERANCE }
 
     /** Gaussian elimination with partial pivoting for the at most three-by-three Gram systems. */
-    private fun solve(matrix: Array<FloatArray>, rhs: FloatArray): FloatArray? {
+    private fun solve(
+        matrix: Array<FloatArray>,
+        rhs: FloatArray,
+    ): FloatArray? {
         val size = rhs.size
         val a = Array(size) { row -> matrix[row].copyOf() }
         val b = rhs.copyOf()

@@ -9,7 +9,9 @@ import com.kotlin.game.engine.animation.LoopMode
  * kinematic movers and their carried bodies stay in sync. Playback state is runtime-only and never saved; only
  * [ComponentFile.clips] and the playback settings are.
  */
-class Animator(config: ComponentFile) : Component(config) {
+class Animator(
+    config: ComponentFile,
+) : Component(config) {
     /** Playback position in seconds, unwrapped for [LoopMode.LOOP]. */
     var time = 0f
         private set
@@ -22,7 +24,13 @@ class Animator(config: ComponentFile) : Component(config) {
 
     private var started = false
     private var posePending = false
-    private var activeName = config.clip.ifEmpty { config.clips.firstOrNull()?.name.orEmpty() }
+    private var activeName =
+        config.clip.ifEmpty {
+            config.clips
+                .firstOrNull()
+                ?.name
+                .orEmpty()
+        }
 
     /** The clip being played, or null when the animator has none. */
     val activeClip: AnimationClip? get() = config.clips.firstOrNull { it.name == activeName }
@@ -31,7 +39,10 @@ class Animator(config: ComponentFile) : Component(config) {
     fun hasClip(name: String) = config.clips.any { it.name == name }
 
     /** Starts [name] from [startTime]. Unknown names are ignored. */
-    fun play(name: String, startTime: Float = 0f) {
+    fun play(
+        name: String,
+        startTime: Float = 0f,
+    ) {
         if (!hasClip(name)) return
         activeName = name
         time = startTime
@@ -46,13 +57,22 @@ class Animator(config: ComponentFile) : Component(config) {
     }
 
     /** Stops advancing without changing the pose. */
-    fun stop() { playing = false }
+    fun stop() {
+        playing = false
+    }
 
     /** Jumps to [seconds] without firing events; the pose is written on the next tick. */
-    fun seek(seconds: Float) { time = seconds; posePending = true }
+    fun seek(seconds: Float) {
+        time = seconds
+        posePending = true
+    }
 
     /** Advances by [dt] and writes the pose to [owner]'s subtree. */
-    fun tick(owner: GameObject, scene: Scene, dt: Float) {
+    fun tick(
+        owner: GameObject,
+        scene: Scene,
+        dt: Float,
+    ) {
         val clip = activeClip ?: return
         val first = !started
         started = true
@@ -72,7 +92,13 @@ class Animator(config: ComponentFile) : Component(config) {
         posePending = false
     }
 
-    private fun fireEvents(owner: GameObject, scene: Scene, clip: AnimationClip, from: Float, to: Float) {
+    private fun fireEvents(
+        owner: GameObject,
+        scene: Scene,
+        clip: AnimationClip,
+        from: Float,
+        to: Float,
+    ) {
         if (clip.events.isEmpty() || from == to) return
         val lo = minOf(from, to)
         val hi = maxOf(from, to)
@@ -81,20 +107,26 @@ class Animator(config: ComponentFile) : Component(config) {
         clip.events.forEach { event ->
             // A ping-pong clip passes each marker twice per cycle: once going out and once coming back.
             val offsets = if (mode == LoopMode.PING_PONG) listOf(event.time, period - event.time) else listOf(event.time)
-            val fired = offsets.any { offset ->
-                if (mode == LoopMode.ONCE) offset > lo && offset <= hi
-                else {
-                    // Smallest occurrence strictly after lo: offset + k * period.
-                    val k = kotlin.math.floor((lo - offset) / period) + 1f
-                    offset + k * period <= hi
+            val fired =
+                offsets.any { offset ->
+                    if (mode == LoopMode.ONCE) {
+                        offset > lo && offset <= hi
+                    } else {
+                        // Smallest occurrence strictly after lo: offset + k * period.
+                        val k = kotlin.math.floor((lo - offset) / period) + 1f
+                        offset + k * period <= hi
+                    }
                 }
-            }
             if (fired) scene.events.publish(AnimationEvent(owner, clip.name, event.name))
         }
     }
 
     /** Writes the clip's pose at [seconds] (already wrapped) to the subtree below [owner]. */
-    fun apply(owner: GameObject, clip: AnimationClip, seconds: Float) {
+    fun apply(
+        owner: GameObject,
+        clip: AnimationClip,
+        seconds: Float,
+    ) {
         clip.tracks.forEach { track ->
             val target = resolve(owner, track.target) ?: return@forEach
             val pose = ClipSampler.sample(track, seconds)
@@ -106,7 +138,19 @@ class Animator(config: ComponentFile) : Component(config) {
 
     companion object {
         /** Finds the object reached from [owner] by the name chain [path]; null when a name is missing. */
-        fun resolve(owner: GameObject, path: String): GameObject? =
-            if (path.isEmpty()) owner else path.split('/').fold<String, GameObject?>(owner) { node, name -> node?.children?.firstOrNull { it.name == name } }
+        fun resolve(
+            owner: GameObject,
+            path: String,
+        ): GameObject? =
+            if (path.isEmpty()) {
+                owner
+            } else {
+                path.split('/').fold<String, GameObject?>(owner) { node, name ->
+                    node?.children?.firstOrNull {
+                        it.name ==
+                            name
+                    }
+                }
+            }
     }
 }

@@ -7,8 +7,13 @@ object RenderStats {
         private set
     var triangles = 0
         private set
+
     /** Clears accumulated state. */
-    fun reset() { drawCalls = 0; triangles = 0 }
+    fun reset() {
+        drawCalls = 0
+        triangles = 0
+    }
+
     /** Adds one indexed draw to frame statistics. */
     fun record(indices: Int) {
         drawCalls++

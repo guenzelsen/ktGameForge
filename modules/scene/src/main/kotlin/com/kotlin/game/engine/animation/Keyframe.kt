@@ -7,5 +7,5 @@ package com.kotlin.game.engine.animation
 data class Keyframe(
     val time: Float = 0f,
     val value: List<Float> = emptyList(),
-    val interpolation: Interpolation = Interpolation.LINEAR
+    val interpolation: Interpolation = Interpolation.LINEAR,
 )

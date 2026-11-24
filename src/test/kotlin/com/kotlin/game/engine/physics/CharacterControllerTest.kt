@@ -37,44 +37,68 @@ class CharacterControllerTest {
         x: Float = 0f,
         y: Float = 0f,
         gravity: Boolean = false,
-        shape: String = ColliderShapes.BOX
+        shape: String = ColliderShapes.BOX,
     ) = GameObject(null).also {
         it.transform.position.set(x, y, 0f)
         it.setComponents(
             listOf(
                 ComponentFile(type = ComponentTypes.COLLIDER, shape = shape, halfExtents = size.map { s -> s / 2f }),
-                ComponentFile(type = ComponentTypes.RIGID_BODY, body = body, gravity = gravity)
-            )
+                ComponentFile(type = ComponentTypes.RIGID_BODY, body = body, gravity = gravity),
+            ),
         )
     }
 
     /** A box whose top is at y = 0. */
-    private fun floor(x: Float = 0f, halfWidth: Float = FLOOR_HALF) =
-        solid(BodyTypes.STATIC, listOf(halfWidth * 2f, 1f, FLOOR_HALF * 2f), x, -0.5f)
+    private fun floor(
+        x: Float = 0f,
+        halfWidth: Float = FLOOR_HALF,
+    ) = solid(BodyTypes.STATIC, listOf(halfWidth * 2f, 1f, FLOOR_HALF * 2f), x, -0.5f)
 
     /** A ramp of [RAMP_HEIGHT] whose low edge is at local -x; the solid sits on y = 0 and rises toward +x. */
-    private fun ramp(x: Float, degrees: Float): GameObject {
+    private fun ramp(
+        x: Float,
+        degrees: Float,
+    ): GameObject {
         val run = RAMP_HEIGHT / tan(Math.toRadians(degrees.toDouble())).toFloat()
         return GameObject(null).also {
             it.transform.position.set(x, RAMP_HEIGHT / 2f, 0f)
             it.setComponents(
                 listOf(
-                    ComponentFile(type = ComponentTypes.COLLIDER, shape = ColliderShapes.RAMP, halfExtents = listOf(run / 2f, RAMP_HEIGHT / 2f, RAMP_DEPTH)),
-                    ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC, gravity = false)
-                )
+                    ComponentFile(
+                        type = ComponentTypes.COLLIDER,
+                        shape = ColliderShapes.RAMP,
+                        halfExtents =
+                            listOf(
+                                run / 2f,
+                                RAMP_HEIGHT / 2f,
+                                RAMP_DEPTH,
+                            ),
+                    ),
+                    ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC, gravity = false),
+                ),
             )
         }
     }
 
     private fun rampRun(degrees: Float) = RAMP_HEIGHT / tan(Math.toRadians(degrees.toDouble())).toFloat()
 
-    private fun placePlayer(scene: Scene, x: Float, feetY: Float = 0f, z: Float = 0f) {
+    private fun placePlayer(
+        scene: Scene,
+        x: Float,
+        feetY: Float = 0f,
+        z: Float = 0f,
+    ) {
         scene.player.teleport(Vector3f(x, feetY + EYE_HEIGHT, z))
     }
 
     private fun feet(scene: Scene) = scene.player.position.y - EYE_HEIGHT
 
-    private fun run(scene: Scene, hz: Int, seconds: Float, onFrame: () -> Unit = {}) {
+    private fun run(
+        scene: Scene,
+        hz: Int,
+        seconds: Float,
+        onFrame: () -> Unit = {},
+    ) {
         val clock = FixedStepClock()
         repeat((seconds * hz).toInt()) {
             clock.advance(1.0 / hz) { scene.update(it) }
@@ -82,8 +106,12 @@ class CharacterControllerTest {
         }
     }
 
-    private fun walk(scene: Scene, speed: Float) {
-        scene.player.intent.walk.set(speed, 0f, 0f)
+    private fun walk(
+        scene: Scene,
+        speed: Float,
+    ) {
+        scene.player.intent.walk
+            .set(speed, 0f, 0f)
     }
 
     @Test fun `walks up a ramp below the slope limit onto the plateau`() {
@@ -184,7 +212,10 @@ class CharacterControllerTest {
     }
 
     /** Walks off a ledge, requests a jump [jumpAfterSeconds] after leaving it, and reports whether the body rose. */
-    private fun jumpRose(hz: Int, jumpAfterSeconds: Float): Boolean {
+    private fun jumpRose(
+        hz: Int,
+        jumpAfterSeconds: Float,
+    ): Boolean {
         val scene = Scene()
         val delayPerStep = 1f / hz
         val delaySteps = round(jumpAfterSeconds / delayPerStep).toInt()

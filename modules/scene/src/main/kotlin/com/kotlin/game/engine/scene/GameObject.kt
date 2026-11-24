@@ -13,36 +13,42 @@ class GameObject(
     var mesh: MeshResource?,
     var texture: TextureResource? = null,
     var name: String = "GameObject",
-    val id: UUID = UUID.randomUUID()
+    val id: UUID = UUID.randomUUID(),
 ) {
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null
+
     /** Tangent-space normal map resolved from the mesh renderer's `normalTexture`. */
     var normalTexture: TextureResource? = null
     var prefabSourceId: String? = null
     var prefabLink: PrefabLink? = null
     val components = ArrayList<Component>()
+
     /** Returns the first component of the requested type. */
     inline fun <reified T : Component> component(): T? = components.filterIsInstance<T>().firstOrNull()
+
     /** Replaces components from serialized settings. */
     fun setComponents(files: List<ComponentFile>) {
         components.clear()
         components.addAll(files.map(Components::create))
     }
+
     var held = false
     val transform = Transform()
     val children = ArrayList<GameObject>()
 
     val velocity = Vector3f(0f, 0f, 0f)
+
     /** Returns this object’s collider bounds in world space. */
     fun colliderBounds(): AABB? {
         val collider = component<Collider>() ?: return null
         val half = collider.config.halfExtents
         val center = collider.config.center
-        val localBounds = AABB(
-            Vector3f(-half[0], -half[1], -half[2]).add(center[0], center[1], center[2]),
-            Vector3f(half[0], half[1], half[2]).add(center[0], center[1], center[2])
-        )
+        val localBounds =
+            AABB(
+                Vector3f(-half[0], -half[1], -half[2]).add(center[0], center[1], center[2]),
+                Vector3f(half[0], half[1], half[2]).add(center[0], center[1], center[2]),
+            )
         return Bounds.transform(localBounds, transform.getWorldMatrix())
     }
 
@@ -54,8 +60,10 @@ class GameObject(
     /** True while a resting dynamic body is excluded from simulation. Runtime state; never serialized. */
     var sleeping = false
         private set
+
     /** Seconds this body has stayed grounded and nearly motionless. */
     var restSeconds = 0f
+
     /** World position recorded when the body fell asleep; a different position wakes it. */
     val restPosition = Vector3f()
 
@@ -85,7 +93,6 @@ class GameObject(
         require(child.transform.parent == null && child !in children) { "Child already has a parent" }
         children.add(child)
         child.transform.parent = transform
-
     }
 
     /** Advances child objects recursively. */
@@ -120,7 +127,12 @@ class GameObject(
         return if (foundAny) AABB(combinedMin, combinedMax) else null
     }
 
-    private fun mergeAABB(destMin: Vector3f, destMax: Vector3f, srcMin: Vector3f, srcMax: Vector3f) {
+    private fun mergeAABB(
+        destMin: Vector3f,
+        destMax: Vector3f,
+        srcMin: Vector3f,
+        srcMax: Vector3f,
+    ) {
         destMin.x = destMin.x.coerceAtMost(srcMin.x)
         destMin.y = destMin.y.coerceAtMost(srcMin.y)
         destMin.z = destMin.z.coerceAtMost(srcMin.z)
@@ -129,5 +141,4 @@ class GameObject(
         destMax.y = destMax.y.coerceAtLeast(srcMax.y)
         destMax.z = destMax.z.coerceAtLeast(srcMax.z)
     }
-
 }

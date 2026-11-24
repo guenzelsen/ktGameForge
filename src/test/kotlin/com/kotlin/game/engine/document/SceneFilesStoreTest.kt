@@ -14,7 +14,18 @@ class SceneFilesStoreTest {
     @Test
     fun `scenes round trip through a store without touching the disk`() {
         val store = InMemoryTextStore()
-        val scene = SceneFile(objects = listOf(ObjectFile(java.util.UUID.randomUUID().toString(), "Crate")))
+        val scene =
+            SceneFile(
+                objects =
+                    listOf(
+                        ObjectFile(
+                            java.util.UUID
+                                .randomUUID()
+                                .toString(),
+                            "Crate",
+                        ),
+                    ),
+            )
         SceneFiles.write(path, scene, store)
         assertEquals(setOf(path), store.documents.keys)
         assertEquals(scene, SceneFiles.read(path, store))

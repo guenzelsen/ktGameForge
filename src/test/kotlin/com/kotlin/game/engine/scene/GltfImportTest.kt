@@ -37,9 +37,25 @@ class GltfImportTest {
     @TempDir lateinit var directory: Path
 
     private fun project(name: String = "project") = ProjectFiles.create(directory.resolve(name))
-    private fun prefab(project: Project, model: ProjectAsset): SceneFile =
-        SceneFiles.read(project.resolve(project.asset(model.settings.getValue(ModelImportOptions.PREFAB)).path))
-    private fun ObjectFile.find(name: String): ObjectFile = (listOf(this) + children).firstNotNullOf { if (it.name == name) it else if (it === this) null else it.find(name) }
+
+    private fun prefab(
+        project: Project,
+        model: ProjectAsset,
+    ): SceneFile = SceneFiles.read(project.resolve(project.asset(model.settings.getValue(ModelImportOptions.PREFAB)).path))
+
+    private fun ObjectFile.find(name: String): ObjectFile =
+        (listOf(this) + children).firstNotNullOf {
+            if (it.name ==
+                name
+            ) {
+                it
+            } else if (it === this) {
+                null
+            } else {
+                it.find(name)
+            }
+        }
+
     private fun ObjectFile.collider() = components!!.firstOrNull { it.type == ComponentTypes.COLLIDER }
 
     @Test
@@ -68,21 +84,55 @@ class GltfImportTest {
     fun `animated models import their clips as an animator on the prefab root`() {
         val project = project()
         val model = project.importModel(GltfFixtures.writeExternal(directory.resolve("src"), animated = true))
-        val animator = prefab(project, model).objects.single().components!!.single { it.type == ComponentTypes.ANIMATOR }
+        val animator =
+            prefab(project, model)
+                .objects
+                .single()
+                .components!!
+                .single { it.type == ComponentTypes.ANIMATOR }
         assertEquals(listOf("Lift"), animator.clips.map { it.name })
-        assertEquals(2, animator.clips.single().tracks.size)
+        assertEquals(
+            2,
+            animator.clips
+                .single()
+                .tracks.size,
+        )
         assertTrue(animator.autoPlay)
-        val off = project("noanim").importModel(GltfFixtures.writeExternal(directory.resolve("src2"), animated = true), ModelImportOptions(importAnimations = false))
+        val off =
+            project(
+                "noanim",
+            ).importModel(
+                GltfFixtures.writeExternal(directory.resolve("src2"), animated = true),
+                ModelImportOptions(importAnimations = false),
+            )
         val plain = ProjectFiles.open(directory.resolve("noanim"))
-        assertNull(prefab(plain, plain.assets.first { it.type == ProjectFiles.MODEL }).objects.single().components?.firstOrNull { it.type == ComponentTypes.ANIMATOR })
+        assertNull(
+            prefab(plain, plain.assets.first { it.type == ProjectFiles.MODEL }).objects.single().components?.firstOrNull {
+                it.type ==
+                    ComponentTypes.ANIMATOR
+            },
+        )
         assertEquals("false", off.settings[ModelImportOptions.IMPORT_ANIMATIONS])
     }
 
     @Test
     fun `collider generation honours the per node opt out and the global switch`() {
-        val skipped = project("skip").importModel(GltfFixtures.writeExternal(directory.resolve("a")), ModelImportOptions(skipColliders = setOf("Room/Floor")))
-        val none = project("none").importModel(GltfFixtures.writeExternal(directory.resolve("b")), ModelImportOptions(generateColliders = false))
-        fun colliders(project: Project, model: ProjectAsset) = prefab(project, model).objects.single().children.associate { it.name to it.collider() }
+        val skipped =
+            project(
+                "skip",
+            ).importModel(GltfFixtures.writeExternal(directory.resolve("a")), ModelImportOptions(skipColliders = setOf("Room/Floor")))
+        val none =
+            project(
+                "none",
+            ).importModel(GltfFixtures.writeExternal(directory.resolve("b")), ModelImportOptions(generateColliders = false))
+
+        fun colliders(
+            project: Project,
+            model: ProjectAsset,
+        ) = prefab(project, model).objects.single().children.associate {
+            it.name to
+                it.collider()
+        }
         val projectA = ProjectFiles.open(directory.resolve("skip"))
         assertNotNull(colliders(projectA, projectA.assets.first { it.type == ProjectFiles.MODEL }).getValue("Wall"))
         assertNull(colliders(projectA, projectA.assets.first { it.type == ProjectFiles.MODEL }).getValue("Floor"))
@@ -109,7 +159,15 @@ class GltfImportTest {
         val texture = project.assets.single { it.type == ProjectFiles.TEXTURE }
         assertTrue(texture.path.endsWith("room.textures/embedded_0.png"))
         assertTrue(Files.isRegularFile(project.resolve(texture.path)))
-        assertEquals(project.reference(texture), prefab(project, model).objects.single().children.first().texture)
+        assertEquals(
+            project.reference(texture),
+            prefab(project, model)
+                .objects
+                .single()
+                .children
+                .first()
+                .texture,
+        )
         assertTrue(Files.notExists(directory.resolve("src/room.textures")), "source folder must stay untouched")
     }
 
@@ -156,14 +214,23 @@ class GltfImportTest {
         val scene = ModelLoader.loadScene(GltfFixtures.writeExternal(directory, extras = extras).toString())
         assertTrue(scene.warnings.none { "normal map" in it }, "normal maps are rendered now: ${scene.warnings}")
         assertTrue(scene.warnings.any { "emissive" in it })
-        assertNotNull(scene.meshes.first().material?.normalTexture)
+        assertNotNull(
+            scene.meshes
+                .first()
+                .material
+                ?.normalTexture,
+        )
     }
 
     @Test
     fun `relocated project reopens with the same geometry and textures`() {
         val project = project("original")
         val model = project.importModel(GltfFixtures.writeBinary(directory.resolve("src")))
-        val root = Prefabs.instantiate(prefab(project, model), project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB))))
+        val root =
+            Prefabs.instantiate(
+                prefab(project, model),
+                project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB))),
+            )
         SceneFiles.write(project.startupScene, SceneFile(objects = listOf(root)))
         val moved = directory.resolve("moved")
         directory.resolve("original").toFile().copyRecursively(moved.toFile())
@@ -205,7 +272,11 @@ class GltfImportTest {
         AssetManager(Factory()).use { assets ->
             assets.project = project
             val scene = Scene()
-            val root = Prefabs.instantiate(prefab(project, model), project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB))))
+            val root =
+                Prefabs.instantiate(
+                    prefab(project, model),
+                    project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB))),
+                )
             ScenePersistence.apply(scene, SceneFile(objects = listOf(root)), assets)
             val before = prefab(project, model).objects.single().id
 
@@ -214,11 +285,24 @@ class GltfImportTest {
             assertTrue("removed or renamed" in renamed.message!!, renamed.message)
             assertEquals(listOf("Room/Wall", "Room/Floor"), project.asset(model.id).meshNames)
 
-            GltfFixtures.writeExternal(folder, nodes = GltfFixtures.ROOM.filter { it.name != "Floor" }.map { it.copy(children = it.children.filter { c -> c != 2 }) })
+            GltfFixtures.writeExternal(
+                folder,
+                nodes =
+                    GltfFixtures.ROOM.filter { it.name != "Floor" }.map {
+                        it.copy(
+                            children =
+                                it.children.filter { c ->
+                                    c !=
+                                        2
+                                },
+                        )
+                    },
+            )
             assertFailsWith<IllegalArgumentException> { assets.reimport(reference, scene) }
 
             val extra = GltfFixtures.ROOM.toMutableList()
-            extra[0] = extra[0].copy(children = listOf(1, 2, 3)); extra.add(GltfFixtures.Node("Lamp", "\"translation\":[0,3,0]", mesh = true))
+            extra[0] = extra[0].copy(children = listOf(1, 2, 3))
+            extra.add(GltfFixtures.Node("Lamp", "\"translation\":[0,3,0]", mesh = true))
             GltfFixtures.writeExternal(folder, nodes = extra)
             assets.reimport(reference, scene)
             assertEquals(listOf("Room/Wall", "Room/Floor", "Room/Lamp"), project.asset(model.id).meshNames)
@@ -237,7 +321,11 @@ class GltfImportTest {
         assertTrue(watcher.poll(project).isEmpty())
         val buffer = project.resolve(model.path).resolveSibling("room.bin")
         Files.write(buffer, ByteArray(104) { 1 })
-        Files.setLastModifiedTime(buffer, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5_000))
+        Files.setLastModifiedTime(
+            buffer,
+            java.nio.file.attribute.FileTime
+                .fromMillis(System.currentTimeMillis() + 5_000),
+        )
         assertTrue(watcher.poll(project).isEmpty(), "a fresh change waits one poll to settle")
         assertEquals(listOf(model.id), watcher.poll(project).map { it.id })
         assertTrue(watcher.poll(project).isEmpty(), "a settled change is reported once")
@@ -251,7 +339,19 @@ class GltfImportTest {
         AssetManager(Factory()).use { assets ->
             assets.project = project
             val scene = Scene()
-            ScenePersistence.apply(scene, SceneFile(objects = listOf(Prefabs.instantiate(prefab(project, model), project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB)))))), assets)
+            ScenePersistence.apply(
+                scene,
+                SceneFile(
+                    objects =
+                        listOf(
+                            Prefabs.instantiate(
+                                prefab(project, model),
+                                project.reference(project.asset(model.settings.getValue(ModelImportOptions.PREFAB))),
+                            ),
+                        ),
+                ),
+                assets,
+            )
             val wall = scene.objects().first { it.name == "Wall" }
             val original = wall.mesh
             Files.writeString(file, "not json")
@@ -264,14 +364,20 @@ class GltfImportTest {
     @Test
     fun `compound rotation and mirrored nodes keep their world matrix`() {
         val q = Quaternionf().rotateXYZ(Math.toRadians(30.0).toFloat(), Math.toRadians(45.0).toFloat(), Math.toRadians(60.0).toFloat())
-        val nodes = listOf(
-            GltfFixtures.Node("Root", "\"rotation\":[${q.x},${q.y},${q.z},${q.w}],\"translation\":[1,2,3]", children = listOf(1)),
-            GltfFixtures.Node("Mirror", "\"scale\":[-1,2,3]", mesh = true),
-        )
+        val nodes =
+            listOf(
+                GltfFixtures.Node("Root", "\"rotation\":[${q.x},${q.y},${q.z},${q.w}],\"translation\":[1,2,3]", children = listOf(1)),
+                GltfFixtures.Node("Mirror", "\"scale\":[-1,2,3]", mesh = true),
+            )
         val scene = ModelLoader.loadScene(GltfFixtures.writeExternal(directory, nodes = nodes).toString())
-        fun local(node: com.kotlin.game.engine.io.ModelNode) = Matrix4f().translate(node.position)
-            .rotateX(Math.toRadians(node.rotation.x.toDouble()).toFloat()).rotateY(Math.toRadians(node.rotation.y.toDouble()).toFloat())
-            .rotateZ(Math.toRadians(node.rotation.z.toDouble()).toFloat()).scale(node.scale)
+
+        fun local(node: com.kotlin.game.engine.io.ModelNode) =
+            Matrix4f()
+                .translate(node.position)
+                .rotateX(Math.toRadians(node.rotation.x.toDouble()).toFloat())
+                .rotateY(Math.toRadians(node.rotation.y.toDouble()).toFloat())
+                .rotateZ(Math.toRadians(node.rotation.z.toDouble()).toFloat())
+                .scale(node.scale)
         val root = local(scene.nodes[0])
         val expectedRoot = Matrix4f().translate(1f, 2f, 3f).rotate(q)
         val expectedMirror = Matrix4f(expectedRoot).scale(-1f, 2f, 3f)
@@ -283,7 +389,12 @@ class GltfImportTest {
 
     @Test
     fun `base color factor is converted from linear to sRGB`() {
-        val color = ModelLoader.loadScene(GltfFixtures.writeExternal(directory).toString()).meshes.first().color
+        val color =
+            ModelLoader
+                .loadScene(GltfFixtures.writeExternal(directory).toString())
+                .meshes
+                .first()
+                .color
         assertEquals(0.7354f, color.x, 1e-3f)
         assertEquals(0.5370f, color.y, 1e-3f)
         assertEquals(1f, color.z, 1e-3f)
@@ -303,8 +414,13 @@ class GltfImportTest {
         val imported = project.importModelReport(GltfFixtures.writeExternal(directory.resolve("src"), extras = extras))
         assertTrue(imported.warnings.none { "normal map" in it }, imported.warnings.toString())
         val prefab = project.assets.first { it.type == ProjectFiles.PREFAB }
-        val renderers = SceneFiles.read(project.resolve(prefab.path)).objects.flatMap(::flatten).flatMap { it.components.orEmpty() }
-            .filter { it.type == ComponentTypes.MESH_RENDERER }
+        val renderers =
+            SceneFiles
+                .read(project.resolve(prefab.path))
+                .objects
+                .flatMap(::flatten)
+                .flatMap { it.components.orEmpty() }
+                .filter { it.type == ComponentTypes.MESH_RENDERER }
         assertTrue(renderers.isNotEmpty() && renderers.all { it.normalTexture != null }, renderers.toString())
     }
 
@@ -322,28 +438,69 @@ class GltfImportTest {
             val editor = EditorSession(scene) { ScenePersistence.apply(scene, it, assets) }
             editor.create(ScenePersistence.buildObject(Prefabs.instantiate(prefab(project, model), link), assets))
             editor.commit()
-            scene.objects().first { it.name == "Floor" }.transform.position.set(5f, 5f, 5f)
+            scene
+                .objects()
+                .first { it.name == "Floor" }
+                .transform.position
+                .set(5f, 5f, 5f)
             editor.commit()
-            val edited = GltfFixtures.ROOM.map { if (it.name == "Wall") it.copy(extra = "\"translation\":[0,7,0]", mesh = true) else it }.toMutableList()
-            edited[0] = edited[0].copy(children = listOf(1, 2, 3)); edited.add(GltfFixtures.Node("Lamp", "\"translation\":[0,3,0]", mesh = true))
+            val edited =
+                GltfFixtures.ROOM
+                    .map {
+                        if (it.name ==
+                            "Wall"
+                        ) {
+                            it.copy(extra = "\"translation\":[0,7,0]", mesh = true)
+                        } else {
+                            it
+                        }
+                    }.toMutableList()
+            edited[0] = edited[0].copy(children = listOf(1, 2, 3))
+            edited.add(GltfFixtures.Node("Lamp", "\"translation\":[0,3,0]", mesh = true))
             GltfFixtures.writeExternal(folder, nodes = edited)
-            Files.setLastModifiedTime(folder.resolve("room.gltf"), java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 9_000))
+            Files.setLastModifiedTime(
+                folder.resolve("room.gltf"),
+                java.nio.file.attribute.FileTime.fromMillis(
+                    System.currentTimeMillis() + 9_000,
+                ),
+            )
             AssetReimporter.reimport(assets, editor, project.asset(model.id))
-            assertEquals(7f, scene.objects().first { it.name == "Wall" }.transform.position.y, 1e-4f)
+            assertEquals(
+                7f,
+                scene
+                    .objects()
+                    .first { it.name == "Wall" }
+                    .transform.position.y,
+                1e-4f,
+            )
             assertTrue(scene.objects().any { it.name == "Lamp" })
-            assertEquals(5f, scene.objects().first { it.name == "Floor" }.transform.position.x, 1e-4f)
+            assertEquals(
+                5f,
+                scene
+                    .objects()
+                    .first { it.name == "Floor" }
+                    .transform.position.x,
+                1e-4f,
+            )
         }
     }
 
     private class Factory : GraphicsResourceFactory {
-        override fun createMesh(data: MeshData): MeshResource = object : MeshResource {
-            override val min = Vector3f(0f)
-            override val max = Vector3f(1f)
-            override val color = data.color
-            override val importedTexture = data.importedTexture
-            override fun close() {}
-        }
-        override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
+        override fun createMesh(data: MeshData): MeshResource =
+            object : MeshResource {
+                override val min = Vector3f(0f)
+                override val max = Vector3f(1f)
+                override val color = data.color
+                override val importedTexture = data.importedTexture
+
+                override fun close() {}
+            }
+
+        override fun createTexture(filePath: String): TextureResource =
+            object : TextureResource {
+                override fun close() {}
+            }
+
         override fun createSkybox(filePaths: List<String>): SkyboxResource = error("Unexpected skybox")
     }
 }

@@ -9,8 +9,10 @@ import kotlin.test.assertNull
 class ClipSamplerTest {
     private val identity = listOf(0f, 0f, 0f, 1f)
 
-    private fun moveX(vararg keys: Pair<Float, Float>, interpolation: Interpolation = Interpolation.LINEAR) =
-        Track(position = keys.map { (t, x) -> Keyframe(t, listOf(x, 0f, 0f), interpolation) })
+    private fun moveX(
+        vararg keys: Pair<Float, Float>,
+        interpolation: Interpolation = Interpolation.LINEAR,
+    ) = Track(position = keys.map { (t, x) -> Keyframe(t, listOf(x, 0f, 0f), interpolation) })
 
     @Test fun `linear interpolation blends between keys and clamps outside them`() {
         val track = moveX(0f to 0f, 2f to 4f)

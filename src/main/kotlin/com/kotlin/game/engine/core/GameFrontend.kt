@@ -20,10 +20,11 @@ class GameFrontend(
     private val input: InputState,
     onSceneReplaced: () -> Unit,
 ) : Frontend {
-    override val session = EditorSession(scene) { file ->
-        ScenePersistence.apply(scene, file, assets)
-        onSceneReplaced()
-    }
+    override val session =
+        EditorSession(scene) { file ->
+            ScenePersistence.apply(scene, file, assets)
+            onSceneReplaced()
+        }
     override val isGame = true
 
     override fun start() {
@@ -34,7 +35,10 @@ class GameFrontend(
 
     override fun drawUi(deltaTime: Float) = Unit
 
-    override fun drawWorld(width: Int, height: Int) {
+    override fun drawWorld(
+        width: Int,
+        height: Int,
+    ) {
         camera.updateProjection(width, height)
         graphics.resetStats()
         graphics.render(SceneRenderView.of(scene, assets::skybox), camera)

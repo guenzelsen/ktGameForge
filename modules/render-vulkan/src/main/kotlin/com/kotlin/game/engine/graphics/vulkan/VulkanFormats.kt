@@ -12,21 +12,23 @@ internal object VulkanFormats {
     private val CAPTURE_FORMATS = SRGB_FORMATS + setOf(VK10.VK_FORMAT_B8G8R8A8_UNORM, VK10.VK_FORMAT_R8G8B8A8_UNORM)
 
     /** Swapchain formats in preference order; the hardware sRGB encode is preferred over shader encoding. */
-    val PREFERRED_PRESENT_FORMATS = listOf(
-        VK10.VK_FORMAT_B8G8R8A8_SRGB,
-        VK10.VK_FORMAT_R8G8B8A8_SRGB,
-        VK10.VK_FORMAT_B8G8R8A8_UNORM,
-        VK10.VK_FORMAT_R8G8B8A8_UNORM,
-    )
+    val PREFERRED_PRESENT_FORMATS =
+        listOf(
+            VK10.VK_FORMAT_B8G8R8A8_SRGB,
+            VK10.VK_FORMAT_R8G8B8A8_SRGB,
+            VK10.VK_FORMAT_B8G8R8A8_UNORM,
+            VK10.VK_FORMAT_R8G8B8A8_UNORM,
+        )
 
     /** Depth-only format of the directional shadow map; sampled by the scene shader. */
     const val SHADOW_FORMAT = VK10.VK_FORMAT_D32_SFLOAT
 
     /** Depth-stencil formats for the scene target in preference order; the stencil drives selection outlines. */
-    val PREFERRED_DEPTH_STENCIL_FORMATS = listOf(
-        VK10.VK_FORMAT_D32_SFLOAT_S8_UINT,
-        VK10.VK_FORMAT_D24_UNORM_S8_UINT,
-    )
+    val PREFERRED_DEPTH_STENCIL_FORMATS =
+        listOf(
+            VK10.VK_FORMAT_D32_SFLOAT_S8_UINT,
+            VK10.VK_FORMAT_D24_UNORM_S8_UINT,
+        )
 
     /** Picks the first depth-stencil format that [supported] accepts as an optimal-tiling attachment. */
     fun chooseDepthStencil(supported: (Int) -> Boolean): Int =

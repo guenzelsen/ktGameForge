@@ -47,22 +47,38 @@ object SampleGenerator {
             SampleTextures.write(SampleTextures.crateNormal(), work.resolve(CRATE_NORMAL))
             SampleTextures.write(SampleTextures.stone(), work.resolve(PROP_STONE))
             SampleTextures.write(SampleTextures.stoneNormal(), work.resolve(PROP_STONE_NORMAL))
-            val textures = listOf(STONE, STONE_NORMAL, CRATE, CRATE_NORMAL).associateWith { name ->
-                project.reference(project.assets.firstOrNull { it.name == name } ?: project.importTexture(work.resolve(name)))
-            }
-            val materials = RoomMaterials(textures.getValue(STONE), textures.getValue(STONE_NORMAL), textures.getValue(CRATE), textures.getValue(CRATE_NORMAL))
+            val textures =
+                listOf(STONE, STONE_NORMAL, CRATE, CRATE_NORMAL).associateWith { name ->
+                    project.reference(project.assets.firstOrNull { it.name == name } ?: project.importTexture(work.resolve(name)))
+                }
+            val materials =
+                RoomMaterials(
+                    textures.getValue(STONE),
+                    textures.getValue(STONE_NORMAL),
+                    textures.getValue(CRATE),
+                    textures.getValue(CRATE_NORMAL),
+                )
             val props = importProps(project, work)
             val rooms = SampleRooms(materials, props)
             val generated = rooms.build()
             val scene = SceneFiles.read(project.startupScene)
-            val kept = scene.objects.filterNot { it.name in removedFinishObjects || it.name in generatedNames || it.name.startsWith(GENERATED_PREFIX) }
+            val kept =
+                scene.objects.filterNot {
+                    it.name in removedFinishObjects ||
+                        it.name in generatedNames ||
+                        it.name.startsWith(GENERATED_PREFIX)
+                }
             val exit = scene.objects.first { it.name == "Final exit" }
             val finish = generated.objects.firstOrNull { it.name == "Final exit" }?.let { exit.copy(position = it.position) } ?: exit
             val midpoint = kept.first { it.name == "Midpoint checkpoint" }
-            val settings = (scene.settings ?: SceneSettings()).copy(
-                objectives = objectives(kept, midpoint, generated),
-                exitText = "All gates are open. Reach the blue exit.",
-                fogEnabled = true, fogStart = 22f, fogEnd = 75f)
+            val settings =
+                (scene.settings ?: SceneSettings()).copy(
+                    objectives = objectives(kept, midpoint, generated),
+                    exitText = "All gates are open. Reach the blue exit.",
+                    fogEnabled = true,
+                    fogStart = 22f,
+                    fogEnd = 75f,
+                )
             val withoutExit = generated.objects.filterNot { it.name == "Final exit" }
             SceneFiles.write(project.startupScene, scene.copy(objects = kept + withoutExit + finish, settings = settings))
         } finally {
@@ -73,7 +89,11 @@ object SampleGenerator {
     /** The catalog name an imported prop gets: its file name without extension. */
     private fun fileStem(name: String) = name.replace(' ', '-').lowercase()
 
-    private fun objectives(kept: List<ObjectFile>, midpoint: ObjectFile, generated: GeneratedRooms): List<ObjectiveSettings> {
+    private fun objectives(
+        kept: List<ObjectFile>,
+        midpoint: ObjectFile,
+        generated: GeneratedRooms,
+    ): List<ObjectiveSettings> {
         val roomGates = kept.filter { it.name.startsWith("Puzzle room") }.map { room -> room.children.first { it.name == "Gate" }.id }
         return listOf(
             ObjectiveSettings("Room 1: place the crate on the green plate to open the gate.", roomGates[0], midpoint.id),
@@ -85,28 +105,58 @@ object SampleGenerator {
     }
 
     /** Imports the glTF props (once per name) and returns factories for fresh linked instances. */
-    private fun importProps(project: Project, work: Path): Map<String, () -> ObjectFile> {
-        val definitions = mapOf(
-            "Stone pillar" to PropPart("Pillar", children = listOf(
-                PropPart("Base", listOf(0f, 0.2f, 0f), listOf(1.1f, 0.4f, 1.1f)),
-                PropPart("Shaft", listOf(0f, 2.5f, 0f), listOf(0.7f, 4.2f, 0.7f)),
-                PropPart("Capital", listOf(0f, 4.8f, 0f), listOf(1.1f, 0.4f, 1.1f)))),
-            "Lamp post" to PropPart("Lamp", children = listOf(
-                PropPart("Post", listOf(0f, 1.1f, 0f), listOf(0.15f, 2.2f, 0.15f)),
-                PropPart("Head", listOf(0f, 2.35f, 0f), listOf(0.5f, 0.3f, 0.5f)))),
-            "Crate pile" to PropPart("Pile", children = listOf(
-                PropPart("Bottom left", listOf(-0.55f, 0.5f, 0f), listOf(1f, 1f, 1f)),
-                PropPart("Bottom right", listOf(0.55f, 0.5f, 0f), listOf(1f, 1f, 1f)),
-                PropPart("Top", listOf(0f, 1.5f, 0f), listOf(1f, 1f, 1f)))),
-        )
+    private fun importProps(
+        project: Project,
+        work: Path,
+    ): Map<String, () -> ObjectFile> {
+        val definitions =
+            mapOf(
+                "Stone pillar" to
+                    PropPart(
+                        "Pillar",
+                        children =
+                            listOf(
+                                PropPart("Base", listOf(0f, 0.2f, 0f), listOf(1.1f, 0.4f, 1.1f)),
+                                PropPart("Shaft", listOf(0f, 2.5f, 0f), listOf(0.7f, 4.2f, 0.7f)),
+                                PropPart("Capital", listOf(0f, 4.8f, 0f), listOf(1.1f, 0.4f, 1.1f)),
+                            ),
+                    ),
+                "Lamp post" to
+                    PropPart(
+                        "Lamp",
+                        children =
+                            listOf(
+                                PropPart("Post", listOf(0f, 1.1f, 0f), listOf(0.15f, 2.2f, 0.15f)),
+                                PropPart("Head", listOf(0f, 2.35f, 0f), listOf(0.5f, 0.3f, 0.5f)),
+                            ),
+                    ),
+                "Crate pile" to
+                    PropPart(
+                        "Pile",
+                        children =
+                            listOf(
+                                PropPart("Bottom left", listOf(-0.55f, 0.5f, 0f), listOf(1f, 1f, 1f)),
+                                PropPart("Bottom right", listOf(0.55f, 0.5f, 0f), listOf(1f, 1f, 1f)),
+                                PropPart("Top", listOf(0f, 1.5f, 0f), listOf(1f, 1f, 1f)),
+                            ),
+                    ),
+            )
         return definitions.mapValues { (name, root) ->
             val existing = project.assets.firstOrNull { it.name == fileStem(name) && it.type == ProjectFiles.MODEL }
-            val model: ProjectAsset = existing ?: project.importModel(
-                PropModels.write(work.resolve(fileStem(name)), fileStem(name), root, PROP_STONE, PROP_STONE_NORMAL).also {
-                    Files.copy(work.resolve(PROP_STONE), it.parent.resolve(PROP_STONE))
-                    Files.copy(work.resolve(PROP_STONE_NORMAL), it.parent.resolve(PROP_STONE_NORMAL))
-                }).let { imported -> project.assets.first { it.id == imported.id } }
-            val prefab = project.asset(requireNotNull(project.asset(model.id).settings[ModelImportOptions.PREFAB]) { "Prop '$name' produced no prefab" })
+            val model: ProjectAsset =
+                existing ?: project
+                    .importModel(
+                        PropModels.write(work.resolve(fileStem(name)), fileStem(name), root, PROP_STONE, PROP_STONE_NORMAL).also {
+                            Files.copy(work.resolve(PROP_STONE), it.parent.resolve(PROP_STONE))
+                            Files.copy(work.resolve(PROP_STONE_NORMAL), it.parent.resolve(PROP_STONE_NORMAL))
+                        },
+                    ).let { imported -> project.assets.first { it.id == imported.id } }
+            val prefab =
+                project.asset(
+                    requireNotNull(project.asset(model.id).settings[ModelImportOptions.PREFAB]) {
+                        "Prop '$name' produced no prefab"
+                    },
+                )
             val file: SceneFile = SceneFiles.read(project.resolve(prefab.path))
             val reference = project.reference(prefab);
             { Prefabs.instantiate(file, reference) }

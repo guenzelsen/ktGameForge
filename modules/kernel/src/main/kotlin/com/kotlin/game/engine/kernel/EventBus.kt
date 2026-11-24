@@ -7,7 +7,10 @@ class EventBus {
     private val handlers = HashMap<KClass<*>, MutableList<(Any) -> Unit>>()
 
     /** Calls [handler] for every published event of type [T]. */
-    fun <T : Any> subscribe(type: KClass<T>, handler: (T) -> Unit) {
+    fun <T : Any> subscribe(
+        type: KClass<T>,
+        handler: (T) -> Unit,
+    ) {
         @Suppress("UNCHECKED_CAST")
         handlers.getOrPut(type) { mutableListOf() }.add { handler(it as T) }
     }

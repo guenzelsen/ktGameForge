@@ -14,25 +14,40 @@ interface InputState {
     fun update()
 
     /** Returns whether [key] is down. */
-    fun isKeyPressed(key: Int, guiCaptures: Boolean = false): Boolean
+    fun isKeyPressed(
+        key: Int,
+        guiCaptures: Boolean = false,
+    ): Boolean
 
     /** Returns whether [key] went down this frame. */
-    fun isKeyJustPressed(key: Int, guiCaptures: Boolean = false): Boolean
+    fun isKeyJustPressed(
+        key: Int,
+        guiCaptures: Boolean = false,
+    ): Boolean
 
     /** Reports a new Escape key press. */
     fun isEscapeJustPressed(): Boolean
 
     /** Returns whether a mouse [button] is down. */
-    fun isMouseButtonPressed(button: Int, guiCaptures: Boolean = false): Boolean
+    fun isMouseButtonPressed(
+        button: Int,
+        guiCaptures: Boolean = false,
+    ): Boolean
 
     /** Returns whether a mouse [button] went down this frame. */
-    fun isMouseButtonJustPressed(button: Int, guiCaptures: Boolean = false): Boolean
+    fun isMouseButtonJustPressed(
+        button: Int,
+        guiCaptures: Boolean = false,
+    ): Boolean
 
     /** Reports a new primary mouse button press. */
     fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean = false): Boolean
 
     /** Applies mouse movement to [camera] when [allowRotation] is true. */
-    fun updateMouse(camera: Camera, allowRotation: Boolean)
+    fun updateMouse(
+        camera: Camera,
+        allowRotation: Boolean,
+    )
 
     /** Captures or releases the cursor. */
     fun setCursorMode(locked: Boolean)

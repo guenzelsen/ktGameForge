@@ -4,8 +4,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class EventBusTest {
-    private data class Ping(val value: Int)
-    private data class Pong(val value: Int)
+    private data class Ping(
+        val value: Int,
+    )
+
+    private data class Pong(
+        val value: Int,
+    )
 
     @Test
     fun `handlers receive only events of their type in subscription order`() {

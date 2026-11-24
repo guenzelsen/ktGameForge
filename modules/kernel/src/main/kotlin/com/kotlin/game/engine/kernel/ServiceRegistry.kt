@@ -7,7 +7,10 @@ class ServiceRegistry {
     private val services = HashMap<KClass<*>, Any>()
 
     /** Registers [service] under [type], replacing an earlier registration. */
-    fun <T : Any> register(type: KClass<T>, service: T) {
+    fun <T : Any> register(
+        type: KClass<T>,
+        service: T,
+    ) {
         services[type] = service
     }
 

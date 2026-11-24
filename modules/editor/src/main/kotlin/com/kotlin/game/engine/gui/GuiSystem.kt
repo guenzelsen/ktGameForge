@@ -10,7 +10,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** Manages the ImGui frame and input capture. */
-class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = true, val uiScale: Float = 1f) : AutoCloseable {
+class GuiSystem(
+    private val backend: GuiBackend,
+    private val editor: Boolean = true,
+    val uiScale: Float = 1f,
+) : AutoCloseable {
     private companion object {
         const val FONT_SIZE = 16f
         const val MIN_UI_SCALE = 0.75f
@@ -33,9 +37,14 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
         io.addConfigFlags(ImGuiConfigFlags.DockingEnable)
 
         ImGui.styleColorsDark()
-        fontFile = javaClass.getResourceAsStream("/fonts/NotoSans-Regular.ttf")?.use { font ->
-            Files.createTempFile("kge-editor-font-", ".ttf").also { Files.copy(font, it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
-        }
+        fontFile =
+            javaClass.getResourceAsStream("/fonts/NotoSans-Regular.ttf")?.use { font ->
+                Files
+                    .createTempFile(
+                        "kge-editor-font-",
+                        ".ttf",
+                    ).also { Files.copy(font, it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+            }
         fontFile?.let { io.fonts.addFontFromFileTTF(it.toString(), FONT_SIZE * uiScale) }
         val style = ImGui.getStyle()
         style.setWindowPadding(10f, 9f)
@@ -61,21 +70,21 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
     }
 
     /** Reports whether the UI currently owns keyboard input. */
-    fun capturesKeyboard(): Boolean {
-        return ImGui.getIO().wantCaptureKeyboard
-    }
+    fun capturesKeyboard(): Boolean = ImGui.getIO().wantCaptureKeyboard
 
     /** Reports whether the UI currently owns pointer input. */
-    fun capturesMouse(): Boolean {
-        return ImGui.getIO().wantCaptureMouse
-    }
+    fun capturesMouse(): Boolean = ImGui.getIO().wantCaptureMouse
 
     /** Begins a new ImGui frame after updating input. */
-    fun update(deltaTime: Float, beforeNewFrame: () -> Unit = {}) {
+    fun update(
+        deltaTime: Float,
+        beforeNewFrame: () -> Unit = {},
+    ) {
         backend.beginFrame()
         beforeNewFrame()
         ImGui.newFrame()
-        imgui.extension.imguizmo.ImGuizmo.beginFrame()
+        imgui.extension.imguizmo.ImGuizmo
+            .beginFrame()
         if (!editor) return
         val dock = ImGui.dockSpaceOverViewport()
         if (!layoutInitialized) {
@@ -112,10 +121,18 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
     }
 
     /** Displays a backend viewport surface in the active ImGui panel. */
-    fun image(surface: ViewportSurface, width: Float, height: Float) = backend.image(surface, width, height)
+    fun image(
+        surface: ViewportSurface,
+        width: Float,
+        height: Float,
+    ) = backend.image(surface, width, height)
 
     /** Displays a backend texture in the active ImGui panel. */
-    fun image(texture: TextureResource, width: Float, height: Float) = backend.image(texture, width, height)
+    fun image(
+        texture: TextureResource,
+        width: Float,
+        height: Float,
+    ) = backend.image(texture, width, height)
 
     /** Releases resources owned by this instance. */
     override fun close() {
@@ -135,7 +152,9 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
     }
 
     /** Disables saved UI layout for deterministic smoke runs. */
-    fun disableIniPersistence() { ImGui.getIO().setIniFilename(null) }
+    fun disableIniPersistence() {
+        ImGui.getIO().setIniFilename(null)
+    }
 
     /** Rebuilds the default workspace and replaces the saved layout. */
     fun resetLayout() {
@@ -151,7 +170,10 @@ class GuiSystem(private val backend: GuiBackend, private val editor: Boolean = t
     fun framebufferHeight(): Int = (ImGui.getIO().displaySizeY * ImGui.getIO().displayFramebufferScaleY).toInt()
 
     /** Shows a simple diagnostic panel during a frame. */
-    fun showError(title: String, message: String) {
+    fun showError(
+        title: String,
+        message: String,
+    ) {
         ImGui.begin(title)
         ImGui.textWrapped(message)
         ImGui.end()

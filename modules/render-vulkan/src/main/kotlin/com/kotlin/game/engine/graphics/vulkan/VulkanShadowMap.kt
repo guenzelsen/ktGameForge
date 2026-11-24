@@ -30,23 +30,29 @@ internal class VulkanShadowMap(
             depth = VulkanDepthImage(device, physicalDevice, VulkanFormats.SHADOW_FORMAT, resolution, resolution, sampled = true)
             MemoryStack.stackPush().use { stack ->
                 val output = stack.mallocLong(1)
-                val framebufferInfo = VkFramebufferCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)
-                    .renderPass(renderPass)
-                    .pAttachments(stack.longs(checkNotNull(depth).imageView))
-                    .width(resolution).height(resolution).layers(1)
+                val framebufferInfo =
+                    VkFramebufferCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)
+                        .renderPass(renderPass)
+                        .pAttachments(stack.longs(checkNotNull(depth).imageView))
+                        .width(resolution)
+                        .height(resolution)
+                        .layers(1)
                 result(VK10.vkCreateFramebuffer(device, framebufferInfo, null, output), "create shadow framebuffer")
                 framebuffer = output[0]
-                val samplerInfo = VkSamplerCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO)
-                    .magFilter(VK10.VK_FILTER_NEAREST)
-                    .minFilter(VK10.VK_FILTER_NEAREST)
-                    .mipmapMode(VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST)
-                    .addressModeU(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
-                    .addressModeV(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
-                    .addressModeW(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
-                    .borderColor(VK10.VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE)
-                    .maxLod(0f)
+                val samplerInfo =
+                    VkSamplerCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO)
+                        .magFilter(VK10.VK_FILTER_NEAREST)
+                        .minFilter(VK10.VK_FILTER_NEAREST)
+                        .mipmapMode(VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST)
+                        .addressModeU(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
+                        .addressModeV(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
+                        .addressModeW(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER)
+                        .borderColor(VK10.VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE)
+                        .maxLod(0f)
                 result(VK10.vkCreateSampler(device, samplerInfo, null, output), "create shadow sampler")
                 sampler = output[0]
             }
@@ -65,7 +71,10 @@ internal class VulkanShadowMap(
         framebuffer = VK10.VK_NULL_HANDLE
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

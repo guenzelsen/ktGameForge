@@ -32,17 +32,26 @@ class LinkedRoomsCourseTest {
     }
 
     private fun withSample(block: (Scene) -> Unit) {
-        AssetManager(object : GraphicsResourceFactory {
-            override fun createMesh(data: MeshData): MeshResource = object : MeshResource {
-                override val min = Vector3f(-0.5f)
-                override val max = Vector3f(0.5f)
-                override val color = data.color
-                override val importedTexture = data.importedTexture
-                override fun close() {}
-            }
-            override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
-            override fun createSkybox(filePaths: List<String>): SkyboxResource = error("No skybox in the sample")
-        }).use { assets ->
+        AssetManager(
+            object : GraphicsResourceFactory {
+                override fun createMesh(data: MeshData): MeshResource =
+                    object : MeshResource {
+                        override val min = Vector3f(-0.5f)
+                        override val max = Vector3f(0.5f)
+                        override val color = data.color
+                        override val importedTexture = data.importedTexture
+
+                        override fun close() {}
+                    }
+
+                override fun createTexture(filePath: String): TextureResource =
+                    object : TextureResource {
+                        override fun close() {}
+                    }
+
+                override fun createSkybox(filePaths: List<String>): SkyboxResource = error("No skybox in the sample")
+            },
+        ).use { assets ->
             assets.project = ProjectFiles.open(Path.of("samples/linked-rooms"))
             val file = SceneFiles.read(assets.project!!.startupScene)
             val scene = Scene()
@@ -54,35 +63,42 @@ class LinkedRoomsCourseTest {
 
     private fun feet(scene: Scene) = scene.player.position.y - EYE_HEIGHT
 
-    private fun stepFor(scene: Scene, seconds: Float, onStep: () -> Unit = {}) {
+    private fun stepFor(
+        scene: Scene,
+        seconds: Float,
+        onStep: () -> Unit = {},
+    ) {
         repeat((seconds / STEP_SECONDS).toInt()) {
             scene.update(STEP_SECONDS)
             onStep()
         }
     }
 
-    @Test fun `course ramp and stairs are walkable from the first room`() = withSample { scene ->
-        scene.player.teleport(Vector3f(0f, EYE_HEIGHT, 6f))
-        scene.player.intent.walk.set(0f, 0f, WALK_SPEED)
-        var highestOnRamp = 0f
-        var highestOnStairs = 0f
-        stepFor(scene, 10f) {
-            val z = scene.player.position.z
-            if (z in 13f..16f) highestOnRamp = maxOf(highestOnRamp, feet(scene))
-            if (z in 18f..24f) highestOnStairs = maxOf(highestOnStairs, feet(scene))
+    @Test fun `course ramp and stairs are walkable from the first room`() =
+        withSample { scene ->
+            scene.player.teleport(Vector3f(0f, EYE_HEIGHT, 6f))
+            scene.player.intent.walk
+                .set(0f, 0f, WALK_SPEED)
+            var highestOnRamp = 0f
+            var highestOnStairs = 0f
+            stepFor(scene, 10f) {
+                val z = scene.player.position.z
+                if (z in 13f..16f) highestOnRamp = maxOf(highestOnRamp, feet(scene))
+                if (z in 18f..24f) highestOnStairs = maxOf(highestOnStairs, feet(scene))
+            }
+            assertTrue(highestOnRamp >= RAMP_TOP - HEIGHT_TOLERANCE, "ramp top not reached, highest $highestOnRamp")
+            assertTrue(highestOnStairs >= STAIR_TOP - HEIGHT_TOLERANCE, "stairs top not reached, highest $highestOnStairs")
         }
-        assertTrue(highestOnRamp >= RAMP_TOP - HEIGHT_TOLERANCE, "ramp top not reached, highest $highestOnRamp")
-        assertTrue(highestOnStairs >= STAIR_TOP - HEIGHT_TOLERANCE, "stairs top not reached, highest $highestOnStairs")
-    }
 
-    @Test fun `course platform carries the player across`() = withSample { scene ->
-        val platform = scene.objects().first { it.name == "Course moving platform" }
-        val startX = platform.transform.position.x
-        scene.player.teleport(Vector3f(startX, STAIR_TOP + EYE_HEIGHT, platform.transform.position.z))
-        stepFor(scene, PLATFORM_SECONDS)
-        // The player starts at the platform's centre and must stay there while the platform slides along x.
-        assertTrue(platform.transform.position.x - startX > MINIMUM_PLATFORM_TRAVEL, "platform did not move")
-        assertEquals(platform.transform.position.x, scene.player.position.x, PLATFORM_TOLERANCE, "player not carried")
-        assertEquals(STAIR_TOP, feet(scene), HEIGHT_TOLERANCE, "player left the platform")
-    }
+    @Test fun `course platform carries the player across`() =
+        withSample { scene ->
+            val platform = scene.objects().first { it.name == "Course moving platform" }
+            val startX = platform.transform.position.x
+            scene.player.teleport(Vector3f(startX, STAIR_TOP + EYE_HEIGHT, platform.transform.position.z))
+            stepFor(scene, PLATFORM_SECONDS)
+            // The player starts at the platform's centre and must stay there while the platform slides along x.
+            assertTrue(platform.transform.position.x - startX > MINIMUM_PLATFORM_TRAVEL, "platform did not move")
+            assertEquals(platform.transform.position.x, scene.player.position.x, PLATFORM_TOLERANCE, "player not carried")
+            assertEquals(STAIR_TOP, feet(scene), HEIGHT_TOLERANCE, "player left the platform")
+        }
 }

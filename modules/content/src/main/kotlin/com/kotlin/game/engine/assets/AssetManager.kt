@@ -15,7 +15,9 @@ import com.kotlin.game.engine.scene.MeshRenderer
 import com.kotlin.game.engine.scene.Scene
 
 /** Owns all GPU resources referenced by scene objects. Close after the final scene is discarded. */
-class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseable {
+class AssetManager(
+    private val graphics: GraphicsResourceFactory,
+) : AutoCloseable {
     private val models = HashMap<String, List<MeshResource>>()
     private val meshNames = HashMap<String, List<String>>()
     private val previews = HashMap<String, List<MeshData>>()
@@ -28,21 +30,28 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     private val source = AssetSource()
     var project: Project?
         get() = source.project
-        set(value) { source.project = value }
+        set(value) {
+            source.project = value
+        }
 
     private fun key(reference: String): String = source.key(reference)
 
     /** Loads and caches one mesh from a model asset. */
-    fun model(path: String, mesh: Int, meshName: String? = null): MeshResource {
+    fun model(
+        path: String,
+        mesh: Int,
+        meshName: String? = null,
+    ): MeshResource {
         val cacheKey = key(path)
-        val parts = models.getOrPut(cacheKey) {
-            val data = source.model(path)
-            val names = stableMeshNames(data)
-            val recorded = if (path.startsWith("asset:")) project!!.asset(path.removePrefix("asset:")).meshNames else emptyList()
-            require(recorded.isEmpty() || recorded == names) { "Model meshes changed for '$path'; reimport explicitly" }
-            meshNames[cacheKey] = names
-            uploadMeshes(data).also { previews[cacheKey] = data }
-        }
+        val parts =
+            models.getOrPut(cacheKey) {
+                val data = source.model(path)
+                val names = stableMeshNames(data)
+                val recorded = if (path.startsWith("asset:")) project!!.asset(path.removePrefix("asset:")).meshNames else emptyList()
+                require(recorded.isEmpty() || recorded == names) { "Model meshes changed for '$path'; reimport explicitly" }
+                meshNames[cacheKey] = names
+                uploadMeshes(data).also { previews[cacheKey] = data }
+            }
         val index = if (meshName == null) mesh else meshNames.getValue(cacheKey).indexOf(meshName)
         require(index in parts.indices) { "Model '$path' has no mesh '${meshName ?: mesh}'" }
         return parts[index]
@@ -63,54 +72,113 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     /** Builds a hierarchy containing every mesh in a model. */
     fun modelObject(path: String): GameObject {
         model(path, 0)
-        val name = if (path.startsWith("asset:")) project!!.asset(path.removePrefix("asset:")).name else path.substringAfterLast('/').substringBeforeLast('.')
+        val name =
+            if (path.startsWith(
+                    "asset:",
+                )
+            ) {
+                project!!.asset(path.removePrefix("asset:")).name
+            } else {
+                path.substringAfterLast('/').substringBeforeLast('.')
+            }
         return GameObject(null, name = name).also { root ->
             val cacheKey = key(path)
             models.getValue(cacheKey).forEachIndexed { index, mesh ->
-                root.addChild(GameObject(mesh, name = "Mesh $index").also {
-                    it.geometryRef = GeometryFile(GeometryTypes.MODEL, path, index, meshName = if (path.startsWith("asset:")) meshNames.getValue(cacheKey)[index] else null)
-                    val texturePath = importedTexture(path, mesh)
-                    it.textureRef = texturePath; it.texture = texturePath?.let(::texture)
-                    val normalPath = importedNormalTexture(path, mesh)
-                    val center = org.joml.Vector3f(mesh.min).add(mesh.max).mul(0.5f)
-                    val half = org.joml.Vector3f(mesh.max).sub(mesh.min).mul(0.5f)
-                    it.setComponents(listOf(ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = texturePath, normalTexture = normalPath, color = listOf(mesh.color.x, mesh.color.y, mesh.color.z)),
-                        ComponentFile(type = ComponentTypes.COLLIDER, center = listOf(center.x, center.y, center.z), halfExtents = listOf(half.x.coerceAtLeast(0.01f), half.y.coerceAtLeast(0.01f), half.z.coerceAtLeast(0.01f)))))
-                })
+                root.addChild(
+                    GameObject(mesh, name = "Mesh $index").also {
+                        it.geometryRef =
+                            GeometryFile(
+                                GeometryTypes.MODEL,
+                                path,
+                                index,
+                                meshName = if (path.startsWith("asset:")) meshNames.getValue(cacheKey)[index] else null,
+                            )
+                        val texturePath = importedTexture(path, mesh)
+                        it.textureRef = texturePath
+                        it.texture = texturePath?.let(::texture)
+                        val normalPath = importedNormalTexture(path, mesh)
+                        val center =
+                            org.joml
+                                .Vector3f(mesh.min)
+                                .add(mesh.max)
+                                .mul(0.5f)
+                        val half =
+                            org.joml
+                                .Vector3f(mesh.max)
+                                .sub(mesh.min)
+                                .mul(0.5f)
+                        it.setComponents(
+                            listOf(
+                                ComponentFile(
+                                    type = ComponentTypes.MESH_RENDERER,
+                                    texture = texturePath,
+                                    normalTexture = normalPath,
+                                    color = listOf(mesh.color.x, mesh.color.y, mesh.color.z),
+                                ),
+                                ComponentFile(
+                                    type = ComponentTypes.COLLIDER,
+                                    center = listOf(center.x, center.y, center.z),
+                                    halfExtents =
+                                        listOf(
+                                            half.x.coerceAtLeast(0.01f),
+                                            half.y.coerceAtLeast(0.01f),
+                                            half.z.coerceAtLeast(0.01f),
+                                        ),
+                                ),
+                            ),
+                        )
+                    },
+                )
             }
         }
     }
 
     /** Returns the cached built-in cube mesh. */
-    fun cube(): MeshResource = models.getOrPut("builtin:cube") {
-        listOf(graphics.createMesh(MeshData(Data.vertices, Data.textCoords, Data.normals, Data.indices)))
-    }.single()
+    fun cube(): MeshResource =
+        models
+            .getOrPut("builtin:cube") {
+                listOf(graphics.createMesh(MeshData(Data.vertices, Data.textCoords, Data.normals, Data.indices)))
+            }.single()
 
     /** Returns the cached built-in ramp mesh, which matches a ramp collider with half-extents 0.5. */
-    fun wedge(): MeshResource = models.getOrPut("builtin:wedge") {
-        listOf(graphics.createMesh(Data.generateWedgeMesh()))
-    }.single()
+    fun wedge(): MeshResource =
+        models
+            .getOrPut("builtin:wedge") {
+                listOf(graphics.createMesh(Data.generateWedgeMesh()))
+            }.single()
 
     /** Returns a cached floor mesh of the requested size. */
     fun floor(size: Float): MeshResource = floors.getOrPut(size) { graphics.createMesh(Data.generateFloorMesh(size)) }
+
     /** Loads and caches a texture asset. */
     fun texture(path: String): TextureResource = textures.getOrPut(key(path)) { graphics.createTexture(source.file(path).toString()) }
+
     /** Loads and caches a tangent-space normal map, which backends keep out of sRGB decoding. */
     fun normalTexture(path: String): TextureResource = normalMaps.getOrPut(key(path)) { graphics.createNormalMap(source.file(path).toString()) }
+
     /** Loads and caches the six faces of a skybox. */
     fun skybox(paths: List<String>): SkyboxResource = skyboxes.getOrPut(paths.map(::key)) { graphics.createSkybox(paths.map { source.file(it).toString() }) }
 
     /** Resolves a model's normal map to an asset path. */
-    fun importedNormalTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedNormalTexture?.let { source.importedTexture(modelPath, it) }
+    fun importedNormalTexture(
+        modelPath: String,
+        mesh: MeshResource,
+    ): String? = mesh.importedNormalTexture?.let { source.importedTexture(modelPath, it) }
 
     /** Resolves a model material texture to an asset path. */
-    fun importedTexture(modelPath: String, mesh: MeshResource): String? = mesh.importedTexture?.let { source.importedTexture(modelPath, it) }
+    fun importedTexture(
+        modelPath: String,
+        mesh: MeshResource,
+    ): String? = mesh.importedTexture?.let { source.importedTexture(modelPath, it) }
 
     /**
      * Replaces live resources only after loading and uploading the complete asset succeeds. Call on the graphics thread.
      * Returns warnings about imported data that is stored but not rendered yet (metallic-roughness and emissive maps).
      */
-    fun reimport(reference: String, scene: Scene): List<String> {
+    fun reimport(
+        reference: String,
+        scene: Scene,
+    ): List<String> {
         require(reference.startsWith("asset:")) { "Reimport needs a project asset" }
         val active = requireNotNull(project)
         val asset = active.asset(reference.removePrefix("asset:"))
@@ -121,13 +189,23 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             if (textures.containsKey(cacheKey) || !usedAsNormalMap) {
                 val replacement = graphics.createTexture(source.file(reference).toString())
                 val previous = textures.put(cacheKey, replacement)
-                scene.objects().filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }.forEach { it.texture = replacement }
+                scene
+                    .objects()
+                    .filter {
+                        it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference
+                    }.forEach {
+                        it.texture =
+                            replacement
+                    }
                 if (previous != null) retiredTextures.add(previous)
             }
             if (usedAsNormalMap) {
                 val normalReplacement = graphics.createNormalMap(source.file(reference).toString())
                 val previousNormal = normalMaps.put(cacheKey, normalReplacement)
-                scene.objects().filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }.forEach { it.normalTexture = normalReplacement }
+                scene.objects().filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }.forEach {
+                    it.normalTexture =
+                        normalReplacement
+                }
                 if (previousNormal != null) retiredTextures.add(previousNormal)
             }
             collectUnused(scene)
@@ -137,31 +215,49 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
             val data = loaded.meshes
             val names = stableMeshNames(data)
             val oldNames = asset.meshNames.ifEmpty { meshNames[cacheKey].orEmpty() }
-            require(oldNames.isEmpty() || names.containsAll(oldNames)) { "Model meshes removed or renamed in '${asset.name}': expected $oldNames, found $names" }
+            require(oldNames.isEmpty() || names.containsAll(oldNames)) {
+                "Model meshes removed or renamed in '${asset.name}': expected $oldNames, found $names"
+            }
             val affected = scene.objects().filter { it.geometryRef?.path == reference }
-            require(oldNames == names || affected.all { it.geometryRef?.meshName != null }) { "Model mesh order changed but a scene reference has no mesh name" }
+            require(
+                oldNames == names ||
+                    affected.all {
+                        it.geometryRef?.meshName != null
+                    },
+            ) { "Model mesh order changed but a scene reference has no mesh name" }
             active.catalogTextures(asset, loaded)
-            val materialUpdates = affected.map { obj ->
-                val geometry = obj.geometryRef!!
-                val index = geometry.meshName?.let(names::indexOf) ?: geometry.mesh!!
-                val newTexture = data[index].importedTexture?.let { source.importedTexture(reference, it) }
-                newTexture?.let { source.file(it) }
-                val oldTexture = obj.mesh?.importedTexture?.let { source.importedTexture(reference, it) }
-                val oldColor = obj.mesh?.color?.let { listOf(it.x, it.y, it.z) }
-                val newNormal = data[index].material?.normalTexture?.let { source.importedTexture(reference, it) }
-                newNormal?.let { source.file(it) }
-                val oldNormal = obj.mesh?.importedNormalTexture?.let { source.importedTexture(reference, it) }
-                MaterialUpdate(obj, oldTexture to newTexture, oldColor to listOf(data[index].color.x, data[index].color.y, data[index].color.z), oldNormal to newNormal)
-            }
-            val preparedNormals = materialUpdates.mapNotNull { (_, _, _, normals) ->
-                val (old, new) = normals
-                if (new != null && new != old) new else null
-            }.distinct().associateWith(::normalTexture)
-            val preparedTextures = materialUpdates.mapNotNull { (_, textures, _, _) ->
-                val (old, new) = textures
-                if (new != null && new != old) new else null
-            }
-                .distinct().associateWith(::texture)
+            val materialUpdates =
+                affected.map { obj ->
+                    val geometry = obj.geometryRef!!
+                    val index = geometry.meshName?.let(names::indexOf) ?: geometry.mesh!!
+                    val newTexture = data[index].importedTexture?.let { source.importedTexture(reference, it) }
+                    newTexture?.let { source.file(it) }
+                    val oldTexture = obj.mesh?.importedTexture?.let { source.importedTexture(reference, it) }
+                    val oldColor = obj.mesh?.color?.let { listOf(it.x, it.y, it.z) }
+                    val newNormal = data[index].material?.normalTexture?.let { source.importedTexture(reference, it) }
+                    newNormal?.let { source.file(it) }
+                    val oldNormal = obj.mesh?.importedNormalTexture?.let { source.importedTexture(reference, it) }
+                    MaterialUpdate(
+                        obj,
+                        oldTexture to newTexture,
+                        oldColor to listOf(data[index].color.x, data[index].color.y, data[index].color.z),
+                        oldNormal to newNormal,
+                    )
+                }
+            val preparedNormals =
+                materialUpdates
+                    .mapNotNull { (_, _, _, normals) ->
+                        val (old, new) = normals
+                        if (new != null && new != old) new else null
+                    }.distinct()
+                    .associateWith(::normalTexture)
+            val preparedTextures =
+                materialUpdates
+                    .mapNotNull { (_, textures, _, _) ->
+                        val (old, new) = textures
+                        if (new != null && new != old) new else null
+                    }.distinct()
+                    .associateWith(::texture)
             val replacement = uploadMeshes(data)
             val previous = models.put(cacheKey, replacement)
             meshNames[cacheKey] = names
@@ -209,15 +305,28 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
     fun collectUnused(scene: Scene) {
         val objects = scene.objects()
         retiredMeshes.removeIf { old ->
-            if (objects.any { it.mesh === old }) false else { old.close(); true }
+            if (objects.any { it.mesh === old }) {
+                false
+            } else {
+                old.close()
+                true
+            }
         }
         retiredTextures.removeIf { old ->
-            if (objects.any { it.texture === old || it.normalTexture === old }) false else { old.close(); true }
+            if (objects.any { it.texture === old || it.normalTexture === old }) {
+                false
+            } else {
+                old.close()
+                true
+            }
         }
     }
 
     /** Drops cached resources from a project after its scene has been replaced. */
-    fun releaseProject(previous: Project, scene: Scene) {
+    fun releaseProject(
+        previous: Project,
+        scene: Scene,
+    ) {
         val prefix = "${previous.root}:asset:"
         models.keys.filter { it.startsWith(prefix) }.forEach { key ->
             retiredMeshes.addAll(models.remove(key).orEmpty())
@@ -238,7 +347,9 @@ class AssetManager(private val graphics: GraphicsResourceFactory) : AutoCloseabl
 
     private fun stableMeshNames(data: List<MeshData>): List<String> {
         require(data.isNotEmpty()) { "Model contains no meshes" }
-        require(data.size == 1 || data.all { it.name.isNotBlank() }) { "Model has unnamed meshes; reimport would make mesh references ambiguous" }
+        require(
+            data.size == 1 || data.all { it.name.isNotBlank() },
+        ) { "Model has unnamed meshes; reimport would make mesh references ambiguous" }
         val names = data.map { mesh -> mesh.name.ifBlank { "mesh" } }
         require(names.distinct().size == names.size) { "Model has ambiguous mesh names: $names" }
         return names

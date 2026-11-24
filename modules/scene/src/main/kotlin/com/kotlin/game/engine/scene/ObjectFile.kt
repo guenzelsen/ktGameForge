@@ -13,5 +13,5 @@ data class ObjectFile(
     val children: List<ObjectFile> = emptyList(),
     val components: List<ComponentFile>? = null,
     val prefabSourceId: String? = null,
-    val prefabLink: PrefabLink? = null
+    val prefabLink: PrefabLink? = null,
 )

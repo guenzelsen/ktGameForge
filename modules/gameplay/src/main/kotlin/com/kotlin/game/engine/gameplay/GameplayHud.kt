@@ -7,17 +7,30 @@ import imgui.flag.ImGuiWindowFlags
 /** Draws status and controls during simulation. */
 object GameplayHud {
     /** Draws gameplay status and restart or exit controls. */
-    fun render(status: GameplayStatus, gameMode: Boolean, controls: String, prompt: String?, restart: () -> Unit, exit: () -> Unit) {
+    fun render(
+        status: GameplayStatus,
+        gameMode: Boolean,
+        controls: String,
+        prompt: String?,
+        restart: () -> Unit,
+        exit: () -> Unit,
+    ) {
         ImGui.setNextWindowPos(20f, 20f, imgui.flag.ImGuiCond.Always)
         ImGui.setNextWindowBgAlpha(0.8f)
-        ImGui.begin("Gameplay", ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking)
+        ImGui.begin(
+            "Gameplay",
+            ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking,
+        )
         ImGui.textWrapped(status.objective())
         prompt?.let(ImGui::text)
         ImGui.text(controls)
         ImGui.text("Click the view to play. Escape releases the pointer.")
         if (status.checkpointSpawn != null) ImGui.text("Checkpoint reached")
         if (ImGui.button("Restart${if (status.checkpointSpawn != null) " at checkpoint" else ""}")) restart()
-        if (gameMode) { ImGui.sameLine(); if (ImGui.button("Exit")) exit() }
+        if (gameMode) {
+            ImGui.sameLine()
+            if (ImGui.button("Exit")) exit()
+        }
         ImGui.end()
     }
 }

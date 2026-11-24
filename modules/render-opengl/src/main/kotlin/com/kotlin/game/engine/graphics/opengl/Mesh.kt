@@ -66,8 +66,8 @@ class Mesh(
         // Loop through the positions array (stride of 3: x, y, z)
         for (i in positions.indices step 3) {
             val x = positions[i]
-            val y = positions[i+1]
-            val z = positions[i+2]
+            val y = positions[i + 1]
+            val z = positions[i + 2]
 
             if (x < min.x) min.x = x
             if (x > max.x) max.x = x

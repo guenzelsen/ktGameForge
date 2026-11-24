@@ -31,8 +31,10 @@ class VulkanFormatsTest {
     @Test
     fun depthStencilFallsBackToD24WhenD32StencilIsUnsupported() {
         assertEquals(VK10.VK_FORMAT_D32_SFLOAT_S8_UINT, VulkanFormats.chooseDepthStencil { true })
-        assertEquals(VK10.VK_FORMAT_D24_UNORM_S8_UINT,
-            VulkanFormats.chooseDepthStencil { it == VK10.VK_FORMAT_D24_UNORM_S8_UINT })
+        assertEquals(
+            VK10.VK_FORMAT_D24_UNORM_S8_UINT,
+            VulkanFormats.chooseDepthStencil { it == VK10.VK_FORMAT_D24_UNORM_S8_UINT },
+        )
         assertFailsWith<IllegalStateException> { VulkanFormats.chooseDepthStencil { false } }
     }
 }

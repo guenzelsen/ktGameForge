@@ -34,6 +34,7 @@ class Texture : TextureResource {
             }
 
         // Call this when the game closes to clean up the static texture
+
         /** Releases resources owned by this instance. */
         fun cleanup() {
             _WHITE?.close()
@@ -69,8 +70,15 @@ class Texture : TextureResource {
             if (imageBuffer != null) {
                 // Upload to GPU
                 GL11.glTexImage2D(
-                    GL_TEXTURE_2D, 0, GL_RGBA, w.get(0), h.get(0),
-                    0, GL_RGBA, GL_UNSIGNED_BYTE, imageBuffer
+                    GL_TEXTURE_2D,
+                    0,
+                    GL_RGBA,
+                    w.get(0),
+                    h.get(0),
+                    0,
+                    GL_RGBA,
+                    GL_UNSIGNED_BYTE,
+                    imageBuffer,
                 )
                 GL30.glGenerateMipmap(GL_TEXTURE_2D)
 
@@ -89,7 +97,11 @@ class Texture : TextureResource {
 
         // Generate 1 pixel of data
         val buffer = MemoryUtil.memAlloc(4) // 4 bytes (RGBA)
-        buffer.put(r.toByte()).put(g.toByte()).put(b.toByte()).put(a.toByte())
+        buffer
+            .put(r.toByte())
+            .put(g.toByte())
+            .put(b.toByte())
+            .put(a.toByte())
         buffer.flip()
 
         GL30.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, buffer)

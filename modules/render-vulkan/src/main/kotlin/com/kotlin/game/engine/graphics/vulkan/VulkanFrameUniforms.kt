@@ -40,12 +40,16 @@ internal class VulkanFrameUniforms(
         const val LIGHT_POSITION_OFFSET = PARAMETERS_OFFSET + VECTOR_BYTES
         const val LIGHT_DIRECTION_OFFSET = LIGHT_POSITION_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
         const val LIGHT_COLOR_OFFSET = LIGHT_DIRECTION_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
+
         /** `fogColor`: sRGB rgb, with 1 in w when fog is enabled. */
         const val FOG_COLOR_OFFSET = LIGHT_COLOR_OFFSET + SceneLighting.MAX_LIGHTS * VECTOR_BYTES
+
         /** `fogRange`: start in x, end in y. */
         const val FOG_RANGE_OFFSET = FOG_COLOR_OFFSET + VECTOR_BYTES
+
         /** std140 size of the `Frame` block declared in the scene shaders. */
         const val SIZE = FOG_RANGE_OFFSET + VECTOR_BYTES
+
         /** Light-kind codes stored in `lightPosition[i].w`. */
         const val DIRECTIONAL_KIND = 0f
         const val POINT_KIND = 1f
@@ -53,7 +57,10 @@ internal class VulkanFrameUniforms(
         private const val SHADOW_BINDING = 1
 
         /** Writes [frame] into [target] using the shader's std140 layout. */
-        fun pack(frame: VulkanSceneFrame, target: ByteBuffer) {
+        fun pack(
+            frame: VulkanSceneFrame,
+            target: ByteBuffer,
+        ) {
             val lighting = frame.lighting
             val lights = lighting?.lights.orEmpty()
             frame.viewProjection.get(VIEW_PROJECTION_OFFSET, target)
@@ -92,37 +99,55 @@ internal class VulkanFrameUniforms(
         try {
             MemoryStack.stackPush().use { stack ->
                 val bindings = VkDescriptorSetLayoutBinding.calloc(2, stack)
-                bindings[0].binding(UNIFORM_BINDING).descriptorType(VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
-                    .descriptorCount(1).stageFlags(VK10.VK_SHADER_STAGE_VERTEX_BIT or VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
-                bindings[1].binding(SHADOW_BINDING).descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-                    .descriptorCount(1).stageFlags(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
-                val layoutInfo = VkDescriptorSetLayoutCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO)
-                    .pBindings(bindings)
+                bindings[0]
+                    .binding(UNIFORM_BINDING)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_VERTEX_BIT or VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
+                bindings[1]
+                    .binding(SHADOW_BINDING)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
+                val layoutInfo =
+                    VkDescriptorSetLayoutCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO)
+                        .pBindings(bindings)
                 val output = stack.mallocLong(1)
                 result(VK10.vkCreateDescriptorSetLayout(device, layoutInfo, null, output), "create frame descriptor layout")
                 layout = output[0]
                 val sizes = VkDescriptorPoolSize.calloc(2, stack)
                 sizes[0].type(VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).descriptorCount(slots)
                 sizes[1].type(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(slots)
-                val poolInfo = VkDescriptorPoolCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO)
-                    .maxSets(slots)
-                    .pPoolSizes(sizes)
+                val poolInfo =
+                    VkDescriptorPoolCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO)
+                        .maxSets(slots)
+                        .pPoolSizes(sizes)
                 result(VK10.vkCreateDescriptorPool(device, poolInfo, null, output), "create frame descriptor pool")
                 pool = output[0]
                 val layouts = stack.mallocLong(slots)
                 repeat(slots) { layouts.put(it, layout) }
-                val allocation = VkDescriptorSetAllocateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
-                    .descriptorPool(pool)
-                    .pSetLayouts(layouts)
+                val allocation =
+                    VkDescriptorSetAllocateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
+                        .descriptorPool(pool)
+                        .pSetLayouts(layouts)
                 val allocated = stack.mallocLong(slots)
                 result(VK10.vkAllocateDescriptorSets(device, allocation, allocated), "allocate frame descriptor sets")
                 for (slot in 0 until slots) {
                     sets[slot] = allocated[slot]
-                    val buffer = VulkanMemory.createBuffer(device, physicalDevice, SIZE.toLong(),
-                        VK10.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VulkanMemory.HOST_COHERENT)
+                    val buffer =
+                        VulkanMemory.createBuffer(
+                            device,
+                            physicalDevice,
+                            SIZE.toLong(),
+                            VK10.VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                            VulkanMemory.HOST_COHERENT,
+                        )
                     buffers.add(buffer)
                     val pointer = stack.mallocPointer(1)
                     result(VK10.vkMapMemory(device, buffer.memory, 0, SIZE.toLong(), 0, pointer), "map frame uniforms")
@@ -130,10 +155,14 @@ internal class VulkanFrameUniforms(
                     val bufferInfo = VkDescriptorBufferInfo.calloc(1, stack)
                     bufferInfo[0].buffer(buffer.handle).offset(0).range(SIZE.toLong())
                     val write = VkWriteDescriptorSet.calloc(1, stack)
-                    write[0].sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
-                        .dstSet(sets[slot]).dstBinding(UNIFORM_BINDING).dstArrayElement(0)
+                    write[0]
+                        .sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
+                        .dstSet(sets[slot])
+                        .dstBinding(UNIFORM_BINDING)
+                        .dstArrayElement(0)
                         .descriptorType(VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
-                        .descriptorCount(1).pBufferInfo(bufferInfo)
+                        .descriptorCount(1)
+                        .pBufferInfo(bufferInfo)
                     VK10.vkUpdateDescriptorSets(device, write, null)
                 }
             }
@@ -144,18 +173,29 @@ internal class VulkanFrameUniforms(
     }
 
     /** Writes [frame] into [slot]'s buffer, rebinds the shadow map if it changed, and returns the slot's set. */
-    fun update(slot: Int, frame: VulkanSceneFrame, shadowView: Long, shadowSampler: Long): Long {
+    fun update(
+        slot: Int,
+        frame: VulkanSceneFrame,
+        shadowView: Long,
+        shadowSampler: Long,
+    ): Long {
         pack(frame, mapped[slot])
         if (boundShadowViews[slot] != shadowView) {
             MemoryStack.stackPush().use { stack ->
                 val imageInfo = VkDescriptorImageInfo.calloc(1, stack)
-                imageInfo[0].sampler(shadowSampler).imageView(shadowView)
+                imageInfo[0]
+                    .sampler(shadowSampler)
+                    .imageView(shadowView)
                     .imageLayout(VK10.VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL)
                 val write = VkWriteDescriptorSet.calloc(1, stack)
-                write[0].sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
-                    .dstSet(sets[slot]).dstBinding(SHADOW_BINDING).dstArrayElement(0)
+                write[0]
+                    .sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
+                    .dstSet(sets[slot])
+                    .dstBinding(SHADOW_BINDING)
+                    .dstArrayElement(0)
                     .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-                    .descriptorCount(1).pImageInfo(imageInfo)
+                    .descriptorCount(1)
+                    .pImageInfo(imageInfo)
                 VK10.vkUpdateDescriptorSets(device, write, null)
             }
             boundShadowViews[slot] = shadowView
@@ -179,7 +219,10 @@ internal class VulkanFrameUniforms(
         layout = VK10.VK_NULL_HANDLE
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

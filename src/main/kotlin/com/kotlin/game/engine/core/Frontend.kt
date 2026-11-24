@@ -20,7 +20,10 @@ interface Frontend : AutoCloseable {
     fun drawUi(deltaTime: Float)
 
     /** Draws the world straight into the window; only the game does this. */
-    fun drawWorld(width: Int, height: Int)
+    fun drawWorld(
+        width: Int,
+        height: Int,
+    )
 
     /** Captures the cursor when the player clicks the game view. */
     fun handleCursorCapture()

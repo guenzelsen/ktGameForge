@@ -16,22 +16,32 @@ import java.util.UUID
 import kotlin.math.abs
 
 /** Scene snapshots contain asset references, never GPU ownership. */
-class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) {
+class EditorSession(
+    val scene: Scene,
+    private val restore: (SceneFile) -> Unit,
+) {
     /** Run mode and step requests; the application loop reads the same instance. */
     val runState = RunState()
     val mode: RunMode get() = runState.mode
     var selectedId: UUID? = null
-        set(value) { field = value; selectedIds.clear(); if (value != null) selectedIds.add(value) }
+        set(value) {
+            field = value
+            selectedIds.clear()
+            if (value != null) selectedIds.add(value)
+        }
     val selectedIds = linkedSetOf<UUID>()
     val selected: GameObject? get() = objects().firstOrNull { it.id == selectedId }
     val selection: List<GameObject> get() = objects().filter { it.id in selectedIds }
+
     private data class HistoryEntry(
         val file: SceneFile,
         val externalUndo: (() -> Unit)? = null,
         val externalRedo: (() -> Unit)? = null,
     )
+
     private val undo = ArrayDeque<HistoryEntry>()
     private val redo = ArrayDeque<HistoryEntry>()
+
     /**
      * Puts temporary preview poses (timeline scrubbing) back to the authored values. Called before every snapshot so
      * history, saves and Play never capture a previewed pose.
@@ -39,7 +49,10 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     var restorePreview: () -> Unit = {}
 
     /** Captures the editable scene after dropping any timeline preview. */
-    fun snapshot(): SceneFile { restorePreview(); return ScenePersistence.capture(scene) }
+    fun snapshot(): SceneFile {
+        restorePreview()
+        return ScenePersistence.capture(scene)
+    }
 
     private var baseline = snapshot()
     private var saved = baseline
@@ -58,15 +71,24 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         val ids = selectedIds.toMutableSet()
         if (!ids.add(obj.id)) ids.remove(obj.id)
         selectedId = ids.lastOrNull()
-        selectedIds.clear(); selectedIds.addAll(ids)
+        selectedIds.clear()
+        selectedIds.addAll(ids)
     }
 
     /** Picks imported models as a unit. */
-    fun selectFromViewport(hit: GameObject?, toggle: Boolean = false) {
+    fun selectFromViewport(
+        hit: GameObject?,
+        toggle: Boolean = false,
+    ) {
         val parent = hit?.let { mesh -> objects().firstOrNull { mesh in it.children } }
         val model = hit?.geometryRef?.takeIf { it.type == GeometryTypes.MODEL }
-        val modelRoot = parent?.takeIf { root -> model != null && root.mesh == null && root.geometryRef == null &&
-            root.children.all { it.geometryRef?.type == GeometryTypes.MODEL && it.geometryRef?.path == model.path } }
+        val modelRoot =
+            parent?.takeIf { root ->
+                model != null &&
+                    root.mesh == null &&
+                    root.geometryRef == null &&
+                    root.children.all { it.geometryRef?.type == GeometryTypes.MODEL && it.geometryRef?.path == model.path }
+            }
         val target = modelRoot ?: hit
         if (toggle && target != null) toggle(target) else selectedId = target?.id
     }
@@ -78,12 +100,21 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         if (current != baseline) {
             undo.addLast(HistoryEntry(baseline))
             if (undo.size > HISTORY_LIMIT) undo.removeFirst()
-            redo.clear(); baseline = current; revision++
+            redo.clear()
+            baseline = current
+            revision++
         }
     }
 
     /** Applies an editor change and records one undo state. */
-    fun edit(action: () -> Unit) { if (mode == RunMode.EDIT) { commit(); action(); commit() } }
+    fun edit(action: () -> Unit) {
+        if (mode == RunMode.EDIT) {
+            commit()
+            action()
+            commit()
+        }
+    }
+
     /** Restores the previous editor state. */
     fun undo() {
         if (mode != RunMode.EDIT) return
@@ -93,9 +124,12 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
             entry.externalUndo?.invoke()
             redo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
             undo.removeLast()
-            restore(entry.file); baseline = snapshot(); revision++
+            restore(entry.file)
+            baseline = snapshot()
+            revision++
         }
     }
+
     /** Restores the next editor state. */
     fun redo() {
         if (mode != RunMode.EDIT || redo.isEmpty()) return
@@ -103,34 +137,65 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         entry.externalRedo?.invoke()
         undo.addLast(HistoryEntry(baseline, entry.externalUndo, entry.externalRedo))
         redo.removeLast()
-        restore(entry.file); baseline = snapshot(); revision++
+        restore(entry.file)
+        baseline = snapshot()
+        revision++
     }
+
     /** Couples the most recent scene edit to an external prefab document change. */
-    fun attachExternalEdit(revert: () -> Unit, apply: () -> Unit) {
+    fun attachExternalEdit(
+        revert: () -> Unit,
+        apply: () -> Unit,
+    ) {
         require(undo.isNotEmpty()) { "No edit to attach" }
         val entry = undo.removeLast()
         undo.addLast(entry.copy(externalUndo = revert, externalRedo = apply))
     }
 
     /** Clears accumulated state. */
-    fun reset() { undo.clear(); redo.clear(); selectedId = null; baseline = snapshot(); saved = baseline; revision++ }
+    fun reset() {
+        undo.clear()
+        redo.clear()
+        selectedId = null
+        baseline = snapshot()
+        saved = baseline
+        revision++
+    }
+
     /** Applies an explicit recovery snapshot without changing the last saved revision. */
-    fun recover(file: SceneFile) { if (mode == RunMode.EDIT) { restore(file); commit() } }
+    fun recover(file: SceneFile) {
+        if (mode == RunMode.EDIT) {
+            restore(file)
+            commit()
+        }
+    }
+
     /** Marks the current scene state as saved. */
-    fun markSaved() { commit(); saved = baseline }
+    fun markSaved() {
+        commit()
+        saved = baseline
+    }
+
     /** Adds an object through the editor history. */
-    fun create(obj: GameObject) = edit { scene.add(obj); selectedId = obj.id }
+    fun create(obj: GameObject) =
+        edit {
+            scene.add(obj)
+            selectedId = obj.id
+        }
 
     /** Applies a document-level prefab edit as one undoable scene replacement. */
-    fun replaceObjects(change: (ObjectFile) -> ObjectFile) = edit {
-        val file = snapshot()
-        val selected = selectedId
-        fun update(obj: ObjectFile): ObjectFile = change(obj).let { changed ->
-            if (changed === obj) obj.copy(children = obj.children.map(::update)) else changed
+    fun replaceObjects(change: (ObjectFile) -> ObjectFile) =
+        edit {
+            val file = snapshot()
+            val selected = selectedId
+
+            fun update(obj: ObjectFile): ObjectFile =
+                change(obj).let { changed ->
+                    if (changed === obj) obj.copy(children = obj.children.map(::update)) else changed
+                }
+            restore(file.copy(objects = file.objects.map(::update)))
+            selectedId = selected?.takeIf { scene.find(it.toString()) != null }
         }
-        restore(file.copy(objects = file.objects.map(::update)))
-        selectedId = selected?.takeIf { scene.find(it.toString()) != null }
-    }
 
     /** Selected objects without selected ancestors, suitable for group transforms. */
     fun rootsOfSelection(): List<GameObject> {
@@ -146,7 +211,12 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     }
 
     /** Deletes all selected roots and their descendants in one undo entry. */
-    fun delete() = edit { rootsOfSelection().forEach(::remove); selectedId = null }
+    fun delete() =
+        edit {
+            rootsOfSelection().forEach(::remove)
+            selectedId = null
+        }
+
     private fun remove(obj: GameObject) {
         scene.gameObjects.remove(obj)
         objects().forEach { it.children.remove(obj) }
@@ -154,7 +224,10 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
     }
 
     /** Reparents the active object. Preserve-world rejects matrices requiring shear or singular scale. */
-    fun reparent(parent: GameObject?, preserveWorld: Boolean = false) = edit {
+    fun reparent(
+        parent: GameObject?,
+        preserveWorld: Boolean = false,
+    ) = edit {
         val obj = selected ?: return@edit
         require(obj.prefabSourceId == null || obj.prefabLink != null) { "Unpack the prefab before reparenting a linked child" }
         require(parent == null || objects().contains(parent)) { "Parent is not in this scene" }
@@ -165,70 +238,112 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
         }
         val world = obj.transform.getWorldMatrix()
         val parentWorld = parent?.transform?.getWorldMatrix() ?: Matrix4f()
-        val local = if (preserveWorld) {
-            require(abs(parentWorld.determinant()) > MATRIX_EPSILON) { "Cannot preserve world transform under a zero-scale parent" }
-            Matrix4f(parentWorld).invert().mul(world)
-        } else null
+        val local =
+            if (preserveWorld) {
+                require(abs(parentWorld.determinant()) > MATRIX_EPSILON) { "Cannot preserve world transform under a zero-scale parent" }
+                Matrix4f(parentWorld).invert().mul(world)
+            } else {
+                null
+            }
         val decomposition = local?.let(::decompose)
         remove(obj)
         if (parent == null) scene.add(obj) else parent.addChild(obj)
         decomposition?.let { (position, rotation, scale) ->
-            obj.transform.position.set(position); obj.transform.rotation.set(rotation); obj.transform.scale.set(scale)
+            obj.transform.position.set(position)
+            obj.transform.rotation.set(rotation)
+            obj.transform.scale.set(scale)
         }
     }
 
     /** Applies a shared world-space gizmo delta to selected roots. */
-    fun transformGroup(before: Matrix4f, after: Matrix4f) {
+    fun transformGroup(
+        before: Matrix4f,
+        after: Matrix4f,
+    ) {
         val delta = Matrix4f(after).mul(Matrix4f(before).invert())
-        val changes = rootsOfSelection().map { obj ->
-            val world = delta.mul(obj.transform.getWorldMatrix(), Matrix4f())
-            val parent = obj.transform.parent?.getWorldMatrix() ?: Matrix4f()
-            require(abs(parent.determinant()) > MATRIX_EPSILON) { "Cannot transform a group under a zero-scale parent" }
-            obj to decompose(parent.invert().mul(world))
-        }
+        val changes =
+            rootsOfSelection().map { obj ->
+                val world = delta.mul(obj.transform.getWorldMatrix(), Matrix4f())
+                val parent = obj.transform.parent?.getWorldMatrix() ?: Matrix4f()
+                require(abs(parent.determinant()) > MATRIX_EPSILON) { "Cannot transform a group under a zero-scale parent" }
+                obj to decompose(parent.invert().mul(world))
+            }
         changes.forEach { (obj, values) ->
-            obj.transform.position.set(values.first); obj.transform.rotation.set(values.second); obj.transform.scale.set(values.third)
+            obj.transform.position.set(values.first)
+            obj.transform.rotation.set(values.second)
+            obj.transform.scale.set(values.third)
         }
     }
 
     /** Duplicates selected roots with fresh IDs and remapped internal references. */
-    fun duplicate() = edit {
-        val roots = rootsOfSelection()
-        val ids = mutableMapOf<String, String>()
-        fun copy(source: GameObject, preserveLink: Boolean): GameObject = GameObject(source.mesh, source.texture, source.name).also { clone ->
-            ids[source.id.toString()] = clone.id.toString()
-            clone.setComponents(source.components.map { it.config }); clone.geometryRef = source.geometryRef; clone.textureRef = source.textureRef; clone.normalTexture = source.normalTexture
-            clone.prefabSourceId = if (preserveLink) source.prefabSourceId else null
-            clone.prefabLink = if (preserveLink) source.prefabLink else null
-            clone.transform.position.set(source.transform.position); clone.transform.rotation.set(source.transform.rotation)
-            clone.transform.scale.set(source.transform.scale)
-            source.children.forEach { clone.addChild(copy(it, preserveLink)) }
+    fun duplicate() =
+        edit {
+            val roots = rootsOfSelection()
+            val ids = mutableMapOf<String, String>()
+
+            fun copy(
+                source: GameObject,
+                preserveLink: Boolean,
+            ): GameObject =
+                GameObject(source.mesh, source.texture, source.name).also { clone ->
+                    ids[source.id.toString()] = clone.id.toString()
+                    clone.setComponents(source.components.map { it.config })
+                    clone.geometryRef = source.geometryRef
+                    clone.textureRef =
+                        source.textureRef
+                    clone.normalTexture = source.normalTexture
+                    clone.prefabSourceId = if (preserveLink) source.prefabSourceId else null
+                    clone.prefabLink = if (preserveLink) source.prefabLink else null
+                    clone.transform.position.set(source.transform.position)
+                    clone.transform.rotation.set(source.transform.rotation)
+                    clone.transform.scale.set(source.transform.scale)
+                    source.children.forEach { clone.addChild(copy(it, preserveLink)) }
+                }
+            val clones = roots.map { copy(it, it.prefabLink != null) }
+
+            fun remap(obj: GameObject) {
+                obj.components.forEach { it.config = ComponentReferences.remap(it.config, ids) }
+                obj.children.forEach(::remap)
+            }
+            clones.forEach(::remap)
+            roots.zip(clones).forEach { (source, clone) ->
+                clone.name += " Copy"
+                val parent = objects().firstOrNull { source in it.children }
+                if (parent == null) scene.add(clone) else parent.addChild(clone)
+            }
+            selectedId = clones.lastOrNull()?.id
+            selectedIds.clear()
+            selectedIds.addAll(clones.map { it.id })
         }
-        val clones = roots.map { copy(it, it.prefabLink != null) }
-        fun remap(obj: GameObject) {
-            obj.components.forEach { it.config = ComponentReferences.remap(it.config, ids) }
-            obj.children.forEach(::remap)
-        }
-        clones.forEach(::remap)
-        roots.zip(clones).forEach { (source, clone) ->
-            clone.name += " Copy"
-            val parent = objects().firstOrNull { source in it.children }
-            if (parent == null) scene.add(clone) else parent.addChild(clone)
-        }
-        selectedId = clones.lastOrNull()?.id
-        selectedIds.clear(); selectedIds.addAll(clones.map { it.id })
-    }
 
     /** Starts playback from the committed edit state. */
-    fun play() { if (mode == RunMode.EDIT) { commit(); playSnapshot = baseline; restore(baseline) }; runState.mode = RunMode.PLAY }
+    fun play() {
+        if (mode == RunMode.EDIT) {
+            commit()
+            playSnapshot = baseline
+            restore(baseline)
+        }
+        runState.mode = RunMode.PLAY
+    }
+
     /** Pauses simulation. */
-    fun pause() { if (mode == RunMode.PLAY) runState.mode = RunMode.PAUSED }
+    fun pause() {
+        if (mode == RunMode.PLAY) runState.mode = RunMode.PAUSED
+    }
+
     /** Requests one simulation step while paused. */
     fun step() = runState.requestStep()
+
     /** Consumes a pending single-step request. */
     fun consumeStep(): Boolean = runState.consumeStep()
+
     /** Stops playback and restores the edit state. */
-    fun stop() { playSnapshot?.let(restore); playSnapshot = null; runState.clearStep(); runState.mode = RunMode.EDIT }
+    fun stop() {
+        playSnapshot?.let(restore)
+        playSnapshot = null
+        runState.clearStep()
+        runState.mode = RunMode.EDIT
+    }
 
     companion object {
         private const val HISTORY_LIMIT = 100
@@ -237,14 +352,27 @@ class EditorSession(val scene: Scene, private val restore: (SceneFile) -> Unit) 
 
         private fun decompose(matrix: Matrix4f): Triple<Vector3f, Vector3f, Vector3f> {
             val scale = matrix.getScale(Vector3f())
-            require(scale.x > MATRIX_EPSILON && scale.y > MATRIX_EPSILON && scale.z > MATRIX_EPSILON) { "Cannot preserve a zero-scale transform" }
+            require(
+                scale.x > MATRIX_EPSILON && scale.y > MATRIX_EPSILON && scale.z > MATRIX_EPSILON,
+            ) { "Cannot preserve a zero-scale transform" }
             if (matrix.determinant() < 0f) scale.x = -scale.x
-            val rotation = Matrix4f(matrix).scale(1f / scale.x, 1f / scale.y, 1f / scale.z).getEulerAnglesXYZ(Vector3f())
-                .mul((180.0 / Math.PI).toFloat())
+            val rotation =
+                Matrix4f(matrix)
+                    .scale(1f / scale.x, 1f / scale.y, 1f / scale.z)
+                    .getEulerAnglesXYZ(Vector3f())
+                    .mul((180.0 / Math.PI).toFloat())
             val position = matrix.getTranslation(Vector3f())
-            val rebuilt = Matrix4f().translate(position).rotateX(Math.toRadians(rotation.x.toDouble()).toFloat())
-                .rotateY(Math.toRadians(rotation.y.toDouble()).toFloat()).rotateZ(Math.toRadians(rotation.z.toDouble()).toFloat()).scale(scale)
-            require(matrix.equals(rebuilt, SHEAR_EPSILON)) { "World transform would require shear; use local reparent or adjust parent scale" }
+            val rebuilt =
+                Matrix4f()
+                    .translate(position)
+                    .rotateX(Math.toRadians(rotation.x.toDouble()).toFloat())
+                    .rotateY(
+                        Math.toRadians(rotation.y.toDouble()).toFloat(),
+                    ).rotateZ(Math.toRadians(rotation.z.toDouble()).toFloat())
+                    .scale(scale)
+            require(
+                matrix.equals(rebuilt, SHEAR_EPSILON),
+            ) { "World transform would require shear; use local reparent or adjust parent scale" }
             return Triple(position, rotation, scale)
         }
     }

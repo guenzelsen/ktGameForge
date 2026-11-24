@@ -12,6 +12,8 @@ internal class ProbeScene(
     override val lights: List<LightSource>,
 ) : RenderScene {
     override val skybox: SkyboxResource? = null
+
     // Same values as a default scene, so the probe renders with the shadow pass like before.
-    override val settings = RenderSettings(shadows = true, shadowResolution = 2048, shadowBias = 0.002f, shadowExtent = 25f, shadowFocus = listOf(0f, 1.8f, 6f))
+    override val settings =
+        RenderSettings(shadows = true, shadowResolution = 2048, shadowBias = 0.002f, shadowExtent = 25f, shadowFocus = listOf(0f, 1.8f, 6f))
 }

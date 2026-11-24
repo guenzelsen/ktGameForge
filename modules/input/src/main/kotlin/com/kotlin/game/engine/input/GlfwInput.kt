@@ -21,7 +21,10 @@ import org.lwjgl.glfw.GLFWMouseButtonCallback
 import org.lwjgl.glfw.GLFWScrollCallback
 
 /** Tracks GLFW input while forwarding callbacks to ImGui. */
-class GlfwInput(private val windowHandle: Long) : InputState, AutoCloseable {
+class GlfwInput(
+    private val windowHandle: Long,
+) : InputState,
+    AutoCloseable {
     private val keys = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
     private val buttons = BooleanArray(GLFW.GLFW_MOUSE_BUTTON_LAST + 1)
     private val keysLast = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
@@ -85,13 +88,19 @@ class GlfwInput(private val windowHandle: Long) : InputState, AutoCloseable {
     }
 
     /** Returns whether a key is down while keyboard input is available. */
-    override fun isKeyPressed(key: Int, guiCaptures: Boolean): Boolean {
+    override fun isKeyPressed(
+        key: Int,
+        guiCaptures: Boolean,
+    ): Boolean {
         if (guiCaptures) return false
         return if (key in keys.indices) keys[key] else false
     }
 
     /** Returns whether a key went down this frame. */
-    override fun isKeyJustPressed(key: Int, guiCaptures: Boolean): Boolean {
+    override fun isKeyJustPressed(
+        key: Int,
+        guiCaptures: Boolean,
+    ): Boolean {
         if (guiCaptures) return false
         return if (key in keys.indices) keys[key] && !keysLast[key] else false
     }
@@ -100,23 +109,31 @@ class GlfwInput(private val windowHandle: Long) : InputState, AutoCloseable {
     override fun isEscapeJustPressed(): Boolean = isKeyJustPressed(GLFW.GLFW_KEY_ESCAPE)
 
     /** Returns whether a mouse button is down. */
-    override fun isMouseButtonPressed(button: Int, guiCaptures: Boolean): Boolean {
+    override fun isMouseButtonPressed(
+        button: Int,
+        guiCaptures: Boolean,
+    ): Boolean {
         if (guiCaptures) return false
         return if (button in buttons.indices) buttons[button] else false
     }
 
     /** Returns whether a mouse button went down this frame. */
-    override fun isMouseButtonJustPressed(button: Int, guiCaptures: Boolean): Boolean {
+    override fun isMouseButtonJustPressed(
+        button: Int,
+        guiCaptures: Boolean,
+    ): Boolean {
         if (guiCaptures) return false
         return if (button in buttons.indices) buttons[button] && !buttonsLast[button] else false
     }
 
     /** Reports a new primary mouse button press. */
-    override fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean): Boolean =
-        isMouseButtonJustPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT, guiCaptures)
+    override fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean): Boolean = isMouseButtonJustPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT, guiCaptures)
 
     /** Applies mouse movement to the camera when rotation is allowed. */
-    override fun updateMouse(camera: Camera, allowRotation: Boolean) {
+    override fun updateMouse(
+        camera: Camera,
+        allowRotation: Boolean,
+    ) {
         // Ignore the first cursor jump after locking.
         if (firstMouse) {
             lastMouseX = mouseX

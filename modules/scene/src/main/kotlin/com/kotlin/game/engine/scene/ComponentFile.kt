@@ -30,7 +30,7 @@ data class ComponentFile(
     val clip: String = "",
     val loopMode: LoopMode = LoopMode.LOOP,
     val speed: Float = 1f,
-    val autoPlay: Boolean = true
+    val autoPlay: Boolean = true,
 )
 
 /** Hooks run only during simulation. Removal/replacement pairs every creation with destruction. */

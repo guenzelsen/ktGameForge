@@ -20,12 +20,14 @@ internal class VulkanPrototypeMesh(
     data: MeshData = prototypeQuad(),
 ) : MeshResource {
     private companion object {
-        fun prototypeQuad() = MeshData(
-            positions = floatArrayOf(-1f, -1f, 0f, 1f, -1f, 0f, 1f, 1f, 0f, -1f, 1f, 0f),
-            texCoords = floatArrayOf(0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f),
-            normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
-            indices = intArrayOf(0, 1, 2, 0, 2, 3),
-        )
+        fun prototypeQuad() =
+            MeshData(
+                positions = floatArrayOf(-1f, -1f, 0f, 1f, -1f, 0f, 1f, 1f, 0f, -1f, 1f, 0f),
+                texCoords = floatArrayOf(0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f),
+                normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
+                indices = intArrayOf(0, 1, 2, 0, 2, 3),
+            )
+
         const val FLOATS_PER_VERTEX = 8
     }
 
@@ -62,11 +64,13 @@ internal class VulkanPrototypeMesh(
             }
             MemoryStack.stackPush().use { stack ->
                 val bytes = (vertices.size * Float.SIZE_BYTES).toLong()
-                val info = VkBufferCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO)
-                    .size(bytes)
-                    .usage(VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
-                    .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
+                val info =
+                    VkBufferCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO)
+                        .size(bytes)
+                        .usage(VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
+                        .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
                 val output = stack.mallocLong(1)
                 result(VK10.vkCreateBuffer(device, info, null, output), "create prototype vertex buffer")
                 buffer = output[0]
@@ -75,14 +79,17 @@ internal class VulkanPrototypeMesh(
                 val properties = VkPhysicalDeviceMemoryProperties.calloc(stack)
                 VK10.vkGetPhysicalDeviceMemoryProperties(physicalDevice, properties)
                 val requiredFlags = VK10.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT or VK10.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-                val memoryType = (0 until properties.memoryTypeCount()).firstOrNull { index ->
-                    requirements.memoryTypeBits() and (1 shl index) != 0 &&
-                        properties.memoryTypes(index).propertyFlags() and requiredFlags == requiredFlags
-                } ?: error("No host-visible coherent Vulkan memory is available for prototype vertices.")
-                val allocation = VkMemoryAllocateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
-                    .allocationSize(requirements.size())
-                    .memoryTypeIndex(memoryType)
+                val memoryType =
+                    (0 until properties.memoryTypeCount()).firstOrNull { index ->
+                        requirements.memoryTypeBits() and (1 shl index) != 0 &&
+                            properties.memoryTypes(index).propertyFlags() and requiredFlags == requiredFlags
+                    } ?: error("No host-visible coherent Vulkan memory is available for prototype vertices.")
+                val allocation =
+                    VkMemoryAllocateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
+                        .allocationSize(requirements.size())
+                        .memoryTypeIndex(memoryType)
                 result(VK10.vkAllocateMemory(device, allocation, null, output), "allocate prototype vertex memory")
                 memory = output[0]
                 result(VK10.vkBindBufferMemory(device, buffer, memory, 0), "bind prototype vertex memory")
@@ -108,7 +115,10 @@ internal class VulkanPrototypeMesh(
         memory = VK10.VK_NULL_HANDLE
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

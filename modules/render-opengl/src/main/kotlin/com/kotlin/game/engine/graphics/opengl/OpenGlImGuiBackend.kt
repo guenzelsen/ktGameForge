@@ -8,7 +8,9 @@ import imgui.gl3.ImGuiImplGl3
 import imgui.glfw.ImGuiImplGlfw
 
 /** GLFW and OpenGL ImGui implementation for the current desktop backend. */
-class OpenGlImGuiBackend(private val windowHandle: Long) : GuiBackend {
+class OpenGlImGuiBackend(
+    private val windowHandle: Long,
+) : GuiBackend {
     private val implGlfw = ImGuiImplGlfw()
     private val implGl3 = ImGuiImplGl3()
 
@@ -24,12 +26,20 @@ class OpenGlImGuiBackend(private val windowHandle: Long) : GuiBackend {
 
     override fun render() = implGl3.renderDrawData(ImGui.getDrawData())
 
-    override fun image(surface: ViewportSurface, width: Float, height: Float) {
+    override fun image(
+        surface: ViewportSurface,
+        width: Float,
+        height: Float,
+    ) {
         val target = surface as? OpenGlViewportSurface ?: error("Viewport belongs to a different graphics backend")
         ImGui.image(target.textureId.toLong(), width, height, 0f, 1f, 1f, 0f)
     }
 
-    override fun image(texture: TextureResource, width: Float, height: Float) {
+    override fun image(
+        texture: TextureResource,
+        width: Float,
+        height: Float,
+    ) {
         val image = texture as? Texture ?: error("Texture belongs to a different graphics backend")
         ImGui.image(image.id.toLong(), width, height)
     }
@@ -39,5 +49,7 @@ class OpenGlImGuiBackend(private val windowHandle: Long) : GuiBackend {
         implGlfw.shutdown()
     }
 
-    private companion object { const val GLSL_VERSION = "#version 330" }
+    private companion object {
+        const val GLSL_VERSION = "#version 330"
+    }
 }

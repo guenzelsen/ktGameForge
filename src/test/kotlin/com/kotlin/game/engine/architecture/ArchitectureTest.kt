@@ -31,9 +31,11 @@ class ArchitectureTest {
         assertTrue(ALLOWED.values.flatten().all { it in ALLOWED.keys }, "ALLOWED mentions an unknown unit")
     }
 
-    private fun allowedEdges(): Set<Edge> = ALLOWED.flatMap { (from, targets) ->
-        if (from in UNRESTRICTED) ALLOWED.keys.map { Edge(from, it) } else targets.map { Edge(from, it) }
-    }.toSet()
+    private fun allowedEdges(): Set<Edge> =
+        ALLOWED
+            .flatMap { (from, targets) ->
+                if (from in UNRESTRICTED) ALLOWED.keys.map { Edge(from, it) } else targets.map { Edge(from, it) }
+            }.toSet()
 
     private fun collectEdges(): Set<Edge> {
         val edges = mutableSetOf<Edge>()
@@ -42,7 +44,11 @@ class ArchitectureTest {
                 paths.filter { it.extension == KOTLIN_EXTENSION }.forEach { file ->
                     val from = unitOf(engineRoot.relativize(file.parent).toList().map(Path::toString))
                     file.readLines().mapNotNull(IMPORT::matchEntire).forEach { match ->
-                        val packageSegments = match.groupValues[1].trim().split('.').takeWhile { it.first().isLowerCase() }
+                        val packageSegments =
+                            match.groupValues[1]
+                                .trim()
+                                .split('.')
+                                .takeWhile { it.first().isLowerCase() }
                         if (packageSegments.isNotEmpty()) {
                             val to = unitOf(packageSegments)
                             if (to != from) edges += Edge(from, to)
@@ -58,7 +64,8 @@ class ArchitectureTest {
     private fun sourceRoots(): List<Path> {
         val modules = Files.list(Path.of(MODULES_ROOT)).use { it.toList() }
         return (listOf(Path.of(SOURCE_ROOT)) + modules.map { it.resolve(SOURCE_ROOT) })
-            .map { it.resolve(ENGINE_PACKAGE_PATH) }.filter(Files::isDirectory)
+            .map { it.resolve(ENGINE_PACKAGE_PATH) }
+            .filter(Files::isDirectory)
     }
 
     /** Maps a package path to the unit the rules talk about: a top-level package or its api/port/backend subpackage. */
@@ -68,7 +75,10 @@ class ArchitectureTest {
         return if (second != null && second in SUBUNITS) "$first.$second" else first
     }
 
-    private data class Edge(val from: String, val to: String)
+    private data class Edge(
+        val from: String,
+        val to: String,
+    )
 
     private companion object {
         const val SOURCE_ROOT = "src/main/kotlin"
@@ -80,37 +90,52 @@ class ArchitectureTest {
         val SUBUNITS = setOf("api", "port", "resource", "opengl", "vulkan")
         val UNRESTRICTED = setOf("core", "diagnostics")
 
-        val ALLOWED: Map<String, List<String>> = mapOf(
-            "kernel" to listOf(),
-            "math" to listOf(),
-            "animation" to listOf(),
-            "graphics.resource" to listOf("math"),
-            "graphics.port" to listOf("graphics.resource", "math", "kernel"),
-            "scene" to listOf("kernel", "math", "animation", "graphics.resource", "graphics.port"),
-            "io" to listOf("animation", "graphics.resource"),
-            "data" to listOf("graphics.resource"),
-            "document" to listOf("animation", "scene", "io", "kernel"),
-            "assets" to listOf("animation", "scene", "document", "io", "data", "graphics.resource", "math"),
-            "persistence" to listOf("scene", "document", "assets", "io", "math", "kernel"),
-            "physics.api" to listOf("math", "scene"),
-            "physics" to listOf("physics.api", "scene", "math", "kernel"),
-            "platform.api" to listOf(),
-            "input.api" to listOf("math"),
-            "input" to listOf("input.api", "math", "platform.api"),
-            "audio.api" to listOf(),
-            "audio" to listOf("audio.api"),
-            "graphics" to listOf("graphics.port", "graphics.resource", "math"),
-            "graphics.opengl" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
-            "graphics.vulkan" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
-            "gui" to listOf("kernel", "scene", "animation", "persistence", "document", "assets", "io", "data", "graphics.port",
-                "graphics.resource", "math", "input.api", "physics.api"),
-            "controls" to listOf("kernel", "scene", "math", "input.api", "physics.api", "audio.api"),
-            "gameplay.api" to listOf(),
-            "gameplay" to listOf("gameplay.api", "kernel", "scene", "animation", "math", "physics.api", "audio.api", "gui"),
-            "testing" to listOf("audio.api", "input.api", "graphics.resource", "math", "io"),
-            "diagnostics" to listOf(),
-            "core" to listOf(),
-        )
+        val ALLOWED: Map<String, List<String>> =
+            mapOf(
+                "kernel" to listOf(),
+                "math" to listOf(),
+                "animation" to listOf(),
+                "graphics.resource" to listOf("math"),
+                "graphics.port" to listOf("graphics.resource", "math", "kernel"),
+                "scene" to listOf("kernel", "math", "animation", "graphics.resource", "graphics.port"),
+                "io" to listOf("animation", "graphics.resource"),
+                "data" to listOf("graphics.resource"),
+                "document" to listOf("animation", "scene", "io", "kernel"),
+                "assets" to listOf("animation", "scene", "document", "io", "data", "graphics.resource", "math"),
+                "persistence" to listOf("scene", "document", "assets", "io", "math", "kernel"),
+                "physics.api" to listOf("math", "scene"),
+                "physics" to listOf("physics.api", "scene", "math", "kernel"),
+                "platform.api" to listOf(),
+                "input.api" to listOf("math"),
+                "input" to listOf("input.api", "math", "platform.api"),
+                "audio.api" to listOf(),
+                "audio" to listOf("audio.api"),
+                "graphics" to listOf("graphics.port", "graphics.resource", "math"),
+                "graphics.opengl" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
+                "graphics.vulkan" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
+                "gui" to
+                    listOf(
+                        "kernel",
+                        "scene",
+                        "animation",
+                        "persistence",
+                        "document",
+                        "assets",
+                        "io",
+                        "data",
+                        "graphics.port",
+                        "graphics.resource",
+                        "math",
+                        "input.api",
+                        "physics.api",
+                    ),
+                "controls" to listOf("kernel", "scene", "math", "input.api", "physics.api", "audio.api"),
+                "gameplay.api" to listOf(),
+                "gameplay" to listOf("gameplay.api", "kernel", "scene", "animation", "math", "physics.api", "audio.api", "gui"),
+                "testing" to listOf("audio.api", "input.api", "graphics.resource", "math", "io"),
+                "diagnostics" to listOf(),
+                "core" to listOf(),
+            )
 
         /** Rule breaks that still exist; the target is empty, so every layering rule is enforced. */
         val KNOWN_VIOLATIONS: Set<Edge> = emptySet()

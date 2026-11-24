@@ -18,6 +18,7 @@ internal data class VulkanMeshDraw(
     companion object {
         /** Specular strength used when a material does not specify one, matching OpenGL. */
         const val DEFAULT_SPECULAR = 0.3f
+
         /** Phong exponent used when a material does not specify one, matching OpenGL. */
         const val DEFAULT_SHININESS = 32f
     }

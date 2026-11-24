@@ -40,7 +40,10 @@ class ProjectFilesTest {
         val source = directory.resolve("source")
         Files.createDirectories(source.resolve("models"))
         Files.createDirectories(source.resolve("textures"))
-        Files.writeString(source.resolve("models/crate.obj"), "mtllib crate.mtl\no Crate\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl Wood\nf 1/1 2/2 3/3\n")
+        Files.writeString(
+            source.resolve("models/crate.obj"),
+            "mtllib crate.mtl\no Crate\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl Wood\nf 1/1 2/2 3/3\n",
+        )
         Files.writeString(source.resolve("models/crate.mtl"), "newmtl Wood\nKd 1 1 1\nmap_Kd ../textures/wood.png\n")
         Files.write(source.resolve("textures/wood.png"), byteArrayOf(1, 2, 3))
         val project = ProjectFiles.create(directory.resolve("original"))
@@ -69,8 +72,23 @@ class ProjectFilesTest {
             assets.project = reopened
             val scene = Scene()
             ScenePersistence.apply(scene, SceneFiles.read(reopened.startupScene), assets)
-            assertEquals(modelRef, scene.gameObjects.single().children.single().geometryRef?.path)
-            assertEquals(textureRef, scene.gameObjects.single().children.single().textureRef)
+            assertEquals(
+                modelRef,
+                scene.gameObjects
+                    .single()
+                    .children
+                    .single()
+                    .geometryRef
+                    ?.path,
+            )
+            assertEquals(
+                textureRef,
+                scene.gameObjects
+                    .single()
+                    .children
+                    .single()
+                    .textureRef,
+            )
             assertEquals("Renamed crate", reopened.asset(model.id).name)
         }
     }
@@ -118,33 +136,59 @@ class ProjectFilesTest {
     @Test
     fun `legacy classpath references still load while a project is open`() {
         val project = ProjectFiles.create(directory.resolve("project"))
-        val legacy = SceneFile(version = 1, objects = listOf(ObjectFile(
-            id = UUID.randomUUID().toString(), name = "Legacy", geometry = GeometryFile(GeometryTypes.MODEL, "models/cactus_tall.obj", 0)
-        )))
+        val legacy =
+            SceneFile(
+                version = 1,
+                objects =
+                    listOf(
+                        ObjectFile(
+                            id = UUID.randomUUID().toString(),
+                            name = "Legacy",
+                            geometry = GeometryFile(GeometryTypes.MODEL, "models/cactus_tall.obj", 0),
+                        ),
+                    ),
+            )
         AssetManager(FakeFactory()).use { assets ->
             assets.project = project
             val scene = Scene()
             ScenePersistence.apply(scene, legacy, assets)
-            assertEquals("models/cactus_tall.obj", scene.gameObjects.first().geometryRef?.path)
+            assertEquals(
+                "models/cactus_tall.obj",
+                scene.gameObjects
+                    .first()
+                    .geometryRef
+                    ?.path,
+            )
         }
     }
 
     private class FakeFactory : GraphicsResourceFactory {
         var failMesh = false
+
         override fun createMesh(data: MeshData): MeshResource {
             if (failMesh) throw IllegalStateException("GPU upload failed")
             return FakeMesh(data)
         }
-        override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
+
+        override fun createTexture(filePath: String): TextureResource =
+            object : TextureResource {
+                override fun close() {}
+            }
+
         override fun createSkybox(filePaths: List<String>): SkyboxResource = error("Unexpected skybox")
     }
 
-    private class FakeMesh(data: MeshData) : MeshResource {
+    private class FakeMesh(
+        data: MeshData,
+    ) : MeshResource {
         override val min = Vector3f(0f)
         override val max = Vector3f(1f)
         override val color = data.color
         override val importedTexture = data.importedTexture
         var closed = 0
-        override fun close() { closed++ }
+
+        override fun close() {
+            closed++
+        }
     }
 }

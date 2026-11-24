@@ -18,5 +18,8 @@ interface GameplayStatus {
     fun objective(): String
 
     /** Carries the reached checkpoint through a fresh puzzle snapshot. */
-    fun restoreCheckpoint(spawn: List<Float>, checkpointId: String?)
+    fun restoreCheckpoint(
+        spawn: List<Float>,
+        checkpointId: String?,
+    )
 }

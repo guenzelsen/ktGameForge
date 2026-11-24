@@ -27,6 +27,7 @@ class PlayerControlSystemTest {
         }
 
         fun run(steps: Int) = repeat(steps) { simulation.step(STEP) }
+
         fun travelled() = Vector3f(scene.player.position.x - start.x, 0f, scene.player.position.z - start.z).length()
     }
 

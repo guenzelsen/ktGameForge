@@ -22,6 +22,7 @@ class MasterRenderer {
     companion object {
         private const val SCENE_VERTEX_SHADER = "vertex.vert"
         private const val SCENE_FRAGMENT_SHADER = "fragment.frag"
+
         /** Reloadable scene shader sources relative to the shader directory. */
         val SHADER_SOURCES = ShaderSourcePaths(SCENE_VERTEX_SHADER, SCENE_FRAGMENT_SHADER)
         private const val SHADOW_VERTEX_SHADER = "shadow.vert"
@@ -39,22 +40,53 @@ class MasterRenderer {
     }
 
     private var shader = createSceneShader(loadShader(SCENE_VERTEX_SHADER), loadShader(SCENE_FRAGMENT_SHADER))
-    private val shadowShader = ShaderProgram(loadShader(SHADOW_VERTEX_SHADER), loadShader(SHADOW_FRAGMENT_SHADER)).also {
-        it.createUniform(ShaderUniforms.MODEL)
-        it.createUniform(ShaderUniforms.LIGHT_MATRIX)
-    }
+    private val shadowShader =
+        ShaderProgram(loadShader(SHADOW_VERTEX_SHADER), loadShader(SHADOW_FRAGMENT_SHADER)).also {
+            it.createUniform(ShaderUniforms.MODEL)
+            it.createUniform(ShaderUniforms.LIGHT_MATRIX)
+        }
     private val shadowMap = ShadowMap()
     var shaderError: String? = null
         private set
     var culledObjects = 0
         private set
     var culling = true
-    private fun createSceneShader(vertex: String, fragment: String): ShaderProgram {
+
+    private fun createSceneShader(
+        vertex: String,
+        fragment: String,
+    ): ShaderProgram {
         val candidate = ShaderProgram(vertex, fragment)
         try {
-            listOf(ShaderUniforms.MODEL, ShaderUniforms.VIEW, ShaderUniforms.PROJECTION, ShaderUniforms.COLOR, ShaderUniforms.VIEW_POSITION, ShaderUniforms.SPECULAR, ShaderUniforms.SHININESS, ShaderUniforms.TEXTURE, ShaderUniforms.SHADOW, ShaderUniforms.LIGHT_COUNT, ShaderUniforms.SHADOW_LIGHT, ShaderUniforms.LIGHT_MATRIX, ShaderUniforms.SHADOW_BIAS, ShaderUniforms.FOG_ENABLED, ShaderUniforms.FOG_COLOR, ShaderUniforms.FOG_START, ShaderUniforms.FOG_END, ShaderUniforms.NORMAL_MAP, ShaderUniforms.HAS_NORMAL_MAP).forEach(candidate::createUniform)
+            listOf(
+                ShaderUniforms.MODEL,
+                ShaderUniforms.VIEW,
+                ShaderUniforms.PROJECTION,
+                ShaderUniforms.COLOR,
+                ShaderUniforms.VIEW_POSITION,
+                ShaderUniforms.SPECULAR,
+                ShaderUniforms.SHININESS,
+                ShaderUniforms.TEXTURE,
+                ShaderUniforms.SHADOW,
+                ShaderUniforms.LIGHT_COUNT,
+                ShaderUniforms.SHADOW_LIGHT,
+                ShaderUniforms.LIGHT_MATRIX,
+                ShaderUniforms.SHADOW_BIAS,
+                ShaderUniforms.FOG_ENABLED,
+                ShaderUniforms.FOG_COLOR,
+                ShaderUniforms.FOG_START,
+                ShaderUniforms.FOG_END,
+                ShaderUniforms.NORMAL_MAP,
+                ShaderUniforms.HAS_NORMAL_MAP,
+            ).forEach(candidate::createUniform)
             for (i in 0 until MAX_LIGHTS) {
-                for (name in listOf(ShaderUniforms.LIGHT_POSITION, ShaderUniforms.LIGHT_COLOR, ShaderUniforms.LIGHT_DIRECTION, ShaderUniforms.LIGHT_RANGE, ShaderUniforms.LIGHT_KIND)) {
+                for (name in listOf(
+                    ShaderUniforms.LIGHT_POSITION,
+                    ShaderUniforms.LIGHT_COLOR,
+                    ShaderUniforms.LIGHT_DIRECTION,
+                    ShaderUniforms.LIGHT_RANGE,
+                    ShaderUniforms.LIGHT_KIND,
+                )) {
                     candidate.createUniform("$name[$i]")
                 }
             }
@@ -64,14 +96,20 @@ class MasterRenderer {
             throw error
         }
     }
+
     /** Reloads shader files from a directory. */
-    fun reloadShaders(directory: Path): Boolean = reloadShaderSources(
-        runCatching { Files.readString(directory.resolve(SCENE_VERTEX_SHADER)) },
-        runCatching { Files.readString(directory.resolve(SCENE_FRAGMENT_SHADER)) })
+    fun reloadShaders(directory: Path): Boolean =
+        reloadShaderSources(
+            runCatching { Files.readString(directory.resolve(SCENE_VERTEX_SHADER)) },
+            runCatching { Files.readString(directory.resolve(SCENE_FRAGMENT_SHADER)) },
+        )
 
     /** Replaces the active shader program if both sources compile. */
-    fun reloadShaderSources(vertex: Result<String>, fragment: Result<String>): Boolean {
-        return try {
+    fun reloadShaderSources(
+        vertex: Result<String>,
+        fragment: Result<String>,
+    ): Boolean =
+        try {
             val candidate = createSceneShader(vertex.getOrThrow(), fragment.getOrThrow())
             val previous = shader
             shader = candidate
@@ -82,19 +120,28 @@ class MasterRenderer {
             shaderError = error.message
             false
         }
-    }
+
     private val skyboxShader = ShaderProgram(loadShader(SKYBOX_VERTEX_SHADER), loadShader(SKYBOX_FRAGMENT_SHADER))
     private val selectionShader = ShaderProgram(loadShader(SELECTION_VERTEX_SHADER), loadShader(SELECTION_FRAGMENT_SHADER))
     private val cube = Mesh(Data.vertices, Data.textCoords, Data.normals, Data.indices)
+
     init {
-        listOf(ShaderUniforms.MODEL, ShaderUniforms.VIEW, ShaderUniforms.PROJECTION, ShaderUniforms.OFFSET).forEach(selectionShader::createUniform)
+        listOf(
+            ShaderUniforms.MODEL,
+            ShaderUniforms.VIEW,
+            ShaderUniforms.PROJECTION,
+            ShaderUniforms.OFFSET,
+        ).forEach(selectionShader::createUniform)
         skyboxShader.createUniform(ShaderUniforms.VIEW)
         skyboxShader.createUniform(ShaderUniforms.PROJECTION)
         skyboxShader.createUniform(ShaderUniforms.SKYBOX)
     }
 
     /** Renders shadows, skybox, and visible meshes for one frame. */
-    fun render(scene: RenderScene, camera: Camera) {
+    fun render(
+        scene: RenderScene,
+        camera: Camera,
+    ) {
         val renderables = scene.renderables
         val lighting = SceneLighting.collect(scene, zZeroToOne = false)
         val lights = lighting.lights
@@ -175,7 +222,10 @@ class MasterRenderer {
         val frustum = FrustumIntersection(Matrix4f(camera.getProjectionMatrix()).mul(camera.getViewMatrix()))
         culledObjects = 0
         for (draw in renderables) {
-            if (culling && !frustum.testAab(draw.bounds.min, draw.bounds.max)) { culledObjects++; continue }
+            if (culling && !frustum.testAab(draw.bounds.min, draw.bounds.max)) {
+                culledObjects++
+                continue
+            }
             renderMesh(draw, shader)
         }
 
@@ -183,7 +233,10 @@ class MasterRenderer {
     }
 
     /** Draws a selection outline around an object. */
-    fun outline(objects: List<Renderable>, camera: Camera) {
+    fun outline(
+        objects: List<Renderable>,
+        camera: Camera,
+    ) {
         selectionShader.bind()
         selectionShader.setUniform(ShaderUniforms.VIEW, camera.getViewMatrix())
         selectionShader.setUniform(ShaderUniforms.PROJECTION, camera.getProjectionMatrix())
@@ -202,10 +255,12 @@ class MasterRenderer {
         glColorMask(true, true, true, true)
         glStencilFunc(GL_NOTEQUAL, 1, 0xff)
         glStencilMask(0)
-        for (dx in -1..1) for (dy in -1..1) {
-            if (dx == 0 && dy == 0) continue
-            selectionShader.setUniform(ShaderUniforms.OFFSET, Vector3f(dx * 4f / viewport[2], dy * 4f / viewport[3], 0f))
-            objects.forEach { renderMesh(it, selectionShader) }
+        for (dx in -1..1) {
+            for (dy in -1..1) {
+                if (dx == 0 && dy == 0) continue
+                selectionShader.setUniform(ShaderUniforms.OFFSET, Vector3f(dx * 4f / viewport[2], dy * 4f / viewport[3], 0f))
+                objects.forEach { renderMesh(it, selectionShader) }
+            }
         }
         glStencilMask(0xff)
         glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP)
@@ -225,16 +280,16 @@ class MasterRenderer {
         skyboxShader.cleanup()
     }
 
-    private fun mesh(resource: MeshResource): Mesh =
-        resource as? Mesh ?: error("Mesh belongs to a different graphics backend")
+    private fun mesh(resource: MeshResource): Mesh = resource as? Mesh ?: error("Mesh belongs to a different graphics backend")
 
-    private fun skybox(resource: SkyboxResource): Skybox =
-        resource as? Skybox ?: error("Skybox belongs to a different graphics backend")
+    private fun skybox(resource: SkyboxResource): Skybox = resource as? Skybox ?: error("Skybox belongs to a different graphics backend")
 
-    private fun texture(resource: TextureResource): Texture =
-        resource as? Texture ?: error("Texture belongs to a different graphics backend")
+    private fun texture(resource: TextureResource): Texture = resource as? Texture ?: error("Texture belongs to a different graphics backend")
 
-    private fun renderMesh(draw: Renderable, program: ShaderProgram) {
+    private fun renderMesh(
+        draw: Renderable,
+        program: ShaderProgram,
+    ) {
         if (kotlin.math.abs(draw.model.determinant()) < MINIMUM_RENDER_DETERMINANT) return
         val geometry = mesh(draw.mesh)
         program.setUniform(ShaderUniforms.MODEL, draw.model)
@@ -252,5 +307,4 @@ class MasterRenderer {
         }
         geometry.render()
     }
-
 }

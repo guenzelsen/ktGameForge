@@ -34,8 +34,14 @@ object ProjectFiles {
     fun open(path: Path): Project {
         val document = if (Files.isDirectory(path)) path.resolve(FILE_NAME) else path
         val root = document.toAbsolutePath().normalize().parent
-        val file = try { gson.fromJson(Files.readString(document), ProjectFile::class.java) }
-        catch (error: Exception) { throw IllegalArgumentException("Could not read project '$document': ${error.message}", error) }
+        val file =
+            try {
+                gson.fromJson(Files.readString(document), ProjectFile::class.java)
+            } catch (
+                error: Exception,
+            ) {
+                throw IllegalArgumentException("Could not read project '$document': ${error.message}", error)
+            }
         requireNotNull(file) { "Empty project document" }
         validate(file)
         return Project(root, file)

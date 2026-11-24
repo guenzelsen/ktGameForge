@@ -5,7 +5,9 @@ import com.kotlin.game.engine.math.Camera
 import java.nio.file.Path
 
 /** Rendering operations used by the application and editor, independent of a graphics API. */
-interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
+interface GraphicsPort :
+    GraphicsResourceFactory,
+    AutoCloseable {
     /** Reports supported rendering controls and scene effects. */
     val capabilities: GraphicsCapabilities
     var culling: Boolean
@@ -13,22 +15,33 @@ interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
     val shaderError: String?
     val drawCalls: Int
     val triangles: Int
+
     /** Reloadable scene shader sources of this backend. */
     val sceneShaderSources: ShaderSourcePaths
+
     /** GPU time of the most recently completed scene render, or null when the backend cannot measure it yet. */
     val gpuMilliseconds: Double?
 
     /** Clears the window framebuffer before UI and scene drawing. */
-    fun beginFrame(width: Int, height: Int)
+    fun beginFrame(
+        width: Int,
+        height: Int,
+    )
 
     /** Clears accumulated scene draw statistics. */
     fun resetStats()
 
     /** Draws a scene with the supplied camera. */
-    fun render(scene: RenderScene, camera: Camera)
+    fun render(
+        scene: RenderScene,
+        camera: Camera,
+    )
 
     /** Draws an editor selection outline around [objects], typically a selected object and its descendants. */
-    fun outline(objects: List<Renderable>, camera: Camera)
+    fun outline(
+        objects: List<Renderable>,
+        camera: Camera,
+    )
 
     /** Creates an offscreen target for the editor viewport. */
     fun createViewport(): ViewportSurface
@@ -37,7 +50,10 @@ interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
     fun reloadShaders(directory: Path): Boolean
 
     /** Replaces shader sources for a diagnostic or live editing session. */
-    fun reloadShaderSources(vertex: Result<String>, fragment: Result<String>): Boolean
+    fun reloadShaderSources(
+        vertex: Result<String>,
+        fragment: Result<String>,
+    ): Boolean
 
     /** Reports a pending graphics error for integration checks. */
     fun checkError()
@@ -46,5 +62,9 @@ interface GraphicsPort : GraphicsResourceFactory, AutoCloseable {
     fun deviceDescription(): String
 
     /** Saves the current framebuffer to a PNG file. */
-    fun screenshot(path: Path, width: Int, height: Int)
+    fun screenshot(
+        path: Path,
+        width: Int,
+        height: Int,
+    )
 }

@@ -13,7 +13,10 @@ internal class VulkanDeferredReleases : AutoCloseable {
     val size: Int get() = pending.size
 
     /** Queues [release] to run after frame [lastUsedSerial] completes. */
-    fun retire(lastUsedSerial: Long, release: () -> Unit) {
+    fun retire(
+        lastUsedSerial: Long,
+        release: () -> Unit,
+    ) {
         val index = pending.indexOfFirst { it.first > lastUsedSerial }
         if (index < 0) pending.addLast(lastUsedSerial to release) else pending.add(index, lastUsedSerial to release)
     }

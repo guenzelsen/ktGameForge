@@ -31,11 +31,15 @@ internal class VulkanViewportTarget(
             color = VulkanPrototypeSurface(device, physicalDevice, format, width, height)
             depth = VulkanDepthImage(device, physicalDevice, depthFormat, width, height)
             MemoryStack.stackPush().use { stack ->
-                val info = VkFramebufferCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)
-                    .renderPass(renderPass)
-                    .pAttachments(stack.longs(checkNotNull(color).imageView, checkNotNull(depth).imageView))
-                    .width(width).height(height).layers(1)
+                val info =
+                    VkFramebufferCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)
+                        .renderPass(renderPass)
+                        .pAttachments(stack.longs(checkNotNull(color).imageView, checkNotNull(depth).imageView))
+                        .width(width)
+                        .height(height)
+                        .layers(1)
                 val output = stack.mallocLong(1)
                 check(VK10.vkCreateFramebuffer(device, info, null, output) == VK10.VK_SUCCESS) {
                     "Could not create viewport framebuffer."

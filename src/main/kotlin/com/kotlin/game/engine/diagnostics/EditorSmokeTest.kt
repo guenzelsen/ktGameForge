@@ -32,7 +32,9 @@ class EditorSmokeTest(
             1 -> {
                 editor.create(GameObject(assets.cube(), name = "Smoke cube").also { it.geometryRef = GeometryFile(GeometryTypes.CUBE) })
                 editor.edit {
-                    editor.selected!!.transform.position.set(0f, 2f, 0f)
+                    editor.selected!!
+                        .transform.position
+                        .set(0f, 2f, 0f)
                     editor.selected!!.components.add(RigidBody(ComponentFile(type = ComponentTypes.RIGID_BODY)))
                 }
                 editor.duplicate()
@@ -47,11 +49,16 @@ class EditorSmokeTest(
                 try {
                     SceneFiles.write(file, editable!!)
                     check(SceneFiles.read(file) == editable)
-                } finally { Files.deleteIfExists(file) }
+                } finally {
+                    Files.deleteIfExists(file)
+                }
                 editor.selectedId = editor.objects().first { it.name == "Smoke cube" }.id
             }
             10 -> editor.play()
-            20 -> { editor.pause(); editor.step() }
+            20 -> {
+                editor.pause()
+                editor.step()
+            }
             22 -> check(!editor.stepRequested)
             30 -> {
                 editor.stop()
@@ -66,7 +73,9 @@ class EditorSmokeTest(
                 check(editor.mode == RunMode.EDIT)
                 check(ScenePersistence.capture(editor.scene) == editable) { "Selection changed the scene" }
                 check(original != ScenePersistence.capture(editor.scene))
-                println("Editor smoke check passed: create, duplicate, delete, import, undo/redo, save round trip, Play/Pause/Step/Stop, viewport selection")
+                println(
+                    "Editor smoke check passed: create, duplicate, delete, import, undo/redo, save round trip, Play/Pause/Step/Stop, viewport selection",
+                )
             }
         }
     }
@@ -81,5 +90,4 @@ class EditorSmokeTest(
         if (frame == 41) ImGui.getIO().addMouseButtonEvent(0, true)
         if (frame == 42) ImGui.getIO().addMouseButtonEvent(0, false)
     }
-
 }

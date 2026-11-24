@@ -30,7 +30,11 @@ object PhysicsSolver {
     private const val Z_AXIS = 2
 
     /** Applies gravity and collision response to an object. */
-    fun updateGameObject(obj: GameObject, dt: Float, world: CollisionQueries) {
+    fun updateGameObject(
+        obj: GameObject,
+        dt: Float,
+        world: CollisionQueries,
+    ) {
         if (obj.held) return
         val body = obj.component<RigidBody>()?.config
         if (body?.body != BodyTypes.DYNAMIC) return
@@ -80,7 +84,10 @@ object PhysicsSolver {
      * carried by the same displacement, and bodies it now overlaps are pushed out along the movement.
      * The mover itself is never displaced. Call before the dynamic pass.
      */
-    fun updateKinematic(obj: GameObject, world: CollisionQueries) {
+    fun updateKinematic(
+        obj: GameObject,
+        world: CollisionQueries,
+    ) {
         if (obj.component<RigidBody>()?.config?.body != BodyTypes.KINEMATIC) return
         val position = obj.transform.getWorldMatrix().getTranslation(Vector3f())
         val last = obj.lastWorldPosition
@@ -93,31 +100,57 @@ object PhysicsSolver {
         for (other in world.objects()) {
             if (other.held || other.component<RigidBody>()?.config?.body != BodyTypes.DYNAMIC || !layersMatch(obj, other)) continue
             val box = other.colliderBounds() ?: continue
-            if (isRestingOn(box, before)) shiftBody(other, delta, world)
-            else if (overlapsDeeply(box, now)) shiftBody(other, pushOut(box, now, delta), world)
+            if (isRestingOn(box, before)) {
+                shiftBody(other, delta, world)
+            } else if (overlapsDeeply(box, now)) {
+                shiftBody(other, pushOut(box, now, delta), world)
+            }
         }
     }
 
-    private fun isRestingOn(box: AABB, support: AABB): Boolean =
+    private fun isRestingOn(
+        box: AABB,
+        support: AABB,
+    ): Boolean =
         kotlin.math.abs(box.min.y - support.max.y) <= REST_CONTACT_SLACK &&
-            box.min.x < support.max.x - AABB.CONTACT_EPSILON && box.max.x > support.min.x + AABB.CONTACT_EPSILON &&
-            box.min.z < support.max.z - AABB.CONTACT_EPSILON && box.max.z > support.min.z + AABB.CONTACT_EPSILON
+            box.min.x < support.max.x - AABB.CONTACT_EPSILON &&
+            box.max.x > support.min.x + AABB.CONTACT_EPSILON &&
+            box.min.z < support.max.z - AABB.CONTACT_EPSILON &&
+            box.max.z > support.min.z + AABB.CONTACT_EPSILON
 
-    fun overlapsDeeply(a: AABB, b: AABB): Boolean = (0..2).all { a.min[it] < b.max[it] - AABB.CONTACT_EPSILON && a.max[it] > b.min[it] + AABB.CONTACT_EPSILON }
+    fun overlapsDeeply(
+        a: AABB,
+        b: AABB,
+    ): Boolean =
+        (0..2).all {
+            a.min[it] < b.max[it] - AABB.CONTACT_EPSILON &&
+                a.max[it] > b.min[it] + AABB.CONTACT_EPSILON
+        }
 
     /** The shift that moves [box] out of [mover] along each axis the mover travelled on. */
-    fun pushOut(box: AABB, mover: AABB, delta: Vector3f): Vector3f {
+    fun pushOut(
+        box: AABB,
+        mover: AABB,
+        delta: Vector3f,
+    ): Vector3f {
         val shift = Vector3f()
         for (axis in 0..2) {
             val d = delta[axis]
-            if (d > 0f) shift.setComponent(axis, mover.max[axis] - box.min[axis])
-            else if (d < 0f) shift.setComponent(axis, mover.min[axis] - box.max[axis])
+            if (d > 0f) {
+                shift.setComponent(axis, mover.max[axis] - box.min[axis])
+            } else if (d < 0f) {
+                shift.setComponent(axis, mover.min[axis] - box.max[axis])
+            }
         }
         return shift
     }
 
     /** Moves a dynamic body by a world displacement, one axis at a time so walls still stop it. */
-    private fun shiftBody(obj: GameObject, shift: Vector3f, world: CollisionQueries) {
+    private fun shiftBody(
+        obj: GameObject,
+        shift: Vector3f,
+        world: CollisionQueries,
+    ) {
         val parent = obj.transform.parent?.getWorldMatrix()
         if (parent != null && kotlin.math.abs(parent.determinant()) < MINIMUM_PARENT_DETERMINANT) return
         val position = obj.transform.getWorldMatrix().getTranslation(Vector3f())
@@ -130,21 +163,36 @@ object PhysicsSolver {
     }
 
     /** Hands a dynamic body the pusher's speed along [axis], so crates shove each other. */
-    fun pushBody(other: GameObject, axis: Int, speed: Float) {
+    fun pushBody(
+        other: GameObject,
+        axis: Int,
+        speed: Float,
+    ) {
         if (other.component<RigidBody>()?.config?.body != BodyTypes.DYNAMIC || speed == 0f) return
         other.wake()
         other.velocity.setComponent(axis, speed)
     }
 
     /** Puts a grounded, nearly motionless body to sleep after [SLEEP_DELAY_SECONDS]. */
-    private fun trackRest(obj: GameObject, position: Vector3f, dt: Float) {
+    private fun trackRest(
+        obj: GameObject,
+        position: Vector3f,
+        dt: Float,
+    ) {
         val still = obj.isGrounded && obj.velocity.lengthSquared() < SLEEP_SPEED * SLEEP_SPEED
         obj.restSeconds = if (still) obj.restSeconds + dt else 0f
         if (obj.restSeconds >= SLEEP_DELAY_SECONDS) obj.sleep(position)
     }
 
     /** Whether a sleeping body can stay asleep: not moved, not launched, and still resting on a surface. */
-    private fun stillSupported(obj: GameObject, position: Vector3f, size: Vector3f, offset: Vector3f, world: CollisionQueries, gravity: Boolean): Boolean {
+    private fun stillSupported(
+        obj: GameObject,
+        position: Vector3f,
+        size: Vector3f,
+        offset: Vector3f,
+        world: CollisionQueries,
+        gravity: Boolean,
+    ): Boolean {
         if (obj.velocity.lengthSquared() > 0f) return false
         if (position.distanceSquared(obj.restPosition) > WAKE_DISTANCE * WAKE_DISTANCE) return false
         if (!gravity) return true
@@ -152,14 +200,20 @@ object PhysicsSolver {
     }
 
     /** Checks whether two collider layer masks allow contact. */
-    fun layersMatch(a: GameObject, b: GameObject): Boolean {
+    fun layersMatch(
+        a: GameObject,
+        b: GameObject,
+    ): Boolean {
         val ac = a.component<Collider>()?.config ?: return true
         val bc = b.component<Collider>()?.config ?: return true
         return ac.layer and bc.mask != 0 && bc.layer and ac.mask != 0
     }
 
     /** Whether [obj] is a solid collider for a mover; a null [mover] is the player. */
-    fun blocks(obj: GameObject, mover: GameObject?): Boolean {
+    fun blocks(
+        obj: GameObject,
+        mover: GameObject?,
+    ): Boolean {
         val collider = obj.component<Collider>() ?: return false
         if (obj === mover || obj.held) return false
         if (obj.component<RigidBody>()?.config?.body == BodyTypes.TRIGGER) return false
@@ -167,7 +221,11 @@ object PhysicsSolver {
     }
 
     /** Checks whether a box intersects solid colliders. */
-    fun isColliding(box: AABB, world: CollisionQueries, ignore: GameObject?): Boolean {
+    fun isColliding(
+        box: AABB,
+        world: CollisionQueries,
+        ignore: GameObject?,
+    ): Boolean {
         for (obj in world.solidCandidates(box)) {
             if (!blocks(obj, ignore)) continue
             if (overlapsObstacle(box, obj)) {
@@ -179,34 +237,66 @@ object PhysicsSolver {
     }
 
     /** Whether [box] overlaps the collider of [obj], using exact ramp geometry for ramps. */
-    fun overlapsObstacle(box: AABB, obj: GameObject): Boolean {
+    fun overlapsObstacle(
+        box: AABB,
+        obj: GameObject,
+    ): Boolean {
         if (ConvexSweep.rampPlanes(obj) != null) return ConvexSweep.overlapsBox(box, obj)
         val objBox = obj.colliderBounds() ?: return false
         return box.intersects(objBox)
     }
 
     /** Sweeps [box] along [delta] against the collider of [obj], using exact ramp geometry for ramps. */
-    fun obstacleSweep(box: AABB, delta: Vector3f, obj: GameObject): SweepHit? {
+    fun obstacleSweep(
+        box: AABB,
+        delta: Vector3f,
+        obj: GameObject,
+    ): SweepHit? {
         if (ConvexSweep.rampPlanes(obj) != null) return ConvexSweep.sweepBox(box, delta, obj)
         return box.sweep(delta, obj.colliderBounds() ?: return null)
     }
 
     /** A blocking contact found while moving a box: the object hit, the surface normal, and the distance travelled. */
-    class Contact(val other: GameObject, val normal: Vector3f, val distance: Float)
+    class Contact(
+        val other: GameObject,
+        val normal: Vector3f,
+        val distance: Float,
+    )
 
     /** Moves a box horizontally, stopping at each obstacle's time of impact and sliding along it. Returns contacts. */
-    fun moveWithSlide(position: Vector3f, velocity: Vector3f, colliderSize: Vector3f, world: CollisionQueries, ignore: GameObject? = null, offset: Vector3f = playerColliderOffset(colliderSize)): List<Contact> =
+    fun moveWithSlide(
+        position: Vector3f,
+        velocity: Vector3f,
+        colliderSize: Vector3f,
+        world: CollisionQueries,
+        ignore: GameObject? = null,
+        offset: Vector3f = playerColliderOffset(colliderSize),
+    ): List<Contact> =
         listOfNotNull(
             moveAxis(position, X_AXIS, velocity.x, colliderSize, world, ignore, offset),
-            moveAxis(position, Z_AXIS, velocity.z, colliderSize, world, ignore, offset)
+            moveAxis(position, Z_AXIS, velocity.z, colliderSize, world, ignore, offset),
         )
 
     /** Moves a box vertically to the first blocking surface and reports a blocking contact. */
-    fun moveVertical(position: Vector3f, amount: Float, colliderSize: Vector3f, world: CollisionQueries, ignore: GameObject? = null, offset: Vector3f = playerColliderOffset(colliderSize)): Boolean =
-        moveAxis(position, Y_AXIS, amount, colliderSize, world, ignore, offset) != null
+    fun moveVertical(
+        position: Vector3f,
+        amount: Float,
+        colliderSize: Vector3f,
+        world: CollisionQueries,
+        ignore: GameObject? = null,
+        offset: Vector3f = playerColliderOffset(colliderSize),
+    ): Boolean = moveAxis(position, Y_AXIS, amount, colliderSize, world, ignore, offset) != null
 
     /** Moves along one axis up to the nearest blocking collider. Returns the contact, or null when unobstructed. */
-    fun moveAxis(position: Vector3f, axis: Int, amount: Float, colliderSize: Vector3f, world: CollisionQueries, ignore: GameObject?, offset: Vector3f): Contact? {
+    fun moveAxis(
+        position: Vector3f,
+        axis: Int,
+        amount: Float,
+        colliderSize: Vector3f,
+        world: CollisionQueries,
+        ignore: GameObject?,
+        offset: Vector3f,
+    ): Contact? {
         if (amount == 0f) return null
         val center = Vector3f(position).add(offset)
         val half = Vector3f(colliderSize).mul(0.5f)
@@ -230,7 +320,11 @@ object PhysicsSolver {
     }
 
     /** Returns the nearest scene object hit within the distance limit. */
-    fun raycast(ray: Ray, world: CollisionQueries, maxDistance: Float = Float.MAX_VALUE): GameObject? {
+    fun raycast(
+        ray: Ray,
+        world: CollisionQueries,
+        maxDistance: Float = Float.MAX_VALUE,
+    ): GameObject? {
         var closestObject: GameObject? = null
         var minDistance = maxDistance
 

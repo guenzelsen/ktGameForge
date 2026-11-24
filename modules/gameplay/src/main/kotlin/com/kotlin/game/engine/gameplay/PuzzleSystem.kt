@@ -10,7 +10,10 @@ import com.kotlin.game.engine.scene.Scene
 import org.joml.Vector3f
 
 /** Coordinates the built-in plate, door, checkpoint, and exit sample behaviors. */
-class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
+class PuzzleSystem(
+    private val scene: Scene,
+) : EngineSystem,
+    GameplayStatus {
     override var plateActive = false
         private set
     override var completed = false
@@ -39,13 +42,15 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
             obj.component<Door>()?.open = plates.any { it.active && it.config.target == obj.id.toString() }
         }
         val playerBounds = scene.services.require<PlayerBody>().bounds()
-        objects.filter { it.component<Checkpoint>() != null && it.colliderBounds()?.intersects(playerBounds) == true
-        }.forEach { checkpoint ->
-            val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
-            checkpointSpawn = listOf(position.x, scene.settings.spawn[1], position.z)
-            checkpointId = checkpoint.id.toString()
-            solve(checkpoint)
-        }
+        objects
+            .filter {
+                it.component<Checkpoint>() != null && it.colliderBounds()?.intersects(playerBounds) == true
+            }.forEach { checkpoint ->
+                val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
+                checkpointSpawn = listOf(position.x, scene.settings.spawn[1], position.z)
+                checkpointId = checkpoint.id.toString()
+                solve(checkpoint)
+            }
     }
 
     /** Marks the objective tied to [checkpoint]; a checkpoint no objective names solves the first one. */
@@ -57,13 +62,19 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
     override fun objective(): String {
         if (completed) return scene.settings.completionText
         if (scene.settings.objectives.isEmpty()) return if (plateActive) scene.settings.exitText else "Place the crate on the green pressure plate."
-        return scene.settings.objectives.withIndex().firstOrNull { !solved(it.index) }?.value?.text ?: scene.settings.exitText
+        return scene.settings.objectives
+            .withIndex()
+            .firstOrNull { !solved(it.index) }
+            ?.value
+            ?.text ?: scene.settings.exitText
     }
 
     /** An objective is solved by an open door, or because a checkpoint at or after it was reached. */
     private fun solved(index: Int): Boolean {
         if (index <= solvedThrough) return true
-        return scene.settings.objectives[index].doorId?.let { scene.find(it)?.component<Door>()?.open == true } ?: false
+        return scene.settings.objectives[index]
+            .doorId
+            ?.let { scene.find(it)?.component<Door>()?.open == true } ?: false
     }
 
     /**
@@ -80,15 +91,26 @@ class PuzzleSystem(private val scene: Scene) : EngineSystem, GameplayStatus {
     }
 
     /** Marks the level as completed. */
-    fun complete() { completed = true }
+    fun complete() {
+        completed = true
+    }
 
-    override fun restoreCheckpoint(spawn: List<Float>, checkpointId: String?) {
+    override fun restoreCheckpoint(
+        spawn: List<Float>,
+        checkpointId: String?,
+    ) {
         checkpointSpawn = spawn
         this.checkpointId = checkpointId
         checkpointId?.let(scene::find)?.takeIf { it.component<Checkpoint>() != null }?.let(::solve)
     }
 
-    private fun reset() { plateActive = false; completed = false; checkpointSpawn = null; checkpointId = null; solvedThrough = NONE_SOLVED }
+    private fun reset() {
+        plateActive = false
+        completed = false
+        checkpointSpawn = null
+        checkpointId = null
+        solvedThrough = NONE_SOLVED
+    }
 
     private companion object {
         const val NONE_SOLVED = -1

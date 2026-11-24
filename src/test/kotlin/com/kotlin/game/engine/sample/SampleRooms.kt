@@ -16,7 +16,10 @@ import java.util.UUID
  * throw a crate over a fence, stack crates to climb a ledge, and ride a platform up a ramp to the exit. Object ids
  * derive from names, so regenerating keeps scene diffs small. Room coordinates are local: +Z is the entrance side.
  */
-class SampleRooms(private val materials: RoomMaterials, private val props: Map<String, () -> ObjectFile>) {
+class SampleRooms(
+    private val materials: RoomMaterials,
+    private val props: Map<String, () -> ObjectFile>,
+) {
     companion object {
         const val HALL_CHECKPOINT = "Hall checkpoint"
         const val WIDTH = 16f
@@ -47,52 +50,152 @@ class SampleRooms(private val materials: RoomMaterials, private val props: Map<S
 
     fun id(name: String): String = UUID.nameUUIDFromBytes("linked-rooms:$name".toByteArray()).toString()
 
-    private fun renderer(color: List<Float>, textured: Boolean, crate: Boolean = false) = ComponentFile(
-        type = ComponentTypes.MESH_RENDERER, color = color,
-        texture = if (!textured) null else if (crate) materials.crate else materials.stone,
-        normalTexture = if (!textured) null else if (crate) materials.crateNormal else materials.stoneNormal)
+    private fun renderer(
+        color: List<Float>,
+        textured: Boolean,
+        crate: Boolean = false,
+    ) = ComponentFile(
+        type = ComponentTypes.MESH_RENDERER,
+        color = color,
+        texture =
+            if (!textured) {
+                null
+            } else if (crate) {
+                materials.crate
+            } else {
+                materials.stone
+            },
+        normalTexture =
+            if (!textured) {
+                null
+            } else if (crate) {
+                materials.crateNormal
+            } else {
+                materials.stoneNormal
+            },
+    )
 
     private fun body(kind: String) = ComponentFile(type = ComponentTypes.RIGID_BODY, body = kind, gravity = kind == BodyTypes.DYNAMIC)
 
-    private fun solid(name: String, position: List<Float>, size: List<Float>, color: List<Float> = stoneTint, kind: String = BodyTypes.STATIC,
-                      textured: Boolean = true, crate: Boolean = false, extra: List<ComponentFile> = emptyList(),
-                      collider: ComponentFile = ComponentFile(type = ComponentTypes.COLLIDER)): ObjectFile {
-        val texture = if (!textured) null else if (crate) materials.crate else materials.stone
-        return ObjectFile(id = id(name), name = name, position = position, scale = size, texture = texture,
+    private fun solid(
+        name: String,
+        position: List<Float>,
+        size: List<Float>,
+        color: List<Float> = stoneTint,
+        kind: String = BodyTypes.STATIC,
+        textured: Boolean = true,
+        crate: Boolean = false,
+        extra: List<ComponentFile> = emptyList(),
+        collider: ComponentFile = ComponentFile(type = ComponentTypes.COLLIDER),
+    ): ObjectFile {
+        val texture =
+            if (!textured) {
+                null
+            } else if (crate) {
+                materials.crate
+            } else {
+                materials.stone
+            }
+        return ObjectFile(
+            id = id(name),
+            name = name,
+            position = position,
+            scale = size,
+            texture = texture,
             geometry = GeometryFile(GeometryTypes.CUBE),
-            components = listOf(renderer(color, textured, crate), collider, body(kind)) + extra)
+            components = listOf(renderer(color, textured, crate), collider, body(kind)) + extra,
+        )
     }
 
-    private fun trigger(name: String, position: List<Float>, size: List<Float>, color: List<Float>, behavior: ComponentFile, halfHeight: Float = HALF) =
-        solid(name, position, size, color, BodyTypes.TRIGGER, textured = false, extra = listOf(behavior),
-            collider = ComponentFile(type = ComponentTypes.COLLIDER, halfExtents = listOf(HALF, halfHeight, HALF)))
-
-    private fun crate(name: String, x: Float, z: Float) = solid(name, listOf(x, 0.6f, z), listOf(1f, 1f, 1f), crateTint, BodyTypes.DYNAMIC,
-        crate = true, extra = listOf(ComponentFile(type = ComponentTypes.INTERACTABLE)))
-
-    private fun light(name: String, position: List<Float>) = ObjectFile(id = id(name), name = name, position = position,
-        components = listOf(ComponentFile(type = ComponentTypes.LIGHT, lightKind = LightKinds.POINT, intensity = 1.1f, range = 24f, color = listOf(1f, 0.82f, 0.6f))))
-
-    private fun shell(label: String, z: Float): List<ObjectFile> = listOf(
-        solid("$label floor", listOf(0f, -HALF, z), listOf(WIDTH, 1f, LENGTH)),
-        solid("$label left wall", listOf(-WIDTH / 2, WALL_HEIGHT / 2, z), listOf(WALL_THICKNESS, WALL_HEIGHT, LENGTH)),
-        solid("$label right wall", listOf(WIDTH / 2, WALL_HEIGHT / 2, z), listOf(WALL_THICKNESS, WALL_HEIGHT, LENGTH)),
+    private fun trigger(
+        name: String,
+        position: List<Float>,
+        size: List<Float>,
+        color: List<Float>,
+        behavior: ComponentFile,
+        halfHeight: Float = HALF,
+    ) = solid(
+        name,
+        position,
+        size,
+        color,
+        BodyTypes.TRIGGER,
+        textured = false,
+        extra = listOf(behavior),
+        collider = ComponentFile(type = ComponentTypes.COLLIDER, halfExtents = listOf(HALF, halfHeight, HALF)),
     )
 
-    private fun prop(name: String, x: Float, y: Float, z: Float, label: String, yaw: Float = 0f): ObjectFile =
-        props.getValue(name)().let { it.copy(name = label, position = listOf(x, y, z), rotation = listOf(0f, yaw, 0f)) }
+    private fun crate(
+        name: String,
+        x: Float,
+        z: Float,
+    ) = solid(
+        name,
+        listOf(x, 0.6f, z),
+        listOf(1f, 1f, 1f),
+        crateTint,
+        BodyTypes.DYNAMIC,
+        crate = true,
+        extra = listOf(ComponentFile(type = ComponentTypes.INTERACTABLE)),
+    )
+
+    private fun light(
+        name: String,
+        position: List<Float>,
+    ) = ObjectFile(
+        id = id(name),
+        name = name,
+        position = position,
+        components =
+            listOf(
+                ComponentFile(
+                    type = ComponentTypes.LIGHT,
+                    lightKind = LightKinds.POINT,
+                    intensity = 1.1f,
+                    range = 24f,
+                    color = listOf(1f, 0.82f, 0.6f),
+                ),
+            ),
+    )
+
+    private fun shell(
+        label: String,
+        z: Float,
+    ): List<ObjectFile> =
+        listOf(
+            solid("$label floor", listOf(0f, -HALF, z), listOf(WIDTH, 1f, LENGTH)),
+            solid("$label left wall", listOf(-WIDTH / 2, WALL_HEIGHT / 2, z), listOf(WALL_THICKNESS, WALL_HEIGHT, LENGTH)),
+            solid("$label right wall", listOf(WIDTH / 2, WALL_HEIGHT / 2, z), listOf(WALL_THICKNESS, WALL_HEIGHT, LENGTH)),
+        )
+
+    private fun prop(
+        name: String,
+        x: Float,
+        y: Float,
+        z: Float,
+        label: String,
+        yaw: Float = 0f,
+    ): ObjectFile = props.getValue(name)().let { it.copy(name = label, position = listOf(x, y, z), rotation = listOf(0f, yaw, 0f)) }
 
     /** Builds all generated rooms. [existingHallWallsHeight] is unused by rooms and kept in the walls themselves. */
     fun build(): GeneratedRooms {
         val doors = listOf(id("Room 3 gate"))
         val checkpointIds = listOf(id("Room 3 checkpoint"), id("Room 4 checkpoint"))
-        val objects = buildList {
-            add(trigger(HALL_CHECKPOINT, listOf(0f, 1f, HALL_CHECKPOINT_Z), listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE), checkpointTint,
-                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT)))
-            addAll(roomThree())
-            addAll(roomFour())
-            addAll(roomFive())
-        }
+        val objects =
+            buildList {
+                add(
+                    trigger(
+                        HALL_CHECKPOINT,
+                        listOf(0f, 1f, HALL_CHECKPOINT_Z),
+                        listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
+                        checkpointTint,
+                        ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT),
+                    ),
+                )
+                addAll(roomThree())
+                addAll(roomFour())
+                addAll(roomFive())
+            }
         return GeneratedRooms(objects, id(HALL_CHECKPOINT), checkpointIds, doors)
     }
 
@@ -102,15 +205,52 @@ class SampleRooms(private val materials: RoomMaterials, private val props: Map<S
         val fenceWidth = INNER_HALF_WIDTH - 1.6f
         return buildList {
             addAll(shell("Room 3", z))
-            add(solid("Room 3 fence left", listOf(-(1.6f + fenceWidth / 2), FENCE_HEIGHT / 2, z), listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS)))
-            add(solid("Room 3 fence right", listOf(1.6f + fenceWidth / 2, FENCE_HEIGHT / 2, z), listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS)))
-            add(solid("Room 3 gate", listOf(0f, FENCE_HEIGHT / 2, z), listOf(3.2f, FENCE_HEIGHT, WALL_THICKNESS), doorTint, BodyTypes.KINEMATIC, textured = false,
-                extra = listOf(ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.DOOR, travel = DOOR_TRAVEL))))
-            add(trigger("Room 3 plate", listOf(0f, 0.12f, z - 5.8f), listOf(6f, 0.24f, 4.4f), plateTint,
-                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.PRESSURE_PLATE, target = id("Room 3 gate")), halfHeight = 2f))
-            add(crate("Room 3 crate A", -2f, z + 5f)); add(crate("Room 3 crate B", 2f, z + 6f))
-            add(trigger("Room 3 checkpoint", listOf(0f, 1f, z - 2.5f), listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE), checkpointTint,
-                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT)))
+            add(
+                solid(
+                    "Room 3 fence left",
+                    listOf(-(1.6f + fenceWidth / 2), FENCE_HEIGHT / 2, z),
+                    listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS),
+                ),
+            )
+            add(
+                solid(
+                    "Room 3 fence right",
+                    listOf(1.6f + fenceWidth / 2, FENCE_HEIGHT / 2, z),
+                    listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS),
+                ),
+            )
+            add(
+                solid(
+                    "Room 3 gate",
+                    listOf(0f, FENCE_HEIGHT / 2, z),
+                    listOf(3.2f, FENCE_HEIGHT, WALL_THICKNESS),
+                    doorTint,
+                    BodyTypes.KINEMATIC,
+                    textured = false,
+                    extra = listOf(ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.DOOR, travel = DOOR_TRAVEL)),
+                ),
+            )
+            add(
+                trigger(
+                    "Room 3 plate",
+                    listOf(0f, 0.12f, z - 5.8f),
+                    listOf(6f, 0.24f, 4.4f),
+                    plateTint,
+                    ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.PRESSURE_PLATE, target = id("Room 3 gate")),
+                    halfHeight = 2f,
+                ),
+            )
+            add(crate("Room 3 crate A", -2f, z + 5f))
+            add(crate("Room 3 crate B", 2f, z + 6f))
+            add(
+                trigger(
+                    "Room 3 checkpoint",
+                    listOf(0f, 1f, z - 2.5f),
+                    listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
+                    checkpointTint,
+                    ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT),
+                ),
+            )
             add(prop("Stone pillar", -7f, 0f, z + 6f, "Room 3 pillar left"))
             add(prop("Stone pillar", 7f, 0f, z + 6f, "Room 3 pillar right"))
             add(prop("Lamp post", -7f, 0f, z - 5f, "Room 3 lamp"))
@@ -124,9 +264,18 @@ class SampleRooms(private val materials: RoomMaterials, private val props: Map<S
         return buildList {
             addAll(shell("Room 4", z))
             add(solid("Room 4 ledge", listOf(0f, LEDGE_HEIGHT / 2, z), listOf(2 * INNER_HALF_WIDTH, LEDGE_HEIGHT, 2f)))
-            add(crate("Room 4 crate A", -3f, z + 5f)); add(crate("Room 4 crate B", 0f, z + 5f)); add(crate("Room 4 crate C", 3f, z + 5f))
-            add(trigger("Room 4 checkpoint", listOf(0f, 1f, z - 4f), listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE), checkpointTint,
-                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT)))
+            add(crate("Room 4 crate A", -3f, z + 5f))
+            add(crate("Room 4 crate B", 0f, z + 5f))
+            add(crate("Room 4 crate C", 3f, z + 5f))
+            add(
+                trigger(
+                    "Room 4 checkpoint",
+                    listOf(0f, 1f, z - 4f),
+                    listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
+                    checkpointTint,
+                    ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT),
+                ),
+            )
             add(prop("Stone pillar", -7f, 0f, z + 7f, "Room 4 pillar left"))
             add(prop("Stone pillar", 7f, 0f, z + 7f, "Room 4 pillar right"))
             add(prop("Crate pile", -6f, 0f, z - 5f, "Room 4 crate pile", yaw = 20f))
@@ -145,15 +294,55 @@ class SampleRooms(private val materials: RoomMaterials, private val props: Map<S
             addAll(shell("Room 5", z))
             add(solid("Room 5 back wall", listOf(0f, WALL_HEIGHT / 2, z - LENGTH / 2), listOf(WIDTH, WALL_HEIGHT, WALL_THICKNESS)))
             add(solid("Room 5 deck A", listOf(deckAX, DECK_HEIGHT / 2, z - 2.4f), listOf(deckAWidth, DECK_HEIGHT, 10.8f)))
-            add(ObjectFile(id = id("Room 5 ramp"), name = "Room 5 ramp", position = listOf(deckAX, DECK_HEIGHT / 2, z + LENGTH / 2 - rampRun / 2 + 0.0f),
-                rotation = listOf(0f, 90f, 0f), scale = listOf(rampRun, DECK_HEIGHT, deckAWidth), geometry = GeometryFile(GeometryTypes.WEDGE),
-                components = listOf(ComponentFile(type = ComponentTypes.MESH_RENDERER, color = rampTint),
-                    ComponentFile(type = ComponentTypes.COLLIDER, shape = ColliderShapes.RAMP), body(BodyTypes.STATIC))))
+            add(
+                ObjectFile(
+                    id = id("Room 5 ramp"),
+                    name = "Room 5 ramp",
+                    position =
+                        listOf(
+                            deckAX,
+                            DECK_HEIGHT / 2,
+                            z + LENGTH / 2 - rampRun / 2 + 0.0f,
+                        ),
+                    rotation = listOf(0f, 90f, 0f),
+                    scale = listOf(rampRun, DECK_HEIGHT, deckAWidth),
+                    geometry = GeometryFile(GeometryTypes.WEDGE),
+                    components =
+                        listOf(
+                            ComponentFile(type = ComponentTypes.MESH_RENDERER, color = rampTint),
+                            ComponentFile(type = ComponentTypes.COLLIDER, shape = ColliderShapes.RAMP),
+                            body(BodyTypes.STATIC),
+                        ),
+                ),
+            )
             add(solid("Room 5 deck B", listOf(deckBX, DECK_HEIGHT / 2, z - 3.9f), listOf(2.8f, DECK_HEIGHT, 7.8f)))
-            add(solid("Room 5 platform", listOf(-1.5f, DECK_HEIGHT - 0.15f, z - 2f), listOf(3f, 0.3f, 4f), platformTint, BodyTypes.KINEMATIC, textured = false,
-                extra = listOf(ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.MOVING_PLATFORM, travel = PLATFORM_TRAVEL))))
-            add(trigger("Final exit", listOf(deckBX, DECK_HEIGHT + 1f, z - 4f), listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE), exitTint,
-                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.EXIT)))
+            add(
+                solid(
+                    "Room 5 platform",
+                    listOf(-1.5f, DECK_HEIGHT - 0.15f, z - 2f),
+                    listOf(3f, 0.3f, 4f),
+                    platformTint,
+                    BodyTypes.KINEMATIC,
+                    textured = false,
+                    extra =
+                        listOf(
+                            ComponentFile(
+                                type = ComponentTypes.BEHAVIOR,
+                                behavior = BehaviorTypes.MOVING_PLATFORM,
+                                travel = PLATFORM_TRAVEL,
+                            ),
+                        ),
+                ),
+            )
+            add(
+                trigger(
+                    "Final exit",
+                    listOf(deckBX, DECK_HEIGHT + 1f, z - 4f),
+                    listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
+                    exitTint,
+                    ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.EXIT),
+                ),
+            )
             add(prop("Stone pillar", 7f, 0f, z + 6f, "Room 5 pillar"))
             add(prop("Lamp post", 2f, 0f, z + 6f, "Room 5 lamp"))
             add(light("Room 5 light", listOf(0f, 5.5f, z)))

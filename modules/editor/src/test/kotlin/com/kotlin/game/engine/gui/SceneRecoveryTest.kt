@@ -23,6 +23,7 @@ class SceneRecoveryTest {
         SceneRecovery.clear(path)
         assertFalse(SceneRecovery.available(path))
     }
+
     @Test fun `untitled recovery creates its user state directory`() {
         val virtualScene = directory.resolve("preferences/untitled.scene.json")
         val recovery = SceneFile(settings = SceneSettings(shadows = false))
@@ -30,5 +31,4 @@ class SceneRecoveryTest {
         assertTrue(SceneRecovery.available(virtualScene))
         assertEquals(recovery, SceneRecovery.read(virtualScene))
     }
-
 }

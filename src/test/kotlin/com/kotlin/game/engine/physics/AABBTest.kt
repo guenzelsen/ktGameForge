@@ -26,7 +26,10 @@ class AABBTest {
         assertEquals(0f, box.intersectRay(Ray(Vector3f(0f, 0f, 0f), Vector3f(1f, 0f, 0f))))
     }
 
-    private fun unit(x: Float, y: Float = 0f) = AABB(Vector3f(x - 0.5f, y - 0.5f, -0.5f), Vector3f(x + 0.5f, y + 0.5f, 0.5f))
+    private fun unit(
+        x: Float,
+        y: Float = 0f,
+    ) = AABB(Vector3f(x - 0.5f, y - 0.5f, -0.5f), Vector3f(x + 0.5f, y + 0.5f, 0.5f))
 
     @Test
     fun sweepStopsAtTimeOfImpactWithNormal() {

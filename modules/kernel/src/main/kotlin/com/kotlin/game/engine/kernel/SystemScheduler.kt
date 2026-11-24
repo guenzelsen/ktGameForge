@@ -5,7 +5,10 @@ class SystemScheduler {
     private val steps = Phase.entries.associateWith { mutableListOf<(Float) -> Unit>() }
 
     /** Registers [step] to run in [phase] with the step length in seconds. */
-    fun on(phase: Phase, step: (Float) -> Unit) {
+    fun on(
+        phase: Phase,
+        step: (Float) -> Unit,
+    ) {
         steps.getValue(phase).add(step)
     }
 

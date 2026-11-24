@@ -13,18 +13,24 @@ class AssetSource : AutoCloseable {
     var project: Project? = null
     private val extracted = Files.createTempDirectory("kotlin-engine-assets-")
 
-    fun key(reference: String): String = if (reference.startsWith("asset:")) {
-        val active = requireNotNull(project) { "Open a project to resolve '$reference'" }
-        "${active.root}:$reference"
-    } else reference
+    fun key(reference: String): String =
+        if (reference.startsWith("asset:")) {
+            val active = requireNotNull(project) { "Open a project to resolve '$reference'" }
+            "${active.root}:$reference"
+        } else {
+            reference
+        }
 
-    fun file(reference: String): Path = if (reference.startsWith("asset:")) {
-        val active = requireNotNull(project) { "Open a project to resolve '$reference'" }
-        val asset = active.asset(reference.removePrefix("asset:"))
-        val resolved = active.resolve(asset.path)
-        require(Files.isRegularFile(resolved)) { "Missing project asset '${asset.name}' at ${asset.path}" }
-        resolved
-    } else extract(reference)
+    fun file(reference: String): Path =
+        if (reference.startsWith("asset:")) {
+            val active = requireNotNull(project) { "Open a project to resolve '$reference'" }
+            val asset = active.asset(reference.removePrefix("asset:"))
+            val resolved = active.resolve(asset.path)
+            require(Files.isRegularFile(resolved)) { "Missing project asset '${asset.name}' at ${asset.path}" }
+            resolved
+        } else {
+            extract(reference)
+        }
 
     fun model(reference: String): List<MeshData> = scene(reference).meshes
 
@@ -34,27 +40,49 @@ class AssetSource : AutoCloseable {
         if (reference.startsWith("asset:")) {
             val root = requireNotNull(project).root
             require(ModelDependencies.collect(path).all { it.startsWith(root) }) { "Model dependency escapes project folder: $reference" }
-        }
-        else if (reference.endsWith(".obj", true)) {
+        } else if (reference.endsWith(".obj", true)) {
             Files.readAllLines(path).filter { it.trim().startsWith("mtllib ") }.forEach { line ->
                 extract(relativeAsset(reference, line.trim().substringAfter("mtllib ").trim()))
             }
         }
-        val settings = if (reference.startsWith("asset:")) {
-            ModelImportOptions.from(requireNotNull(project).asset(reference.removePrefix("asset:")).settings).settings
-        } else ImportSettings()
+        val settings =
+            if (reference.startsWith("asset:")) {
+                ModelImportOptions.from(requireNotNull(project).asset(reference.removePrefix("asset:")).settings).settings
+            } else {
+                ImportSettings()
+            }
         return ModelLoader.loadScene(path.toString(), settings)
     }
 
-    fun importedTexture(modelReference: String, textureReference: String): String = if (modelReference.startsWith("asset:")) {
-        val active = requireNotNull(project)
-        val model = active.asset(modelReference.removePrefix("asset:"))
-        val relative = (Path.of(model.path).parent ?: Path.of("")).resolve(textureReference.replace('\\', '/')).normalize().toString().replace('\\', '/')
-        active.referenceForPath(relative) ?: throw IllegalArgumentException("Missing catalog entry for model texture '$relative'")
-    } else relativeAsset(modelReference, textureReference)
+    fun importedTexture(
+        modelReference: String,
+        textureReference: String,
+    ): String =
+        if (modelReference.startsWith("asset:")) {
+            val active = requireNotNull(project)
+            val model = active.asset(modelReference.removePrefix("asset:"))
+            val relative =
+                (
+                    Path
+                        .of(
+                            model.path,
+                        ).parent ?: Path.of("")
+                ).resolve(textureReference.replace('\\', '/')).normalize().toString().replace('\\', '/')
+            active.referenceForPath(relative) ?: throw IllegalArgumentException("Missing catalog entry for model texture '$relative'")
+        } else {
+            relativeAsset(modelReference, textureReference)
+        }
 
-    private fun relativeAsset(base: String, reference: String): String {
-        val path = (Path.of(base).parent ?: Path.of("")).resolve(reference.replace('\\', '/')).normalize().toString().replace('\\', '/')
+    private fun relativeAsset(
+        base: String,
+        reference: String,
+    ): String {
+        val path =
+            (Path.of(base).parent ?: Path.of(""))
+                .resolve(reference.replace('\\', '/'))
+                .normalize()
+                .toString()
+                .replace('\\', '/')
         return SceneFiles.assetPath(path)
     }
 

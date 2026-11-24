@@ -29,7 +29,9 @@ import org.lwjgl.vulkan.VkQueueFamilyProperties
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Owns the Vulkan instance, surface, selected device, and graphics/presentation queue. */
-internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
+internal class VulkanDeviceContext(
+    private val window: Long,
+) : AutoCloseable {
     private companion object {
         const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
         const val APPLICATION_NAME = "Kotlin Engine Vulkan editor"
@@ -62,37 +64,43 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
                 check(VK.getInstanceVersionSupported() >= VK10.VK_API_VERSION_1_0) {
                     "Vulkan 1.0 or newer is required. $OPENGL_HINT"
                 }
-                val required = checkNotNull(GLFWVulkan.glfwGetRequiredInstanceExtensions()) {
-                    "GLFW did not provide Vulkan window-system extensions. $OPENGL_HINT"
-                }
+                val required =
+                    checkNotNull(GLFWVulkan.glfwGetRequiredInstanceExtensions()) {
+                        "GLFW did not provide Vulkan window-system extensions. $OPENGL_HINT"
+                    }
                 val available = instanceExtensions(stack)
                 val debug = EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME in available
                 // MoltenVK and other non-conformant drivers are hidden unless portability enumeration is enabled.
                 val portability = KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME in available
-                val optional = buildList {
-                    if (debug) add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
-                    if (portability) {
-                        add(KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)
-                        // Required by VK_KHR_portability_subset on Vulkan 1.0 instances.
-                        if (KHRGetPhysicalDeviceProperties2.VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME in available) {
-                            add(KHRGetPhysicalDeviceProperties2.VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME)
+                val optional =
+                    buildList {
+                        if (debug) add(EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME)
+                        if (portability) {
+                            add(KHRPortabilityEnumeration.VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)
+                            // Required by VK_KHR_portability_subset on Vulkan 1.0 instances.
+                            if (KHRGetPhysicalDeviceProperties2.VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME in available) {
+                                add(KHRGetPhysicalDeviceProperties2.VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME)
+                            }
                         }
                     }
-                }
                 val requiredNames = (required.position() until required.limit()).map { required.getStringUTF8(it) }
                 val names = (requiredNames + optional).distinct()
                 val extensions = stack.mallocPointer(names.size)
                 names.forEach { extensions.put(stack.UTF8(it)) }
                 extensions.flip()
-                val application = VkApplicationInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO)
-                    .pApplicationName(stack.UTF8(APPLICATION_NAME))
-                    .apiVersion(VK10.VK_API_VERSION_1_0)
-                val create = VkInstanceCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
-                    .pApplicationInfo(application)
-                    .ppEnabledExtensionNames(extensions)
-                    .flags(if (portability) KHRPortabilityEnumeration.VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR else 0)
+                val application =
+                    VkApplicationInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_APPLICATION_INFO)
+                        .pApplicationName(stack.UTF8(APPLICATION_NAME))
+                        .apiVersion(VK10.VK_API_VERSION_1_0)
+                val create =
+                    VkInstanceCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO)
+                        .pApplicationInfo(application)
+                        .ppEnabledExtensionNames(extensions)
+                        .flags(if (portability) KHRPortabilityEnumeration.VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR else 0)
                 if (supportsValidationLayer(stack)) create.ppEnabledLayerNames(stack.pointers(stack.UTF8(VALIDATION_LAYER)))
                 val pointer = stack.mallocPointer(1)
                 result(VK10.vkCreateInstance(create, null, pointer), "create Vulkan instance")
@@ -111,17 +119,25 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
     }
 
     private fun createMessenger(stack: MemoryStack) {
-        callback = VkDebugUtilsMessengerCallbackEXT.create { severity, _, data, _ ->
-            val message = VkDebugUtilsMessengerCallbackDataEXT.create(data).pMessageString()
-            if (severity and EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT != 0) validationErrors.incrementAndGet()
-            System.err.println("Vulkan validation: $message")
-            VK10.VK_FALSE
-        }
-        val info = VkDebugUtilsMessengerCreateInfoEXT.calloc(stack)
-            .sType(EXTDebugUtils.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT)
-            .messageSeverity(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT or EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
-            .messageType(EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT or EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT or EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-            .pfnUserCallback(callback!!)
+        callback =
+            VkDebugUtilsMessengerCallbackEXT.create { severity, _, data, _ ->
+                val message = VkDebugUtilsMessengerCallbackDataEXT.create(data).pMessageString()
+                if (severity and EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT != 0) validationErrors.incrementAndGet()
+                System.err.println("Vulkan validation: $message")
+                VK10.VK_FALSE
+            }
+        val info =
+            VkDebugUtilsMessengerCreateInfoEXT
+                .calloc(stack)
+                .sType(EXTDebugUtils.VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT)
+                .messageSeverity(
+                    EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT or
+                        EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+                ).messageType(
+                    EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT or
+                        EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT or
+                        EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+                ).pfnUserCallback(callback!!)
         val output = stack.mallocLong(1)
         result(EXTDebugUtils.vkCreateDebugUtilsMessengerEXT(instance, info, null, output), "create Vulkan debug messenger")
         messenger = output[0]
@@ -139,19 +155,26 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
             val deviceExtensions = MemoryStack.stackPush().use { deviceExtensions(candidate, it) }
             if (KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME !in deviceExtensions) continue
             // The portability subset extension must be enabled whenever a device advertises it.
-            val enabled = listOfNotNull(KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-                KHRPortabilitySubset.VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
-                    .takeIf { it in deviceExtensions })
+            val enabled =
+                listOfNotNull(
+                    KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+                    KHRPortabilitySubset.VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
+                        .takeIf { it in deviceExtensions },
+                )
             val enabledNames = stack.mallocPointer(enabled.size)
             enabled.forEach { enabledNames.put(stack.UTF8(it)) }
             enabledNames.flip()
             val queueInfo = VkDeviceQueueCreateInfo.calloc(1, stack)
-            queueInfo[0].sType(VK10.VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
-                .queueFamilyIndex(family).pQueuePriorities(stack.floats(1f))
-            val deviceInfo = VkDeviceCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
-                .pQueueCreateInfos(queueInfo)
-                .ppEnabledExtensionNames(enabledNames)
+            queueInfo[0]
+                .sType(VK10.VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO)
+                .queueFamilyIndex(family)
+                .pQueuePriorities(stack.floats(1f))
+            val deviceInfo =
+                VkDeviceCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO)
+                    .pQueueCreateInfos(queueInfo)
+                    .ppEnabledExtensionNames(enabledNames)
             val output = stack.mallocPointer(1)
             result(VK10.vkCreateDevice(candidate, deviceInfo, null, output), "create Vulkan logical device")
             deviceValue = VkDevice(output[0], candidate, deviceInfo)
@@ -169,7 +192,10 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
         error("No GPU supports a graphics/presentation queue and ${KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME} for this window.")
     }
 
-    private fun graphicsPresentFamily(candidate: VkPhysicalDevice, stack: MemoryStack): Int? {
+    private fun graphicsPresentFamily(
+        candidate: VkPhysicalDevice,
+        stack: MemoryStack,
+    ): Int? {
         val count = stack.mallocInt(1)
         VK10.vkGetPhysicalDeviceQueueFamilyProperties(candidate, count, null)
         val families = VkQueueFamilyProperties.calloc(count[0], stack)
@@ -183,12 +209,18 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
         return null
     }
 
-    private fun deviceExtensions(candidate: VkPhysicalDevice, stack: MemoryStack): Set<String> {
+    private fun deviceExtensions(
+        candidate: VkPhysicalDevice,
+        stack: MemoryStack,
+    ): Set<String> {
         val count = stack.mallocInt(1)
         result(VK10.vkEnumerateDeviceExtensionProperties(candidate, null as String?, count, null), "enumerate Vulkan device extensions")
         val extensions = VkExtensionProperties.calloc(count[0])
         try {
-            result(VK10.vkEnumerateDeviceExtensionProperties(candidate, null as String?, count, extensions), "enumerate Vulkan device extensions")
+            result(
+                VK10.vkEnumerateDeviceExtensionProperties(candidate, null as String?, count, extensions),
+                "enumerate Vulkan device extensions",
+            )
             return (0 until count[0]).map { extensions[it].extensionNameString() }.toSet()
         } finally {
             extensions.free()
@@ -212,7 +244,10 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
     }
 
     override fun close() {
-        deviceValue?.let { VK10.vkDeviceWaitIdle(it); VK10.vkDestroyDevice(it, null) }
+        deviceValue?.let {
+            VK10.vkDeviceWaitIdle(it)
+            VK10.vkDestroyDevice(it, null)
+        }
         deviceValue = null
         instanceValue?.let { active ->
             if (surfaceValue != VK10.VK_NULL_HANDLE) KHRSurface.vkDestroySurfaceKHR(active, surfaceValue, null)
@@ -226,7 +261,10 @@ internal class VulkanDeviceContext(private val window: Long) : AutoCloseable {
         messenger = VK10.VK_NULL_HANDLE
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

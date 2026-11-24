@@ -14,24 +14,42 @@ object PropModels {
     private const val SHORT_COMPONENT = 5123
     private const val HALF = 0.5f
 
-    private val faceNormals = listOf(
-        floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, -1f), floatArrayOf(1f, 0f, 0f),
-        floatArrayOf(-1f, 0f, 0f), floatArrayOf(0f, 1f, 0f), floatArrayOf(0f, -1f, 0f),
-    )
+    private val faceNormals =
+        listOf(
+            floatArrayOf(0f, 0f, 1f),
+            floatArrayOf(0f, 0f, -1f),
+            floatArrayOf(1f, 0f, 0f),
+            floatArrayOf(-1f, 0f, 0f),
+            floatArrayOf(0f, 1f, 0f),
+            floatArrayOf(0f, -1f, 0f),
+        )
 
     /** The unit cube buffer: positions, normals, uvs, then indices. */
     private fun cubeBuffer(): ByteArray {
         val vertexCount = FACES * FACE_VERTICES
-        val buffer = ByteBuffer.allocate(vertexCount * (3 + 3 + 2) * Float.SIZE_BYTES + FACES * FACE_INDICES * Short.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        val buffer =
+            ByteBuffer
+                .allocate(
+                    vertexCount * (3 + 3 + 2) * Float.SIZE_BYTES + FACES * FACE_INDICES * Short.SIZE_BYTES,
+                ).order(ByteOrder.LITTLE_ENDIAN)
         val positions = ArrayList<FloatArray>()
         val corners = listOf(floatArrayOf(-1f, -1f), floatArrayOf(1f, -1f), floatArrayOf(1f, 1f), floatArrayOf(-1f, 1f))
         for (normal in faceNormals) {
             val tangent = if (kotlin.math.abs(normal[1]) > 0f) floatArrayOf(1f, 0f, 0f) else floatArrayOf(0f, 1f, 0f)
-            val bitangent = floatArrayOf(
-                normal[1] * tangent[2] - normal[2] * tangent[1],
-                normal[2] * tangent[0] - normal[0] * tangent[2],
-                normal[0] * tangent[1] - normal[1] * tangent[0])
-            for (corner in corners) positions.add(FloatArray(3) { normal[it] * HALF + (tangent[it] * corner[0] + bitangent[it] * corner[1]) * HALF })
+            val bitangent =
+                floatArrayOf(
+                    normal[1] * tangent[2] - normal[2] * tangent[1],
+                    normal[2] * tangent[0] - normal[0] * tangent[2],
+                    normal[0] * tangent[1] - normal[1] * tangent[0],
+                )
+            for (corner in corners) {
+                positions.add(
+                    FloatArray(3) {
+                        normal[it] * HALF +
+                            (tangent[it] * corner[0] + bitangent[it] * corner[1]) * HALF
+                    },
+                )
+            }
         }
         positions.forEach { p -> p.forEach(buffer::putFloat) }
         faceNormals.forEach { n -> repeat(FACE_VERTICES) { n.forEach(buffer::putFloat) } }
@@ -46,8 +64,14 @@ object PropModels {
         return buffer.array()
     }
 
-    private fun windingFlipped(positions: List<FloatArray>, base: Int, normal: FloatArray): Boolean {
-        val a = positions[base]; val b = positions[base + 1]; val c = positions[base + 2]
+    private fun windingFlipped(
+        positions: List<FloatArray>,
+        base: Int,
+        normal: FloatArray,
+    ): Boolean {
+        val a = positions[base]
+        val b = positions[base + 1]
+        val c = positions[base + 2]
         val ab = FloatArray(3) { b[it] - a[it] }
         val ac = FloatArray(3) { c[it] - a[it] }
         val cross = floatArrayOf(ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0])
@@ -58,17 +82,29 @@ object PropModels {
      * Writes `<name>.gltf` and its buffer into [directory], referencing [baseColor] and [normalMap] (files that sit
      * next to it). Returns the glTF path.
      */
-    fun write(directory: Path, name: String, root: PropPart, baseColor: String, normalMap: String): Path {
+    fun write(
+        directory: Path,
+        name: String,
+        root: PropPart,
+        baseColor: String,
+        normalMap: String,
+    ): Path {
         Files.createDirectories(directory)
         val data = cubeBuffer()
         val vertexCount = FACES * FACE_VERTICES
         Files.write(directory.resolve("$name.bin"), data)
         val nodes = ArrayList<String>()
+
         fun add(part: PropPart): Int {
             val children = part.children.map(::add)
             val index = nodes.size
-            val parts = mutableListOf("\"name\":\"${part.name}\"", "\"mesh\":0",
-                "\"translation\":${part.translation}", "\"scale\":${part.size}")
+            val parts =
+                mutableListOf(
+                    "\"name\":\"${part.name}\"",
+                    "\"mesh\":0",
+                    "\"translation\":${part.translation}",
+                    "\"scale\":${part.size}",
+                )
             if (children.isNotEmpty()) parts.add("\"children\":$children")
             nodes.add("{${parts.joinToString(",")}}")
             return index

@@ -25,11 +25,9 @@ class GltfAnimationTest {
         assertEquals(90f, ClipSampler.sample(turn, 2f).rotation!!.y, 1e-2f)
     }
 
-    @Test fun `gltf node animations import with relative targets and interpolation`() =
-        check(GltfFixtures.writeExternal(directory, animated = true))
+    @Test fun `gltf node animations import with relative targets and interpolation`() = check(GltfFixtures.writeExternal(directory, animated = true))
 
-    @Test fun `glb with embedded data imports the same clip`() =
-        check(GltfFixtures.writeBinary(directory, animated = true))
+    @Test fun `glb with embedded data imports the same clip`() = check(GltfFixtures.writeBinary(directory, animated = true))
 
     @Test fun `models without animations have no clips`() {
         assertEquals(emptyList(), ModelLoader.loadScene(GltfFixtures.writeExternal(directory).toString()).clips)

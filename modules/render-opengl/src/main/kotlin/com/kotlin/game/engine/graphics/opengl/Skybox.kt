@@ -9,7 +9,9 @@ import org.lwjgl.system.MemoryStack
 import java.nio.ByteBuffer
 
 /** Owns the cubemap used for the scene background. */
-class Skybox(filePaths: List<String>) : SkyboxResource {
+class Skybox(
+    filePaths: List<String>,
+) : SkyboxResource {
     val id: Int
 
     init {
@@ -35,7 +37,14 @@ class Skybox(filePaths: List<String>) : SkyboxResource {
                     // GL_TEXTURE_CUBE_MAP_POSITIVE_X is the starting ID. i adds 0..5 to it.
                     GL11.glTexImage2D(
                         GL13.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-                        0, GL11.GL_RGBA, w.get(0), h.get(0), 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, image
+                        0,
+                        GL11.GL_RGBA,
+                        w.get(0),
+                        h.get(0),
+                        0,
+                        GL11.GL_RGBA,
+                        GL11.GL_UNSIGNED_BYTE,
+                        image,
                     )
 
                     STBImage.stbi_image_free(image)

@@ -102,8 +102,17 @@ internal class VulkanPrototypeImGui(
             val fontWidth = ImInt()
             val fontHeight = ImInt()
             val pixels = io.fonts.getTexDataAsRGBA32(fontWidth, fontHeight)
-            fontTexture = VulkanPrototypeTexture(device, physicalDevice, queue, queueFamily,
-                fontWidth.get(), fontHeight.get(), pixels, VK10.VK_FILTER_LINEAR)
+            fontTexture =
+                VulkanPrototypeTexture(
+                    device,
+                    physicalDevice,
+                    queue,
+                    queueFamily,
+                    fontWidth.get(),
+                    fontHeight.get(),
+                    pixels,
+                    VK10.VK_FILTER_LINEAR,
+                )
             MemoryStack.stackPush().use { stack ->
                 createDescriptors(stack)
                 createPipeline(renderPass, stack)
@@ -133,23 +142,34 @@ internal class VulkanPrototypeImGui(
     fun beginPlatformFrame() = platform.newFrame()
 
     /** Sets the presentation size without replacing the ImGui pipeline or input callbacks. */
-    fun resize(width: Int, height: Int) {
+    fun resize(
+        width: Int,
+        height: Int,
+    ) {
         require(width > 0 && height > 0)
         this.width = width
         this.height = height
     }
 
     /** Updates the built-in viewport image after the offscreen target is recreated. */
-    fun replacePreview(imageView: Long, sampler: Long) = MemoryStack.stackPush().use { stack ->
+    fun replacePreview(
+        imageView: Long,
+        sampler: Long,
+    ) = MemoryStack.stackPush().use { stack ->
         result(VK10.vkDeviceWaitIdle(device), "wait before replacing ImGui viewport image")
         val imageInfo = VkDescriptorImageInfo.calloc(1, stack)
-        imageInfo[0].sampler(sampler).imageView(imageView)
+        imageInfo[0]
+            .sampler(sampler)
+            .imageView(imageView)
             .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
         val write = VkWriteDescriptorSet.calloc(1, stack)
-        write[0].sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
-            .dstSet(previewDescriptor).dstBinding(0)
+        write[0]
+            .sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
+            .dstSet(previewDescriptor)
+            .dstBinding(0)
             .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-            .descriptorCount(1).pImageInfo(imageInfo)
+            .descriptorCount(1)
+            .pImageInfo(imageInfo)
         VK10.vkUpdateDescriptorSets(device, write, null)
     }
 
@@ -163,16 +183,22 @@ internal class VulkanPrototypeImGui(
      *
      * The caller must have waited for the previous frame that used [frameSlot].
      */
-    fun record(commandBuffer: VkCommandBuffer, stack: MemoryStack, frameSlot: Int = 0) {
+    fun record(
+        commandBuffer: VkCommandBuffer,
+        stack: MemoryStack,
+        frameSlot: Int = 0,
+    ) {
         val drawData = ImGui.getDrawData()
         if (drawData.getCmdListsCount() == 0) return
         val vertexBytes = drawData.totalVtxCount * ImDrawData.sizeOfImDrawVert()
         val indexBytes = drawData.totalIdxCount * ImDrawData.sizeOfImDrawIdx()
         if (vertexBytes == 0 || indexBytes == 0) return
-        val vertexBuffer = ensureBuffer(vertexBuffers[frameSlot], vertexBytes, VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, stack)
-            .also { vertexBuffers[frameSlot] = it }
-        val indexBuffer = ensureBuffer(indexBuffers[frameSlot], indexBytes, VK10.VK_BUFFER_USAGE_INDEX_BUFFER_BIT, stack)
-            .also { indexBuffers[frameSlot] = it }
+        val vertexBuffer =
+            ensureBuffer(vertexBuffers[frameSlot], vertexBytes, VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, stack)
+                .also { vertexBuffers[frameSlot] = it }
+        val indexBuffer =
+            ensureBuffer(indexBuffers[frameSlot], indexBytes, VK10.VK_BUFFER_USAGE_INDEX_BUFFER_BIT, stack)
+                .also { indexBuffers[frameSlot] = it }
         var vertexOffsetBytes = 0
         var indexOffsetBytes = 0
         for (listIndex in 0 until drawData.getCmdListsCount()) {
@@ -185,7 +211,13 @@ internal class VulkanPrototypeImGui(
         }
         VK10.vkCmdBindPipeline(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline)
         val viewport = VkViewport.calloc(1, stack)
-        viewport[0].x(0f).y(0f).width(width.toFloat()).height(height.toFloat()).minDepth(0f).maxDepth(1f)
+        viewport[0]
+            .x(0f)
+            .y(0f)
+            .width(width.toFloat())
+            .height(height.toFloat())
+            .minDepth(0f)
+            .maxDepth(1f)
         VK10.vkCmdSetViewport(commandBuffer, 0, viewport)
         VK10.vkCmdBindVertexBuffers(commandBuffer, 0, stack.longs(vertexBuffer.handle), stack.longs(0))
         val indexType = if (ImDrawData.sizeOfImDrawIdx() == Short.SIZE_BYTES) VK10.VK_INDEX_TYPE_UINT16 else VK10.VK_INDEX_TYPE_UINT32
@@ -195,11 +227,14 @@ internal class VulkanPrototypeImGui(
         val displayWidth = drawData.displaySizeX
         val displayHeight = drawData.displaySizeY
         val transform = stack.malloc(TRANSFORM_BYTES)
-        transform.asFloatBuffer().put(floatArrayOf(
-            2f / displayWidth, 2f / displayHeight,
-            -1f - displayPosX * 2f / displayWidth,
-            -1f - displayPosY * 2f / displayHeight,
-        ))
+        transform.asFloatBuffer().put(
+            floatArrayOf(
+                2f / displayWidth,
+                2f / displayHeight,
+                -1f - displayPosX * 2f / displayWidth,
+                -1f - displayPosY * 2f / displayHeight,
+            ),
+        )
         VK10.vkCmdPushConstants(commandBuffer, pipelineLayout, VK10.VK_SHADER_STAGE_VERTEX_BIT, 0, transform)
         val scissor = VkRect2D.calloc(1, stack)
         var globalVertexOffset = 0
@@ -221,10 +256,22 @@ internal class VulkanPrototypeImGui(
                 VK10.vkCmdSetScissor(commandBuffer, 0, scissor)
                 val descriptor = drawData.getCmdListCmdBufferTextureId(listIndex, commandIndex)
                 check(descriptor in imageDescriptors) { "Unknown ImGui Vulkan image registration: $descriptor" }
-                VK10.vkCmdBindDescriptorSets(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, stack.longs(descriptor), null)
-                VK10.vkCmdDrawIndexed(commandBuffer, count, 1,
+                VK10.vkCmdBindDescriptorSets(
+                    commandBuffer,
+                    VK10.VK_PIPELINE_BIND_POINT_GRAPHICS,
+                    pipelineLayout,
+                    0,
+                    stack.longs(descriptor),
+                    null,
+                )
+                VK10.vkCmdDrawIndexed(
+                    commandBuffer,
+                    count,
+                    1,
                     globalIndexOffset + drawData.getCmdListCmdBufferIdxOffset(listIndex, commandIndex),
-                    globalVertexOffset + drawData.getCmdListCmdBufferVtxOffset(listIndex, commandIndex), 0)
+                    globalVertexOffset + drawData.getCmdListCmdBufferVtxOffset(listIndex, commandIndex),
+                    0,
+                )
                 submittedCommands++
             }
             globalVertexOffset += drawData.getCmdListVtxBufferSize(listIndex)
@@ -232,7 +279,12 @@ internal class VulkanPrototypeImGui(
         }
     }
 
-    private fun ensureBuffer(existing: HostBuffer?, needed: Int, usage: Int, stack: MemoryStack): HostBuffer {
+    private fun ensureBuffer(
+        existing: HostBuffer?,
+        needed: Int,
+        usage: Int,
+        stack: MemoryStack,
+    ): HostBuffer {
         if (existing != null && existing.capacity >= needed) return existing
         existing?.close()
         return HostBuffer(needed.coerceAtLeast(MINIMUM_DRAW_BUFFER_BYTES), usage, stack)
@@ -240,25 +292,36 @@ internal class VulkanPrototypeImGui(
 
     private fun createDescriptors(stack: MemoryStack) {
         val binding = VkDescriptorSetLayoutBinding.calloc(1, stack)
-        binding[0].binding(0).descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-            .descriptorCount(1).stageFlags(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
-        val layoutInfo = VkDescriptorSetLayoutCreateInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO).pBindings(binding)
+        binding[0]
+            .binding(0)
+            .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+            .descriptorCount(1)
+            .stageFlags(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
+        val layoutInfo =
+            VkDescriptorSetLayoutCreateInfo
+                .calloc(stack)
+                .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO)
+                .pBindings(binding)
         val output = stack.mallocLong(1)
         result(VK10.vkCreateDescriptorSetLayout(device, layoutInfo, null, output), "create ImGui descriptor layout")
         descriptorLayout = output[0]
         val poolSizes = VkDescriptorPoolSize.calloc(1, stack)
         poolSizes[0].type(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptorCount(MAX_IMAGE_REGISTRATIONS)
-        val poolInfo = VkDescriptorPoolCreateInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO)
-            .flags(VK10.VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)
-            .maxSets(MAX_IMAGE_REGISTRATIONS).pPoolSizes(poolSizes)
+        val poolInfo =
+            VkDescriptorPoolCreateInfo
+                .calloc(stack)
+                .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO)
+                .flags(VK10.VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)
+                .maxSets(MAX_IMAGE_REGISTRATIONS)
+                .pPoolSizes(poolSizes)
         result(VK10.vkCreateDescriptorPool(device, poolInfo, null, output), "create ImGui descriptor pool")
         descriptorPool = output[0]
-        val allocation = VkDescriptorSetAllocateInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
-            .descriptorPool(descriptorPool)
-            .pSetLayouts(stack.longs(descriptorLayout, descriptorLayout))
+        val allocation =
+            VkDescriptorSetAllocateInfo
+                .calloc(stack)
+                .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
+                .descriptorPool(descriptorPool)
+                .pSetLayouts(stack.longs(descriptorLayout, descriptorLayout))
         val descriptorOutput = stack.mallocLong(2)
         result(VK10.vkAllocateDescriptorSets(device, allocation, descriptorOutput), "allocate ImGui image registrations")
         fontDescriptor = descriptorOutput[0]
@@ -266,41 +329,59 @@ internal class VulkanPrototypeImGui(
         imageDescriptors.add(fontDescriptor)
         imageDescriptors.add(previewDescriptor)
         val images = VkDescriptorImageInfo.calloc(2, stack)
-        images[0].sampler(checkNotNull(fontTexture).sampler).imageView(checkNotNull(fontTexture).imageView)
+        images[0]
+            .sampler(checkNotNull(fontTexture).sampler)
+            .imageView(checkNotNull(fontTexture).imageView)
             .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-        images[1].sampler(previewSampler).imageView(previewImageView)
+        images[1]
+            .sampler(previewSampler)
+            .imageView(previewImageView)
             .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
         val writes = VkWriteDescriptorSet.calloc(2, stack)
         for (index in 0..1) {
-            writes[index].sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
-                .dstSet(descriptorOutput[index]).dstBinding(0)
+            writes[index]
+                .sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
+                .dstSet(descriptorOutput[index])
+                .dstBinding(0)
                 .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-                .descriptorCount(1).pImageInfo(images.slice(index, 1))
+                .descriptorCount(1)
+                .pImageInfo(images.slice(index, 1))
         }
         VK10.vkUpdateDescriptorSets(device, writes, null)
     }
 
     /** Registers a sampled image for ImGui drawing; retire it before releasing the image or sampler. */
-    fun registerImage(imageView: Long, sampler: Long): Long = MemoryStack.stackPush().use { stack ->
-        check(imageDescriptors.size < MAX_IMAGE_REGISTRATIONS) { "Vulkan ImGui image registration capacity exceeded." }
-        val allocation = VkDescriptorSetAllocateInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
-            .descriptorPool(descriptorPool)
-            .pSetLayouts(stack.longs(descriptorLayout))
-        val output = stack.mallocLong(1)
-        result(VK10.vkAllocateDescriptorSets(device, allocation, output), "register ImGui sampled image")
-        val imageInfo = VkDescriptorImageInfo.calloc(1, stack)
-        imageInfo[0].sampler(sampler).imageView(imageView)
-            .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-        val write = VkWriteDescriptorSet.calloc(1, stack)
-        write[0].sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
-            .dstSet(output[0]).dstBinding(0)
-            .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
-            .descriptorCount(1).pImageInfo(imageInfo)
-        VK10.vkUpdateDescriptorSets(device, write, null)
-        imageDescriptors.add(output[0])
-        output[0]
-    }
+    fun registerImage(
+        imageView: Long,
+        sampler: Long,
+    ): Long =
+        MemoryStack.stackPush().use { stack ->
+            check(imageDescriptors.size < MAX_IMAGE_REGISTRATIONS) { "Vulkan ImGui image registration capacity exceeded." }
+            val allocation =
+                VkDescriptorSetAllocateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO)
+                    .descriptorPool(descriptorPool)
+                    .pSetLayouts(stack.longs(descriptorLayout))
+            val output = stack.mallocLong(1)
+            result(VK10.vkAllocateDescriptorSets(device, allocation, output), "register ImGui sampled image")
+            val imageInfo = VkDescriptorImageInfo.calloc(1, stack)
+            imageInfo[0]
+                .sampler(sampler)
+                .imageView(imageView)
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+            val write = VkWriteDescriptorSet.calloc(1, stack)
+            write[0]
+                .sType(VK10.VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET)
+                .dstSet(output[0])
+                .dstBinding(0)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                .descriptorCount(1)
+                .pImageInfo(imageInfo)
+            VK10.vkUpdateDescriptorSets(device, write, null)
+            imageDescriptors.add(output[0])
+            output[0]
+        }
 
     /** Waits for submitted GUI work, then releases a dynamic image registration. */
     fun retireImage(descriptor: Long) {
@@ -319,85 +400,157 @@ internal class VulkanPrototypeImGui(
         }
     }
 
-    private fun createPipeline(renderPass: Long, stack: MemoryStack) {
+    private fun createPipeline(
+        renderPass: Long,
+        stack: MemoryStack,
+    ) {
         val vertexShader = createShaderModule(VERTEX_SHADER, stack)
-        val fragmentShader = try { createShaderModule(FRAGMENT_SHADER, stack) }
-            catch (error: Throwable) { VK10.vkDestroyShaderModule(device, vertexShader, null); throw error }
+        val fragmentShader =
+            try {
+                createShaderModule(FRAGMENT_SHADER, stack)
+            } catch (
+                error: Throwable,
+            ) {
+                VK10.vkDestroyShaderModule(device, vertexShader, null)
+                throw error
+            }
         try {
             val name = stack.UTF8("main")
             val stages = VkPipelineShaderStageCreateInfo.calloc(2, stack)
-            stages[0].sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                .stage(VK10.VK_SHADER_STAGE_VERTEX_BIT).module(vertexShader).pName(name)
-            stages[1].sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
-                .stage(VK10.VK_SHADER_STAGE_FRAGMENT_BIT).module(fragmentShader).pName(name)
-                .pSpecializationInfo(VkSpecializationInfo.calloc(stack)
-                    .pMapEntries(VkSpecializationMapEntry.calloc(1, stack).also { entries ->
-                        entries[0].constantID(OUTPUT_IS_SRGB_CONSTANT_ID).offset(0).size(Int.SIZE_BYTES.toLong())
-                    })
-                    .pData(stack.malloc(Int.SIZE_BYTES).putInt(0, if (outputIsSrgb) VK10.VK_TRUE else VK10.VK_FALSE)))
+            stages[0]
+                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
+                .stage(VK10.VK_SHADER_STAGE_VERTEX_BIT)
+                .module(vertexShader)
+                .pName(name)
+            stages[1]
+                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO)
+                .stage(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
+                .module(fragmentShader)
+                .pName(name)
+                .pSpecializationInfo(
+                    VkSpecializationInfo
+                        .calloc(stack)
+                        .pMapEntries(
+                            VkSpecializationMapEntry.calloc(1, stack).also { entries ->
+                                entries[0].constantID(OUTPUT_IS_SRGB_CONSTANT_ID).offset(0).size(Int.SIZE_BYTES.toLong())
+                            },
+                        ).pData(stack.malloc(Int.SIZE_BYTES).putInt(0, if (outputIsSrgb) VK10.VK_TRUE else VK10.VK_FALSE)),
+                )
             val binding = VkVertexInputBindingDescription.calloc(1, stack)
             binding[0].binding(0).stride(ImDrawData.sizeOfImDrawVert()).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX)
             val attributes = VkVertexInputAttributeDescription.calloc(3, stack)
-            attributes[0].location(0).binding(0).format(VK10.VK_FORMAT_R32G32_SFLOAT).offset(0)
-            attributes[1].location(1).binding(0).format(VK10.VK_FORMAT_R32G32_SFLOAT).offset(2 * Float.SIZE_BYTES)
-            attributes[2].location(2).binding(0).format(VK10.VK_FORMAT_R8G8B8A8_UNORM).offset(4 * Float.SIZE_BYTES)
-            val vertexInput = VkPipelineVertexInputStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO)
-                .pVertexBindingDescriptions(binding).pVertexAttributeDescriptions(attributes)
-            val assembly = VkPipelineInputAssemblyStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO)
-                .topology(VK10.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
+            attributes[0]
+                .location(0)
+                .binding(0)
+                .format(VK10.VK_FORMAT_R32G32_SFLOAT)
+                .offset(0)
+            attributes[1]
+                .location(1)
+                .binding(0)
+                .format(VK10.VK_FORMAT_R32G32_SFLOAT)
+                .offset(2 * Float.SIZE_BYTES)
+            attributes[2]
+                .location(2)
+                .binding(0)
+                .format(VK10.VK_FORMAT_R8G8B8A8_UNORM)
+                .offset(4 * Float.SIZE_BYTES)
+            val vertexInput =
+                VkPipelineVertexInputStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO)
+                    .pVertexBindingDescriptions(binding)
+                    .pVertexAttributeDescriptions(attributes)
+            val assembly =
+                VkPipelineInputAssemblyStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO)
+                    .topology(VK10.VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)
             val viewports = VkViewport.calloc(1, stack)
-            viewports[0].x(0f).y(0f).width(width.toFloat()).height(height.toFloat()).minDepth(0f).maxDepth(1f)
+            viewports[0]
+                .x(0f)
+                .y(0f)
+                .width(width.toFloat())
+                .height(height.toFloat())
+                .minDepth(0f)
+                .maxDepth(1f)
             val scissors = VkRect2D.calloc(1, stack)
             scissors[0].offset().set(0, 0)
             scissors[0].extent().set(width, height)
-            val viewport = VkPipelineViewportStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO)
-                .pViewports(viewports).pScissors(scissors)
-            val rasterization = VkPipelineRasterizationStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO)
-                .polygonMode(VK10.VK_POLYGON_MODE_FILL)
-                .cullMode(VK10.VK_CULL_MODE_NONE)
-                .frontFace(VK10.VK_FRONT_FACE_COUNTER_CLOCKWISE)
-                .lineWidth(1f)
-            val multisample = VkPipelineMultisampleStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO)
-                .rasterizationSamples(VK10.VK_SAMPLE_COUNT_1_BIT)
-            val depthStencil = VkPipelineDepthStencilStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO)
-                .depthTestEnable(false).depthWriteEnable(false)
-                .depthCompareOp(VK10.VK_COMPARE_OP_ALWAYS)
+            val viewport =
+                VkPipelineViewportStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO)
+                    .pViewports(viewports)
+                    .pScissors(scissors)
+            val rasterization =
+                VkPipelineRasterizationStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO)
+                    .polygonMode(VK10.VK_POLYGON_MODE_FILL)
+                    .cullMode(VK10.VK_CULL_MODE_NONE)
+                    .frontFace(VK10.VK_FRONT_FACE_COUNTER_CLOCKWISE)
+                    .lineWidth(1f)
+            val multisample =
+                VkPipelineMultisampleStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO)
+                    .rasterizationSamples(VK10.VK_SAMPLE_COUNT_1_BIT)
+            val depthStencil =
+                VkPipelineDepthStencilStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO)
+                    .depthTestEnable(false)
+                    .depthWriteEnable(false)
+                    .depthCompareOp(VK10.VK_COMPARE_OP_ALWAYS)
             val colorAttachment = VkPipelineColorBlendAttachmentState.calloc(1, stack)
-            colorAttachment[0].blendEnable(true)
+            colorAttachment[0]
+                .blendEnable(true)
                 .srcColorBlendFactor(VK10.VK_BLEND_FACTOR_SRC_ALPHA)
                 .dstColorBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
                 .colorBlendOp(VK10.VK_BLEND_OP_ADD)
                 .srcAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ONE)
                 .dstAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
                 .alphaBlendOp(VK10.VK_BLEND_OP_ADD)
-                .colorWriteMask(VK10.VK_COLOR_COMPONENT_R_BIT or VK10.VK_COLOR_COMPONENT_G_BIT or VK10.VK_COLOR_COMPONENT_B_BIT or VK10.VK_COLOR_COMPONENT_A_BIT)
-            val blending = VkPipelineColorBlendStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO)
-                .pAttachments(colorAttachment)
-            val dynamic = VkPipelineDynamicStateCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO)
-                .pDynamicStates(stack.ints(VK10.VK_DYNAMIC_STATE_SCISSOR, VK10.VK_DYNAMIC_STATE_VIEWPORT))
+                .colorWriteMask(
+                    VK10.VK_COLOR_COMPONENT_R_BIT or VK10.VK_COLOR_COMPONENT_G_BIT or VK10.VK_COLOR_COMPONENT_B_BIT or
+                        VK10.VK_COLOR_COMPONENT_A_BIT,
+                )
+            val blending =
+                VkPipelineColorBlendStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO)
+                    .pAttachments(colorAttachment)
+            val dynamic =
+                VkPipelineDynamicStateCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO)
+                    .pDynamicStates(stack.ints(VK10.VK_DYNAMIC_STATE_SCISSOR, VK10.VK_DYNAMIC_STATE_VIEWPORT))
             val push = VkPushConstantRange.calloc(1, stack)
             push[0].stageFlags(VK10.VK_SHADER_STAGE_VERTEX_BIT).offset(0).size(TRANSFORM_BYTES)
-            val layout = VkPipelineLayoutCreateInfo.calloc(stack)
-                .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO)
-                .pSetLayouts(stack.longs(descriptorLayout)).pPushConstantRanges(push)
+            val layout =
+                VkPipelineLayoutCreateInfo
+                    .calloc(stack)
+                    .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO)
+                    .pSetLayouts(stack.longs(descriptorLayout))
+                    .pPushConstantRanges(push)
             val output = stack.mallocLong(1)
             result(VK10.vkCreatePipelineLayout(device, layout, null, output), "create ImGui pipeline layout")
             pipelineLayout = output[0]
             val info = VkGraphicsPipelineCreateInfo.calloc(1, stack)
-            info[0].sType(VK10.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO)
-                .pStages(stages).pVertexInputState(vertexInput).pInputAssemblyState(assembly)
-                .pViewportState(viewport).pRasterizationState(rasterization).pMultisampleState(multisample)
+            info[0]
+                .sType(VK10.VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO)
+                .pStages(stages)
+                .pVertexInputState(vertexInput)
+                .pInputAssemblyState(assembly)
+                .pViewportState(viewport)
+                .pRasterizationState(rasterization)
+                .pMultisampleState(multisample)
                 .pDepthStencilState(depthStencil)
-                .pColorBlendState(blending).pDynamicState(dynamic)
-                .layout(pipelineLayout).renderPass(renderPass).subpass(0)
+                .pColorBlendState(blending)
+                .pDynamicState(dynamic)
+                .layout(pipelineLayout)
+                .renderPass(renderPass)
+                .subpass(0)
             result(VK10.vkCreateGraphicsPipelines(device, VK10.VK_NULL_HANDLE, info, null, output), "create ImGui graphics pipeline")
             pipeline = output[0]
         } finally {
@@ -406,12 +559,18 @@ internal class VulkanPrototypeImGui(
         }
     }
 
-    private fun createShaderModule(path: String, stack: MemoryStack): Long {
+    private fun createShaderModule(
+        path: String,
+        stack: MemoryStack,
+    ): Long {
         val bytes = checkNotNull(javaClass.getResourceAsStream(path)) { "Missing packaged Vulkan shader: $path" }.use { it.readBytes() }
         val code = stack.malloc(bytes.size)
         code.put(bytes).flip()
-        val info = VkShaderModuleCreateInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO).pCode(code)
+        val info =
+            VkShaderModuleCreateInfo
+                .calloc(stack)
+                .sType(VK10.VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO)
+                .pCode(code)
         val output = stack.mallocLong(1)
         result(VK10.vkCreateShaderModule(device, info, null, output), "create ImGui shader module $path")
         return output[0]
@@ -429,7 +588,11 @@ internal class VulkanPrototypeImGui(
         if (ownsContext) ImGui.destroyContext()
     }
 
-    private inner class HostBuffer(val capacity: Int, usage: Int, stack: MemoryStack) : AutoCloseable {
+    private inner class HostBuffer(
+        val capacity: Int,
+        usage: Int,
+        stack: MemoryStack,
+    ) : AutoCloseable {
         var handle = VK10.VK_NULL_HANDLE
             private set
         private var memory = VK10.VK_NULL_HANDLE
@@ -437,9 +600,13 @@ internal class VulkanPrototypeImGui(
 
         init {
             try {
-                val info = VkBufferCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO)
-                    .size(capacity.toLong()).usage(usage).sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
+                val info =
+                    VkBufferCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO)
+                        .size(capacity.toLong())
+                        .usage(usage)
+                        .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
                 val output = stack.mallocLong(1)
                 result(VK10.vkCreateBuffer(device, info, null, output), "create ImGui draw buffer")
                 handle = output[0]
@@ -448,12 +615,17 @@ internal class VulkanPrototypeImGui(
                 val properties = VkPhysicalDeviceMemoryProperties.calloc(stack)
                 VK10.vkGetPhysicalDeviceMemoryProperties(physicalDevice, properties)
                 val flags = VK10.VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT or VK10.VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-                val memoryType = (0 until properties.memoryTypeCount()).firstOrNull { index ->
-                    requirements.memoryTypeBits() and (1 shl index) != 0 && properties.memoryTypes(index).propertyFlags() and flags == flags
-                } ?: error("No host-visible Vulkan memory is available for ImGui draw data.")
-                val allocation = VkMemoryAllocateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
-                    .allocationSize(requirements.size()).memoryTypeIndex(memoryType)
+                val memoryType =
+                    (0 until properties.memoryTypeCount()).firstOrNull { index ->
+                        requirements.memoryTypeBits() and (1 shl index) != 0 &&
+                            properties.memoryTypes(index).propertyFlags() and flags == flags
+                    } ?: error("No host-visible Vulkan memory is available for ImGui draw data.")
+                val allocation =
+                    VkMemoryAllocateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO)
+                        .allocationSize(requirements.size())
+                        .memoryTypeIndex(memoryType)
                 result(VK10.vkAllocateMemory(device, allocation, null, output), "allocate ImGui draw memory")
                 memory = output[0]
                 result(VK10.vkBindBufferMemory(device, handle, memory, 0), "bind ImGui draw memory")
@@ -466,7 +638,10 @@ internal class VulkanPrototypeImGui(
             }
         }
 
-        fun write(source: ByteBuffer, offset: Int) {
+        fun write(
+            source: ByteBuffer,
+            offset: Int,
+        ) {
             check(offset + source.remaining() <= capacity) { "ImGui draw data exceeds allocated buffer" }
             MemoryUtil.memCopy(MemoryUtil.memAddress(source), mapped + offset, source.remaining().toLong())
         }
@@ -481,7 +656,10 @@ internal class VulkanPrototypeImGui(
         }
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

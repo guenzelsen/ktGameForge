@@ -15,7 +15,7 @@ class EditorDocuments(
     private val assets: AssetManager,
     private val session: EditorSession,
     initialPath: Path?,
-    private val onSceneReplaced: () -> Unit
+    private val onSceneReplaced: () -> Unit,
 ) {
     var currentPath: Path? = initialPath
         private set
@@ -23,16 +23,21 @@ class EditorDocuments(
     /** Creates an empty untitled scene. */
     fun newScene() {
         onSceneReplaced()
-        scene.cleanup(); scene.gameObjects.clear()
-        scene.settings = SceneSettings(); scene.skyboxRefs = null
-        currentPath = null; session.reset()
+        scene.cleanup()
+        scene.gameObjects.clear()
+        scene.settings = SceneSettings()
+        scene.skyboxRefs = null
+        currentPath = null
+        session.reset()
     }
 
     /** Loads a scene after validation and asset preparation. */
     fun openScene(path: Path) {
         val absolute = path.toAbsolutePath().normalize()
         ScenePersistence.apply(scene, SceneFiles.read(absolute), assets, refreshPrefabs = true)
-        onSceneReplaced(); currentPath = absolute; session.reset()
+        onSceneReplaced()
+        currentPath = absolute
+        session.reset()
     }
 
     /** Saves the current scene or requires Save As for an untitled scene. */
@@ -47,20 +52,33 @@ class EditorDocuments(
         val absolute = path.toAbsolutePath().normalize()
         val previous = currentPath
         SceneFiles.write(absolute, session.snapshot())
-        currentPath = absolute; session.markSaved(); SceneRecovery.clear(absolute)
+        currentPath = absolute
+        session.markSaved()
+        SceneRecovery.clear(absolute)
         if (previous != null && previous != absolute) SceneRecovery.clear(previous)
     }
 
     /** Opens or creates a project after its startup scene has been validated. */
-    fun project(path: Path, create: Boolean): Project {
+    fun project(
+        path: Path,
+        create: Boolean,
+    ): Project {
         val previous = assets.project
         val project = if (create) ProjectFiles.create(path) else ProjectFiles.open(path)
         val sceneFile = SceneFiles.read(project.startupScene)
         assets.project = project
-        try { ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true) }
-        catch (error: Exception) { assets.project = previous; throw error }
+        try {
+            ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true)
+        } catch (
+            error: Exception,
+        ) {
+            assets.project = previous
+            throw error
+        }
         if (previous != null && previous.root != project.root) assets.releaseProject(previous, scene)
-        onSceneReplaced(); currentPath = project.startupScene; session.reset()
+        onSceneReplaced()
+        currentPath = project.startupScene
+        session.reset()
         return project
     }
 }

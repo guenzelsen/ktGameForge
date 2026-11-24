@@ -52,7 +52,9 @@ class VulkanWindow(
     }
 
     /** Registers a presentation callback owned by the Vulkan frame manager. */
-    fun onPresent(action: () -> Unit) { presentAction = action }
+    fun onPresent(action: () -> Unit) {
+        presentAction = action
+    }
 
     /** Registers framebuffer pixel-size changes, including a zero-sized minimized window. */
     override fun onResize(action: (width: Int, height: Int) -> Unit) {
@@ -60,9 +62,13 @@ class VulkanWindow(
     }
 
     override fun shouldClose(): Boolean = GLFW.glfwWindowShouldClose(handle)
+
     override fun requestClose() = GLFW.glfwSetWindowShouldClose(handle, true)
+
     override fun cancelClose() = GLFW.glfwSetWindowShouldClose(handle, false)
+
     override fun present() = checkNotNull(presentAction) { "Vulkan presentation is not configured." }.invoke()
+
     override fun pollEvents() = GLFW.glfwPollEvents()
 
     override fun updateTitleWithFPS() {

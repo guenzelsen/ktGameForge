@@ -8,5 +8,5 @@ data class Track(
     val target: String = "",
     val position: List<Keyframe> = emptyList(),
     val rotation: List<Keyframe> = emptyList(),
-    val scale: List<Keyframe> = emptyList()
+    val scale: List<Keyframe> = emptyList(),
 )

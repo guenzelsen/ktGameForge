@@ -57,6 +57,7 @@ class EngineApplication(
     private val playerControl = PlayerControlSystem(playerController, input).also(simulation::install)
     private val fixedStepClock = FixedStepClock()
     private val smoke = SmokeHarness(args, scene, graphics)
+
     /** Smoke runs skip the title screen so the scripted checks start in the world. */
     private val flow = GameFlow(if (smoke.enabled) GameScreen.PLAYING else GameScreen.TITLE)
     private lateinit var frontend: Frontend
@@ -88,27 +89,49 @@ class EngineApplication(
     private fun initialize() {
         smoke.validate(settings.gameMode)
         scene.events.subscribe<SoundRequested> { audio.play(it.path) }
-        if (smoke.enabled) gui.disableIniPersistence() else if (!settings.gameMode) gui.useLayout(preferences.layoutPath)
+        if (smoke.enabled) {
+            gui.disableIniPersistence()
+        } else if (!settings.gameMode) {
+            gui.useLayout(preferences.layoutPath)
+        }
         input.setCursorMode(false)
         window.onResize { width, height -> camera.updateProjection(width, height) }
         val project = settings.projectPath?.let(ProjectFiles::open)
         assets.project = project
         if (!smoke.enabled && !settings.gameMode) project?.let { preferences.openedProject(it.root) }
         val scenePath = settings.scenePath ?: project?.startupScene
-        val sceneFile = if (scenePath != null) SceneFiles.read(scenePath) else {
-            val path = if (smoke.usesSampleScene) SAMPLE_SCENE else settings.startupScene
-            val sample = checkNotNull(SceneFiles::class.java.getResourceAsStream("/$path")) { "Missing bundled sample scene" }
-                .bufferedReader().use { it.readText() }
-            SceneFiles.decode(sample)
-        }
+        val sceneFile =
+            if (scenePath != null) {
+                SceneFiles.read(scenePath)
+            } else {
+                val path = if (smoke.usesSampleScene) SAMPLE_SCENE else settings.startupScene
+                val sample =
+                    checkNotNull(SceneFiles::class.java.getResourceAsStream("/$path")) { "Missing bundled sample scene" }
+                        .bufferedReader()
+                        .use { it.readText() }
+                SceneFiles.decode(sample)
+            }
         ScenePersistence.apply(scene, sceneFile, assets, refreshPrefabs = true)
         resetPlayer()
-        frontend = if (settings.gameMode) {
-            GameFrontend(scene, assets, camera, graphics, gui, input, ::resetPlayer)
-        } else {
-            EditorFrontend(scene, assets, scenePath, preferences, camera, graphics, gui, input, !smoke.enabled,
-                ::resetPlayer, window::requestClose, ::resetPlayer)
-        }
+        frontend =
+            if (settings.gameMode) {
+                GameFrontend(scene, assets, camera, graphics, gui, input, ::resetPlayer)
+            } else {
+                EditorFrontend(
+                    scene,
+                    assets,
+                    scenePath,
+                    preferences,
+                    camera,
+                    graphics,
+                    gui,
+                    input,
+                    !smoke.enabled,
+                    ::resetPlayer,
+                    window::requestClose,
+                    ::resetPlayer,
+                )
+            }
         frontend.start()
         if (settings.gameMode && flow.running) input.setCursorMode(true)
         smoke.start(frontend.session, assets, (frontend as? EditorFrontend)?.viewport, simulation, ::resetPlayer)
@@ -131,7 +154,11 @@ class EngineApplication(
     }
 
     private fun updateSimulation() {
-        if (settings.gameMode) updateGameFlow() else if (input.isEscapeJustPressed()) input.setCursorMode(false)
+        if (settings.gameMode) {
+            updateGameFlow()
+        } else if (input.isEscapeJustPressed()) {
+            input.setCursorMode(false)
+        }
         if (!settings.gameMode || flow.running) frontend.handleCursorCapture()
         val session = frontend.session
         val mode = session.mode
@@ -180,15 +207,29 @@ class EngineApplication(
 
     private fun drawHud() {
         val status = scene.services.require<GameplayStatus>()
-        GameplayHud.render(status, frontend.isGame, playerController.controlLabels(), playerController.interactionPrompt(),
-            ::restartAtCheckpoint, window::requestClose)
+        GameplayHud.render(
+            status,
+            frontend.isGame,
+            playerController.controlLabels(),
+            playerController.interactionPrompt(),
+            ::restartAtCheckpoint,
+            window::requestClose,
+        )
         audio.error?.let { gui.showError("Audio", it) }
     }
 
     private fun drawGameMenus() {
         val status = scene.services.require<GameplayStatus>()
-        GameMenus.render(flow.screen, playerController.controlLabels(), scene.settings.completionText, status.checkpointSpawn != null,
-            GameMenuActions(::startPlaying, ::startPlaying, { restartAtCheckpoint(); startPlaying() }, ::restartGame, window::requestClose))
+        GameMenus.render(
+            flow.screen,
+            playerController.controlLabels(),
+            scene.settings.completionText,
+            status.checkpointSpawn != null,
+            GameMenuActions(::startPlaying, ::startPlaying, {
+                restartAtCheckpoint()
+                startPlaying()
+            }, ::restartGame, window::requestClose),
+        )
     }
 
     private fun startPlaying() {

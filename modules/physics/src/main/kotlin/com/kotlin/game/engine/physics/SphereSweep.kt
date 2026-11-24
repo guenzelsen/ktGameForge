@@ -12,7 +12,10 @@ object SphereSweep {
     private const val MINIMUM_LENGTH = 1e-9f
 
     /** The first contact: [time] is the fraction of the motion travelled and [normal] points away from the solid. */
-    class Hit(val time: Float, val normal: Vector3f)
+    class Hit(
+        val time: Float,
+        val normal: Vector3f,
+    )
 
     /**
      * Returns the first contact of a sphere of [radius] at [center] moving along [delta], or null. A sphere that starts
@@ -20,7 +23,12 @@ object SphereSweep {
      * toward the solid: touching while sliding along a face is allowed. Conservative advancement steps by the distance
      * gap, which bounds how far the sphere can reach in one step.
      */
-    fun sweep(center: Vector3f, delta: Vector3f, radius: Float, planes: List<Plane>): Hit? {
+    fun sweep(
+        center: Vector3f,
+        delta: Vector3f,
+        radius: Float,
+        planes: List<Plane>,
+    ): Hit? {
         val length = delta.length()
         if (length <= MINIMUM_LENGTH) return null
         var time = 0f

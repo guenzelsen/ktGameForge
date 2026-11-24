@@ -47,13 +47,19 @@ object SampleTextures {
     fun crateNormal(): BufferedImage = normals(::plankHeight)
 
     /** Writes [image] as a PNG, replacing an existing file. */
-    fun write(image: BufferedImage, path: Path) {
+    fun write(
+        image: BufferedImage,
+        path: Path,
+    ) {
         Files.createDirectories(path.parent)
         check(ImageIO.write(image, "png", path.toFile())) { "No PNG writer available" }
     }
 
     /** 1 on a brick face, 0 in a mortar joint; every second row is shifted by half a brick. */
-    private fun brickHeight(x: Int, y: Int): Double {
+    private fun brickHeight(
+        x: Int,
+        y: Int,
+    ): Double {
         val row = y / BRICK_HEIGHT
         val shifted = x + if (row % 2 == 0) 0 else BRICK_WIDTH / ROW_OFFSET_DIVISOR
         val joint = (y % BRICK_HEIGHT) < MORTAR || (shifted % BRICK_WIDTH) < MORTAR
@@ -61,19 +67,29 @@ object SampleTextures {
     }
 
     /** 1 on a plank, 0 in the seam between planks, with a faint wood grain. */
-    private fun plankHeight(x: Int, y: Int): Double {
+    private fun plankHeight(
+        x: Int,
+        y: Int,
+    ): Double {
         if ((y % PLANK_HEIGHT) < MORTAR) return MORTAR_HEIGHT
         return FACE_HEIGHT - GRAIN_STRENGTH * abs(kotlin.math.sin(x / GRAIN_PERIOD + y / PLANK_HEIGHT))
     }
 
-    private fun colour(height: (Int, Int) -> Double, face: DoubleArray, seam: DoubleArray, noiseAmount: Double): BufferedImage {
+    private fun colour(
+        height: (Int, Int) -> Double,
+        face: DoubleArray,
+        seam: DoubleArray,
+        noiseAmount: Double,
+    ): BufferedImage {
         val noise = Random(NOISE_SEED)
         val image = BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_RGB)
-        for (y in 0 until SIZE) for (x in 0 until SIZE) {
-            val mix = height(x, y).coerceIn(0.0, 1.0)
-            val jitter = 1.0 + (noise.nextDouble() - 0.5) * 2.0 * noiseAmount
-            val rgb = IntArray(3) { c -> (((seam[c] * (1 - mix) + face[c] * mix) * jitter).coerceIn(0.0, 1.0) * BYTE_RANGE).toInt() }
-            image.setRGB(x, y, (rgb[0] shl RED_SHIFT) or (rgb[1] shl GREEN_SHIFT) or rgb[2])
+        for (y in 0 until SIZE) {
+            for (x in 0 until SIZE) {
+                val mix = height(x, y).coerceIn(0.0, 1.0)
+                val jitter = 1.0 + (noise.nextDouble() - 0.5) * 2.0 * noiseAmount
+                val rgb = IntArray(3) { c -> (((seam[c] * (1 - mix) + face[c] * mix) * jitter).coerceIn(0.0, 1.0) * BYTE_RANGE).toInt() }
+                image.setRGB(x, y, (rgb[0] shl RED_SHIFT) or (rgb[1] shl GREEN_SHIFT) or rgb[2])
+            }
         }
         return image
     }
@@ -81,14 +97,24 @@ object SampleTextures {
     /** Derives a tangent-space normal map from [height]; image rows run downwards like glTF texture space. */
     private fun normals(height: (Int, Int) -> Double): BufferedImage {
         val image = BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_RGB)
-        fun sample(x: Int, y: Int) = height(Math.floorMod(x, SIZE), Math.floorMod(y, SIZE))
-        for (y in 0 until SIZE) for (x in 0 until SIZE) {
-            val dx = (sample(x + 1, y) - sample(x - 1, y)) * NORMAL_STRENGTH
-            val dy = (sample(x, y + 1) - sample(x, y - 1)) * NORMAL_STRENGTH
-            val length = sqrt(dx * dx + dy * dy + 1.0)
-            // Green points up the image, which is towards smaller row numbers.
-            val channels = doubleArrayOf(-dx / length, dy / length, 1.0 / length).map { ((it * 0.5 + 0.5) * BYTE_RANGE).toInt() and CHANNEL_MASK }
-            image.setRGB(x, y, (channels[0] shl RED_SHIFT) or (channels[1] shl GREEN_SHIFT) or channels[2])
+
+        fun sample(
+            x: Int,
+            y: Int,
+        ) = height(Math.floorMod(x, SIZE), Math.floorMod(y, SIZE))
+        for (y in 0 until SIZE) {
+            for (x in 0 until SIZE) {
+                val dx = (sample(x + 1, y) - sample(x - 1, y)) * NORMAL_STRENGTH
+                val dy = (sample(x, y + 1) - sample(x, y - 1)) * NORMAL_STRENGTH
+                val length = sqrt(dx * dx + dy * dy + 1.0)
+                // Green points up the image, which is towards smaller row numbers.
+                val channels =
+                    doubleArrayOf(-dx / length, dy / length, 1.0 / length).map {
+                        ((it * 0.5 + 0.5) * BYTE_RANGE).toInt() and
+                            CHANNEL_MASK
+                    }
+                image.setRGB(x, y, (channels[0] shl RED_SHIFT) or (channels[1] shl GREEN_SHIFT) or channels[2])
+            }
         }
         return image
     }

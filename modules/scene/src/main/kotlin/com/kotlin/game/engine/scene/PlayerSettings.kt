@@ -15,5 +15,5 @@ data class PlayerSettings(
     val stepHeight: Float = 0.35f,
     val snapDistance: Float = 0.4f,
     val coyoteSeconds: Float = 0.1f,
-    val pushSpeed: Float = 4f
+    val pushSpeed: Float = 4f,
 )

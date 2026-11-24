@@ -18,7 +18,10 @@ import com.kotlin.game.engine.scene.Scene
  * Simulates the bodies of a [Scene]: kinematic carriers, the player's [character], and dynamic bodies, then reports
  * overlap changes as [OverlapEvent]s. Other systems reach it through [CollisionQueries] and [PlayerBody].
  */
-class PhysicsWorld(private val scene: Scene) : EngineSystem, CollisionQueries {
+class PhysicsWorld(
+    private val scene: Scene,
+) : EngineSystem,
+    CollisionQueries {
     /** The player's body. */
     val character = CharacterController { scene.settings.player }
 
@@ -32,7 +35,10 @@ class PhysicsWorld(private val scene: Scene) : EngineSystem, CollisionQueries {
     override fun install(scheduler: SystemScheduler) {
         scheduler.on(Phase.PHYSICS, ::simulate)
         scheduler.on(Phase.CONTACTS) { reportOverlaps() }
-        scene.onCleanup { contacts.clear(); overlaps = emptySet() }
+        scene.onCleanup {
+            contacts.clear()
+            overlaps = emptySet()
+        }
         scene.services.register<CollisionQueries>(this)
         scene.services.register<PlayerBody>(character)
     }
@@ -44,13 +50,22 @@ class PhysicsWorld(private val scene: Scene) : EngineSystem, CollisionQueries {
         return index.query(region) + movingBodies
     }
 
-    override fun recordContact(a: GameObject, b: GameObject) {
+    override fun recordContact(
+        a: GameObject,
+        b: GameObject,
+    ) {
         if (collectingContacts) contacts.add(if (a.id < b.id) a to b else b to a)
     }
 
-    override fun raycast(ray: Ray, maxDistance: Float): GameObject? = PhysicsSolver.raycast(ray, this, maxDistance)
+    override fun raycast(
+        ray: Ray,
+        maxDistance: Float,
+    ): GameObject? = PhysicsSolver.raycast(ray, this, maxDistance)
 
-    override fun isColliding(box: AABB, ignore: GameObject?): Boolean = PhysicsSolver.isColliding(box, this, ignore)
+    override fun isColliding(
+        box: AABB,
+        ignore: GameObject?,
+    ): Boolean = PhysicsSolver.isColliding(box, this, ignore)
 
     private fun simulate(dt: Float) {
         val objects = objects()
@@ -64,8 +79,16 @@ class PhysicsWorld(private val scene: Scene) : EngineSystem, CollisionQueries {
             movingBodies = dynamic
             solidIndex = SpatialIndex(fixed.filter { it.component<Collider>() != null })
             // Lowest bodies first so a stack resolves from the bottom up.
-            objects.sortedBy { if (it.component<RigidBody>()?.config?.body == BodyTypes.DYNAMIC) it.colliderBounds()?.min?.y ?: 0f else Float.NEGATIVE_INFINITY }
-                .forEach { PhysicsSolver.updateGameObject(it, dt, this) }
+            objects
+                .sortedBy {
+                    if (it.component<RigidBody>()?.config?.body ==
+                        BodyTypes.DYNAMIC
+                    ) {
+                        it.colliderBounds()?.min?.y ?: 0f
+                    } else {
+                        Float.NEGATIVE_INFINITY
+                    }
+                }.forEach { PhysicsSolver.updateGameObject(it, dt, this) }
         } finally {
             collectingContacts = false
             solidIndex = null

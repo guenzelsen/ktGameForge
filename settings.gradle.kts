@@ -1,11 +1,26 @@
 rootProject.name = "kotlin-game-engine"
 
 // Engine modules live under modules/; the root project is the application that wires them together.
-val engineModules = listOf(
-    "kernel", "math", "graphics-api", "platform-api", "gameplay-api",
-    "scene", "content", "physics-api", "physics", "input", "audio",
-    "render-opengl", "render-vulkan", "controls", "gameplay", "editor", "test-support",
-)
+val engineModules =
+    listOf(
+        "kernel",
+        "math",
+        "graphics-api",
+        "platform-api",
+        "gameplay-api",
+        "scene",
+        "content",
+        "physics-api",
+        "physics",
+        "input",
+        "audio",
+        "render-opengl",
+        "render-vulkan",
+        "controls",
+        "gameplay",
+        "editor",
+        "test-support",
+    )
 engineModules.forEach { module ->
     include(module)
     project(":$module").projectDir = file("modules/$module")

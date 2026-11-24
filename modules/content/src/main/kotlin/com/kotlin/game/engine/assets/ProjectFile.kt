@@ -6,5 +6,7 @@ data class ProjectFile(
     val startupScene: String = "scenes/main.scene.json",
     val assets: List<ProjectAsset> = emptyList(),
 ) {
-    companion object { const val CURRENT_VERSION = 1 }
+    companion object {
+        const val CURRENT_VERSION = 1
+    }
 }

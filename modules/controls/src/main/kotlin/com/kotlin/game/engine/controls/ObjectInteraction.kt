@@ -10,15 +10,20 @@ import com.kotlin.game.engine.scene.Scene
 import org.joml.Vector3f
 
 /** Picks up, moves, and releases physics objects. */
-class ObjectInteraction(private val scene: Scene, private val distance: Float = DEFAULT_DISTANCE) {
+class ObjectInteraction(
+    private val scene: Scene,
+    private val distance: Float = DEFAULT_DISTANCE,
+) {
     private companion object {
         const val DEFAULT_DISTANCE = 4f
         const val MINIMUM_PARENT_DETERMINANT = 1e-6f
     }
+
     private val collisions get() = scene.services.require<CollisionQueries>()
 
     var held: GameObject? = null
         private set
+
     /** Picks the nearest dynamic object hit by the ray. */
     fun pickUp(ray: Ray): Boolean {
         if (held != null) return false
@@ -27,9 +32,12 @@ class ObjectInteraction(private val scene: Scene, private val distance: Float = 
         if (obj.component<RigidBody>()?.config?.body != BodyTypes.DYNAMIC) return false
         val hitDistance = obj.colliderBounds()?.intersectRay(ray) ?: return false
         if (hitDistance > interaction.config.distance) return false
-        held = obj; obj.held = true; obj.velocity.zero()
+        held = obj
+        obj.held = true
+        obj.velocity.zero()
         return true
     }
+
     /** Moves the held object toward a world-space target. */
     fun moveHeld(target: Vector3f) {
         val obj = held ?: return
@@ -39,11 +47,17 @@ class ObjectInteraction(private val scene: Scene, private val distance: Float = 
         obj.transform.position.set(parent?.invert()?.transformPosition(Vector3f(target)) ?: target)
         // Keep the last valid hand position when the target is inside a wall or the floor.
         if (obj.colliderBounds()?.let { collisions.isColliding(it, obj) } == true) obj.transform.position.set(previous)
-        obj.velocity.zero(); obj.isGrounded = false
+        obj.velocity.zero()
+        obj.isGrounded = false
     }
+
     /** Releases the held object with the given velocity. */
     fun release(velocity: Vector3f = Vector3f()) {
-        held?.let { it.held = false; it.velocity.set(velocity); it.isGrounded = false }
+        held?.let {
+            it.held = false
+            it.velocity.set(velocity)
+            it.isGrounded = false
+        }
         held = null
     }
 }

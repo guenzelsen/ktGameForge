@@ -11,10 +11,17 @@ object MemoryReport {
     private const val BYTES_PER_MIB = BYTES_PER_KIB * BYTES_PER_KIB
 
     /** Resident set size in MiB, or null when the platform does not expose `/proc/self/status`. */
-    fun residentMebibytes(): Double? = runCatching {
-        Files.readAllLines(PROCESS_STATUS).firstOrNull { it.startsWith(RESIDENT_SET_FIELD) }
-            ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLong()?.let { it / BYTES_PER_KIB }
-    }.getOrNull()
+    fun residentMebibytes(): Double? =
+        runCatching {
+            Files
+                .readAllLines(PROCESS_STATUS)
+                .firstOrNull { it.startsWith(RESIDENT_SET_FIELD) }
+                ?.substringAfter(':')
+                ?.trim()
+                ?.substringBefore(' ')
+                ?.toLong()
+                ?.let { it / BYTES_PER_KIB }
+        }.getOrNull()
 
     /** One-line summary for smoke-test output. */
     fun current(): String {

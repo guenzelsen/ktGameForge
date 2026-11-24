@@ -51,24 +51,36 @@ class ShaderProgram(
     }
 
     /** Sets a cached shader uniform. */
-    fun setUniform(uniformName: String, value: Float) {
+    fun setUniform(
+        uniformName: String,
+        value: Float,
+    ) {
         uniforms[uniformName]?.let { GL20.glUniform1f(it, value) }
     }
 
     /** Sets a cached shader uniform. */
-    fun setUniform(uniformName: String, value: Int) {
+    fun setUniform(
+        uniformName: String,
+        value: Int,
+    ) {
         val location = uniforms[uniformName] ?: return
         GL20.glUniform1i(location, value)
     }
 
     /** Sets a cached shader uniform. */
-    fun setUniform(uniformName: String, value: Vector3f) {
+    fun setUniform(
+        uniformName: String,
+        value: Vector3f,
+    ) {
         val location = uniforms[uniformName] ?: return
         GL20.glUniform3f(location, value.x, value.y, value.z)
     }
 
     /** Sets a cached shader uniform. */
-    fun setUniform(uniformName: String, value: Matrix4f) {
+    fun setUniform(
+        uniformName: String,
+        value: Matrix4f,
+    ) {
         val location = uniforms[uniformName] ?: return
         value.get(matrixBuffer)
 
@@ -107,7 +119,6 @@ class ShaderProgram(
 }
 
 /** Loads shader source from the classpath. */
-fun loadShader(fileName: String): String {
-    return object {}.javaClass.getResource("/shaders/$fileName")?.readText()
+fun loadShader(fileName: String): String =
+    object {}.javaClass.getResource("/shaders/$fileName")?.readText()
         ?: throw RuntimeException("Shader not found: $fileName")
-}

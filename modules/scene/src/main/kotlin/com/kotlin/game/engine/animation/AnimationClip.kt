@@ -5,5 +5,5 @@ data class AnimationClip(
     val name: String = "clip",
     val duration: Float = 1f,
     val tracks: List<Track> = emptyList(),
-    val events: List<ClipEvent> = emptyList()
+    val events: List<ClipEvent> = emptyList(),
 )

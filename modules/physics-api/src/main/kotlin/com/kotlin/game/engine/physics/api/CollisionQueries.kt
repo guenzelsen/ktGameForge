@@ -17,11 +17,20 @@ interface CollisionQueries {
     fun solidCandidates(region: AABB): Collection<GameObject>
 
     /** Records an overlap discovered while simulating, so the next contact diff sees it. */
-    fun recordContact(a: GameObject, b: GameObject)
+    fun recordContact(
+        a: GameObject,
+        b: GameObject,
+    )
 
     /** Returns the nearest pickable object hit by [ray] within [maxDistance]. */
-    fun raycast(ray: Ray, maxDistance: Float = Float.MAX_VALUE): GameObject?
+    fun raycast(
+        ray: Ray,
+        maxDistance: Float = Float.MAX_VALUE,
+    ): GameObject?
 
     /** Checks whether [box] intersects a solid collider other than [ignore]. */
-    fun isColliding(box: AABB, ignore: GameObject?): Boolean
+    fun isColliding(
+        box: AABB,
+        ignore: GameObject?,
+    ): Boolean
 }

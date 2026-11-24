@@ -13,7 +13,9 @@ import com.kotlin.game.engine.scene.Scene
  * Composes the simulation systems of one [Scene] and advances them in scheduler order. This is the only place that
  * knows which systems exist; they find each other through the scene's services and events.
  */
-class Simulation(val scene: Scene) {
+class Simulation(
+    val scene: Scene,
+) {
     private companion object {
         const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
     }

@@ -10,7 +10,10 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /** A world-space half-space with a unit [normal]: the solid lies where `normal · p <= distance`. */
-class Plane(val normal: Vector3f, val distance: Float)
+class Plane(
+    val normal: Vector3f,
+    val distance: Float,
+)
 
 /**
  * Collision of boxes with ramp colliders. A box of half-extents `h` centred at `c` touches a convex solid exactly when
@@ -28,14 +31,15 @@ object ConvexSweep {
         val center = Vector3f(collider.center[0], collider.center[1], collider.center[2])
         val rise = half[1] / half[0]
         // Collider-frame planes as normal · (p - center) <= distance. The slope passes through the low edge at -x.
-        val local = listOf(
-            Vector3f(1f, 0f, 0f) to half[0],
-            Vector3f(-1f, 0f, 0f) to half[0],
-            Vector3f(0f, -1f, 0f) to half[1],
-            Vector3f(0f, 0f, 1f) to half[2],
-            Vector3f(0f, 0f, -1f) to half[2],
-            Vector3f(-rise, 1f, 0f) to 0f
-        )
+        val local =
+            listOf(
+                Vector3f(1f, 0f, 0f) to half[0],
+                Vector3f(-1f, 0f, 0f) to half[0],
+                Vector3f(0f, -1f, 0f) to half[1],
+                Vector3f(0f, 0f, 1f) to half[2],
+                Vector3f(0f, 0f, -1f) to half[2],
+                Vector3f(-rise, 1f, 0f) to 0f,
+            )
         val matrix = obj.transform.getWorldMatrix()
         val normalMatrix = Matrix4f(matrix).invert().transpose()
         return local.map { (normal, distance) ->
@@ -48,33 +52,45 @@ object ConvexSweep {
     }
 
     /** Ramp planes grown by a box of [half]-extents, plus the box axis planes, so the box centre can be swept as a point. */
-    fun expandedPlanes(obj: GameObject, half: Vector3f): List<Plane>? {
+    fun expandedPlanes(
+        obj: GameObject,
+        half: Vector3f,
+    ): List<Plane>? {
         val planes = rampPlanes(obj) ?: return null
         val bounds = obj.colliderBounds() ?: return null
-        val grown = planes.map { plane ->
-            val n = plane.normal
-            Plane(n, plane.distance + abs(n.x) * half.x + abs(n.y) * half.y + abs(n.z) * half.z)
-        }
-        val axes = listOf(
-            Plane(Vector3f(1f, 0f, 0f), bounds.max.x + half.x),
-            Plane(Vector3f(-1f, 0f, 0f), -bounds.min.x + half.x),
-            Plane(Vector3f(0f, 1f, 0f), bounds.max.y + half.y),
-            Plane(Vector3f(0f, -1f, 0f), -bounds.min.y + half.y),
-            Plane(Vector3f(0f, 0f, 1f), bounds.max.z + half.z),
-            Plane(Vector3f(0f, 0f, -1f), -bounds.min.z + half.z)
-        )
+        val grown =
+            planes.map { plane ->
+                val n = plane.normal
+                Plane(n, plane.distance + abs(n.x) * half.x + abs(n.y) * half.y + abs(n.z) * half.z)
+            }
+        val axes =
+            listOf(
+                Plane(Vector3f(1f, 0f, 0f), bounds.max.x + half.x),
+                Plane(Vector3f(-1f, 0f, 0f), -bounds.min.x + half.x),
+                Plane(Vector3f(0f, 1f, 0f), bounds.max.y + half.y),
+                Plane(Vector3f(0f, -1f, 0f), -bounds.min.y + half.y),
+                Plane(Vector3f(0f, 0f, 1f), bounds.max.z + half.z),
+                Plane(Vector3f(0f, 0f, -1f), -bounds.min.z + half.z),
+            )
         return grown + axes
     }
 
     /** Sweeps a box against a ramp and returns the first contact, or null. Penetrating starts are ignored. */
-    fun sweepBox(box: AABB, delta: Vector3f, obj: GameObject): SweepHit? {
+    fun sweepBox(
+        box: AABB,
+        delta: Vector3f,
+        obj: GameObject,
+    ): SweepHit? {
         val half = Vector3f(box.max).sub(box.min).mul(0.5f)
         val center = Vector3f(box.min).add(box.max).mul(0.5f)
         return sweepPoint(center, delta, expandedPlanes(obj, half) ?: return null)
     }
 
     /** Whether a box overlaps a ramp; touching counts, as with [AABB.intersects]. */
-    fun overlapsBox(box: AABB, obj: GameObject): Boolean {
+    fun overlapsBox(
+        box: AABB,
+        obj: GameObject,
+    ): Boolean {
         val half = Vector3f(box.max).sub(box.min).mul(0.5f)
         val center = Vector3f(box.min).add(box.max).mul(0.5f)
         val planes = expandedPlanes(obj, half) ?: return false
@@ -82,7 +98,11 @@ object ConvexSweep {
     }
 
     /** Cyrus-Beck sweep of [start] along [delta] against the intersection of [planes]. */
-    fun sweepPoint(start: Vector3f, delta: Vector3f, planes: List<Plane>): SweepHit? {
+    fun sweepPoint(
+        start: Vector3f,
+        delta: Vector3f,
+        planes: List<Plane>,
+    ): SweepHit? {
         var enter = Float.NEGATIVE_INFINITY
         var exit = Float.POSITIVE_INFINITY
         var enterNormal: Vector3f? = null

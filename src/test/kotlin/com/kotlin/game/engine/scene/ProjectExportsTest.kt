@@ -53,39 +53,61 @@ class ProjectExportsTest {
 
     @Test fun `exported rooms play through checkpoint and restart`() {
         val exported = ProjectExports.export(ProjectFiles.open(Path.of("samples/linked-rooms")), temporary.resolve("playable"))
-        AssetManager(object : GraphicsResourceFactory {
-            override fun createMesh(data: MeshData): MeshResource = object : MeshResource {
-                override val min = Vector3f(-0.5f)
-                override val max = Vector3f(0.5f)
-                override val color = data.color
-                override val importedTexture = data.importedTexture
-                override fun close() {}
-            }
-            override fun createTexture(filePath: String): TextureResource = object : TextureResource { override fun close() {} }
-            override fun createSkybox(filePaths: List<String>): SkyboxResource = error("No skybox in the sample")
-        }).use { assets ->
+        AssetManager(
+            object : GraphicsResourceFactory {
+                override fun createMesh(data: MeshData): MeshResource =
+                    object : MeshResource {
+                        override val min = Vector3f(-0.5f)
+                        override val max = Vector3f(0.5f)
+                        override val color = data.color
+                        override val importedTexture = data.importedTexture
+
+                        override fun close() {}
+                    }
+
+                override fun createTexture(filePath: String): TextureResource =
+                    object : TextureResource {
+                        override fun close() {}
+                    }
+
+                override fun createSkybox(filePaths: List<String>): SkyboxResource = error("No skybox in the sample")
+            },
+        ).use { assets ->
             assets.project = ProjectFiles.open(exported)
             val file = SceneFiles.read(assets.project!!.startupScene)
             val scene = Scene()
             ScenePersistence.apply(scene, file, assets, refreshPrefabs = true)
-            val exit = scene.gameObjects.first { it.name == "Final exit" }.transform.position
+            val exit =
+                scene.gameObjects
+                    .first { it.name == "Final exit" }
+                    .transform.position
+
             fun solveRoom(index: Int) {
                 val room = scene.gameObjects.first { it.name == "Puzzle room $index" }
                 val crate = room.children.first { it.name == "Puzzle crate" }
                 val plate = room.children.first { it.name == "Pressure plate" }
                 crate.transform.position.set(plate.transform.position.x, 0.6f, plate.transform.position.z)
                 scene.update(0f)
-                assertTrue(room.children.first { it.name == "Gate" }.component<Door>()!!.open)
+                assertTrue(
+                    room.children
+                        .first { it.name == "Gate" }
+                        .component<Door>()!!
+                        .open,
+                )
             }
+
             /** Visits every checkpoint in objective order, then the exit, as a player walking the whole game would. */
             fun reachExit() {
                 scene.gameObjects.filter { it.component<Checkpoint>() != null }.sortedByDescending { it.transform.position.z }.forEach {
-                    scene.player.position.set(it.transform.position.x, 1.8f, it.transform.position.z); scene.update(0f)
+                    scene.player.position.set(it.transform.position.x, 1.8f, it.transform.position.z)
+                    scene.update(0f)
                 }
-                scene.player.position.set(exit.x, exit.y, exit.z); scene.update(0f)
+                scene.player.position.set(exit.x, exit.y, exit.z)
+                scene.update(0f)
             }
             solveRoom(1)
-            scene.player.position.set(0f, 1.8f, -12f); scene.update(0f)
+            scene.player.position.set(0f, 1.8f, -12f)
+            scene.update(0f)
             val checkpoint = scene.puzzle.checkpointSpawn
             val checkpointId = scene.puzzle.checkpointId
             assertEquals(listOf(0f, 1.8f, -12f), checkpoint)
@@ -94,7 +116,8 @@ class ProjectExportsTest {
             assertTrue(scene.puzzle.completed)
             ScenePersistence.apply(scene, file, assets, refreshPrefabs = true)
             scene.puzzle.restoreCheckpoint(checkpoint!!, checkpointId)
-            scene.player.position.set(0f, 1.8f, -12f); scene.update(0f)
+            scene.player.position.set(0f, 1.8f, -12f)
+            scene.update(0f)
             assertFalse(scene.puzzle.completed)
             assertEquals("Room 2: place the next crate on its plate.", scene.puzzle.objective())
             solveRoom(2)

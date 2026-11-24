@@ -9,5 +9,5 @@ enum class LoopMode {
     LOOP,
 
     /** Reverses direction at each end. */
-    PING_PONG
+    PING_PONG,
 }

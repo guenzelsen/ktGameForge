@@ -63,7 +63,10 @@ class PlayerController(
     }
 
     /** Sets this step's walk velocity and jump request from input. */
-    fun update(dt: Float, uiBusy: Boolean) {
+    fun update(
+        dt: Float,
+        uiBusy: Boolean,
+    ) {
         val canControl = input.isCursorLocked && !uiBusy
         val intent = player.intent
         intent.walk.zero()
@@ -83,12 +86,18 @@ class PlayerController(
     }
 
     /** Handles player pickup and release input. */
-    fun handleInteraction(keyboardCaptured: Boolean, mouseCaptured: Boolean) {
+    fun handleInteraction(
+        keyboardCaptured: Boolean,
+        mouseCaptured: Boolean,
+    ) {
         if (!input.isCursorLocked) return
         interaction.moveHeld(Vector3f(camera.position).add(camera.getForward().mul(HOLD_DISTANCE)))
         if (input.isKeyJustPressed(actions.key(InputActionNames.INTERACT), keyboardCaptured)) {
-            if (interaction.held == null) interaction.pickUp(Ray(camera.position, camera.getForward()))
-            else interaction.release()
+            if (interaction.held == null) {
+                interaction.pickUp(Ray(camera.position, camera.getForward()))
+            } else {
+                interaction.release()
+            }
         }
         if (input.isMouseButtonJustPressed(actions.throwButton, mouseCaptured)) {
             interaction.release(camera.getForward().mul(THROW_SPEED))

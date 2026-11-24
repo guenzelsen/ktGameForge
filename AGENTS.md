@@ -26,7 +26,7 @@ The IntelliJ IDEA MCP server (`mcp__idea__*` tools) is available for this projec
 
 ## Coding Style & Naming Conventions
 
-Follow the official Kotlin style (`kotlin.code.style=official`): four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for functions and properties. Match existing package names under `com.kotlin.game.engine`. Keep OpenGL resource creation and cleanup paired when adding rendering code. No formatter or lint task is configured; use IDE formatting and review the diff before committing.
+Follow the official Kotlin style (`kotlin.code.style=official`): four-space indentation, `UpperCamelCase` for types, and `lowerCamelCase` for functions and properties. Match existing package names under `com.kotlin.game.engine`. Keep OpenGL resource creation and cleanup paired when adding rendering code. ktlint (`org.jlleitschuh.gradle.ktlint`, configured in `.editorconfig`) is applied to every module and checks Kotlin sources and Gradle scripts. **Before finishing any task that touches Kotlin or `.kts` files, you must run `./gradlew ktlintFormat`**, then `./gradlew ktlintCheck` must pass (fix anything it reports that cannot be auto-corrected); review the diff before committing.
 
 Avoid magic strings and numbers. Give domain values, asset paths, serialized identifiers, and tuning constants descriptive names; use library constants for API values. Keep one top-level class or object per Kotlin file, with the file named after it. Write short, meaningful KDoc for public functions and types, describing behavior or constraints that the name alone does not explain.
 

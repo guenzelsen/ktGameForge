@@ -9,7 +9,10 @@ import com.kotlin.game.engine.kernel.SystemScheduler
  * Turns input into the player's movement intent before physics runs, and moves the camera to the simulated eye
  * afterwards. While [enabled] is false (for example a single step in Pause) the intent is cleared instead.
  */
-class PlayerControlSystem(private val controller: PlayerController, private val input: InputState) : EngineSystem {
+class PlayerControlSystem(
+    private val controller: PlayerController,
+    private val input: InputState,
+) : EngineSystem {
     /** Whether input may drive the player during the next step. */
     var enabled = true
 

@@ -19,21 +19,41 @@ class AnimatorTest {
         const val STEP = 1f / 60f
     }
 
-    private val slide = AnimationClip(
-        "slide", 2f,
-        listOf(Track(position = listOf(Keyframe(0f, listOf(0f, 0f, 0f)), Keyframe(2f, listOf(4f, 0f, 0f))))),
-        listOf(ClipEvent(1f, "halfway"))
-    )
+    private val slide =
+        AnimationClip(
+            "slide",
+            2f,
+            listOf(Track(position = listOf(Keyframe(0f, listOf(0f, 0f, 0f)), Keyframe(2f, listOf(4f, 0f, 0f))))),
+            listOf(ClipEvent(1f, "halfway")),
+        )
 
-    private fun animated(mode: LoopMode = LoopMode.ONCE, speed: Float = 1f, autoPlay: Boolean = true): Pair<Scene, GameObject> {
+    private fun animated(
+        mode: LoopMode = LoopMode.ONCE,
+        speed: Float = 1f,
+        autoPlay: Boolean = true,
+    ): Pair<Scene, GameObject> {
         val scene = Scene()
         val obj = GameObject(null)
-        obj.setComponents(listOf(ComponentFile(type = ComponentTypes.ANIMATOR, clips = listOf(slide), clip = "slide", loopMode = mode, speed = speed, autoPlay = autoPlay)))
+        obj.setComponents(
+            listOf(
+                ComponentFile(
+                    type = ComponentTypes.ANIMATOR,
+                    clips = listOf(slide),
+                    clip = "slide",
+                    loopMode = mode,
+                    speed = speed,
+                    autoPlay = autoPlay,
+                ),
+            ),
+        )
         scene.add(obj)
         return scene to obj
     }
 
-    private fun run(scene: Scene, seconds: Float) = repeat(Math.round(seconds / STEP)) { scene.update(STEP) }
+    private fun run(
+        scene: Scene,
+        seconds: Float,
+    ) = repeat(Math.round(seconds / STEP)) { scene.update(STEP) }
 
     @Test fun `autoplay animator moves its owner and stops at the end of a once clip`() {
         val (scene, obj) = animated()
@@ -82,16 +102,30 @@ class AnimatorTest {
     @Test fun `animated platform carries a crate without lag at all frame rates`() {
         for (hz in RENDER_RATES) {
             val scene = Scene()
-            fun box(body: String, y: Float, w: Float, h: Float, gravity: Boolean = true) = GameObject(null).also {
+
+            fun box(
+                body: String,
+                y: Float,
+                w: Float,
+                h: Float,
+                gravity: Boolean = true,
+            ) = GameObject(null).also {
                 it.transform.position.set(0f, y, 0f)
-                it.setComponents(listOf(
-                    ComponentFile(type = ComponentTypes.COLLIDER, halfExtents = listOf(w / 2, h / 2, w / 2)),
-                    ComponentFile(type = ComponentTypes.RIGID_BODY, body = body, gravity = gravity)
-                ))
+                it.setComponents(
+                    listOf(
+                        ComponentFile(type = ComponentTypes.COLLIDER, halfExtents = listOf(w / 2, h / 2, w / 2)),
+                        ComponentFile(type = ComponentTypes.RIGID_BODY, body = body, gravity = gravity),
+                    ),
+                )
             }
             val floor = box(BodyTypes.STATIC, -0.5f, 40f, 1f)
             val platform = box(BodyTypes.KINEMATIC, 1f, 3f, 0.4f, gravity = false)
-            val ride = AnimationClip("move", 2f, listOf(Track(position = listOf(Keyframe(0f, listOf(0f, 1f, 0f)), Keyframe(2f, listOf(4f, 1f, 0f))))))
+            val ride =
+                AnimationClip(
+                    "move",
+                    2f,
+                    listOf(Track(position = listOf(Keyframe(0f, listOf(0f, 1f, 0f)), Keyframe(2f, listOf(4f, 1f, 0f))))),
+                )
             val animator = ComponentFile(type = ComponentTypes.ANIMATOR, clips = listOf(ride), loopMode = LoopMode.ONCE, autoPlay = false)
             platform.setComponents(platform.components.map { it.config } + animator)
             val crate = box(BodyTypes.DYNAMIC, 1.7f, 1f, 1f)
@@ -109,12 +143,17 @@ class AnimatorTest {
     @Test fun `play stop and restart rebuild the animator and restore authored transforms`() {
         com.kotlin.game.engine.assets.AssetManager(com.kotlin.game.engine.testing.UnusedGraphicsResources).use { assets ->
             val (scene, obj) = animated(mode = LoopMode.LOOP)
-            val authored = com.kotlin.game.engine.persistence.ScenePersistence.capture(scene)
+            val authored =
+                com.kotlin.game.engine.persistence.ScenePersistence
+                    .capture(scene)
             run(scene, 1f)
             assertTrue(obj.transform.position.x > 1f)
-            val saved = com.kotlin.game.engine.persistence.ScenePersistence.capture(scene)
+            val saved =
+                com.kotlin.game.engine.persistence.ScenePersistence
+                    .capture(scene)
             assertEquals(authored.objects.single().components, saved.objects.single().components) // runtime state is not serialized
-            com.kotlin.game.engine.persistence.ScenePersistence.apply(scene, authored, assets)
+            com.kotlin.game.engine.persistence.ScenePersistence
+                .apply(scene, authored, assets)
             val fresh = scene.gameObjects.single()
             assertNotNull(fresh.component<Animator>())
             assertEquals(0f, fresh.component<Animator>()!!.time)

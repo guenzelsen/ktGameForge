@@ -23,7 +23,9 @@ class OpenGlGraphicsAdapter : GraphicsPort {
 
     override var culling: Boolean
         get() = renderer.culling
-        set(value) { renderer.culling = value }
+        set(value) {
+            renderer.culling = value
+        }
     override val culledObjects: Int get() = renderer.culledObjects
     override val shaderError: String? get() = renderer.shaderError
     override val drawCalls: Int get() = RenderStats.drawCalls
@@ -31,13 +33,20 @@ class OpenGlGraphicsAdapter : GraphicsPort {
     override val sceneShaderSources = MasterRenderer.SHADER_SOURCES
     override val gpuMilliseconds: Double? get() = gpuTimer.lastMilliseconds
 
-    override fun beginFrame(width: Int, height: Int) {
+    override fun beginFrame(
+        width: Int,
+        height: Int,
+    ) {
         GL11.glViewport(0, 0, width, height)
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT or GL11.GL_DEPTH_BUFFER_BIT)
     }
 
     override fun resetStats() = RenderStats.reset()
-    override fun render(scene: RenderScene, camera: Camera) {
+
+    override fun render(
+        scene: RenderScene,
+        camera: Camera,
+    ) {
         gpuTimer.begin()
         try {
             renderer.render(scene, camera)
@@ -45,25 +54,47 @@ class OpenGlGraphicsAdapter : GraphicsPort {
             gpuTimer.end()
         }
     }
-    override fun outline(objects: List<Renderable>, camera: Camera) = renderer.outline(objects, camera)
+
+    override fun outline(
+        objects: List<Renderable>,
+        camera: Camera,
+    ) = renderer.outline(objects, camera)
+
     override fun createViewport(): ViewportSurface = OpenGlViewportSurface()
-    override fun createMesh(data: MeshData): MeshResource = Mesh(
-        data.positions, data.texCoords, data.normals, data.indices, data.color, data.importedTexture, data.material?.normalTexture
-    )
+
+    override fun createMesh(data: MeshData): MeshResource =
+        Mesh(
+            data.positions,
+            data.texCoords,
+            data.normals,
+            data.indices,
+            data.color,
+            data.importedTexture,
+            data.material?.normalTexture,
+        )
+
     override fun createTexture(filePath: String): TextureResource = Texture(filePath)
+
     override fun createSkybox(filePaths: List<String>): SkyboxResource = Skybox(filePaths)
+
     override fun reloadShaders(directory: Path): Boolean = renderer.reloadShaders(directory)
-    override fun reloadShaderSources(vertex: Result<String>, fragment: Result<String>): Boolean =
-        renderer.reloadShaderSources(vertex, fragment)
+
+    override fun reloadShaderSources(
+        vertex: Result<String>,
+        fragment: Result<String>,
+    ): Boolean = renderer.reloadShaderSources(vertex, fragment)
 
     override fun checkError() {
         check(GL11.glGetError() == GL11.GL_NO_ERROR) { "OpenGL error during smoke test" }
     }
 
-    override fun deviceDescription(): String =
-        "GPU: ${GL11.glGetString(GL11.GL_RENDERER)}; GL: ${GL11.glGetString(GL11.GL_VERSION)}"
+    override fun deviceDescription(): String = "GPU: ${GL11.glGetString(GL11.GL_RENDERER)}; GL: ${GL11.glGetString(GL11.GL_VERSION)}"
 
-    override fun screenshot(path: Path, width: Int, height: Int) {
+    override fun screenshot(
+        path: Path,
+        width: Int,
+        height: Int,
+    ) {
         val pixels = MemoryUtil.memAlloc(width * height * RGBA_CHANNELS)
         try {
             GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels)
@@ -81,5 +112,7 @@ class OpenGlGraphicsAdapter : GraphicsPort {
         Texture.cleanup()
     }
 
-    private companion object { const val RGBA_CHANNELS = 4 }
+    private companion object {
+        const val RGBA_CHANNELS = 4
+    }
 }

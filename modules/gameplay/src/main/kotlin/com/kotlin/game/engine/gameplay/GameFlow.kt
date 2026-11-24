@@ -6,7 +6,9 @@ package com.kotlin.game.engine.gameplay
  * [update] applies the two events the application observes each frame: the Escape key and the puzzle completing.
  * Menu buttons call the other functions directly.
  */
-class GameFlow(initial: GameScreen = GameScreen.TITLE) {
+class GameFlow(
+    initial: GameScreen = GameScreen.TITLE,
+) {
     var screen = initial
         private set
 
@@ -34,11 +36,16 @@ class GameFlow(initial: GameScreen = GameScreen.TITLE) {
     }
 
     /** Escape toggles the pause menu; [completed] moves a running game to the completion screen. */
-    fun update(escapePressed: Boolean, completed: Boolean) {
-        if (escapePressed) when (screen) {
-            GameScreen.PLAYING -> pause()
-            GameScreen.PAUSED -> resume()
-            else -> Unit
+    fun update(
+        escapePressed: Boolean,
+        completed: Boolean,
+    ) {
+        if (escapePressed) {
+            when (screen) {
+                GameScreen.PLAYING -> pause()
+                GameScreen.PAUSED -> resume()
+                else -> Unit
+            }
         }
         if (completed) complete()
     }

@@ -33,8 +33,18 @@ class VulkanFrameUniformsTest {
 
     @Test
     fun packsFogColorAndRange() {
-        val frame = VulkanSceneFrame(Matrix4f(), Matrix4f(), Vector3f(), null, 0f, 0, emptyList(), emptyList(),
-            fog = VulkanSceneFrame.Fog(true, listOf(0.1f, 0.2f, 0.3f), 5f, 50f))
+        val frame =
+            VulkanSceneFrame(
+                Matrix4f(),
+                Matrix4f(),
+                Vector3f(),
+                null,
+                0f,
+                0,
+                emptyList(),
+                emptyList(),
+                fog = VulkanSceneFrame.Fog(true, listOf(0.1f, 0.2f, 0.3f), 5f, 50f),
+            )
         val buffer = ByteBuffer.allocateDirect(VulkanFrameUniforms.SIZE).order(ByteOrder.nativeOrder())
 
         VulkanFrameUniforms.pack(frame, buffer)
@@ -48,15 +58,28 @@ class VulkanFrameUniformsTest {
     @Test
     fun packsLightsShadowIndexAndParameters() {
         val scene = Scene()
-        scene.add(GameObject(null).also {
-            it.transform.position.set(1f, 2f, 3f)
-            it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, lightKind = LightKinds.POINT, range = 7f)))
-        })
-        scene.add(GameObject(null).also {
-            it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, lightKind = LightKinds.DIRECTIONAL)))
-        })
-        val frame = VulkanSceneFrame(Matrix4f().scale(2f), Matrix4f(), Vector3f(4f, 5f, 6f),
-            SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true), 0.003f, 1024, emptyList(), emptyList())
+        scene.add(
+            GameObject(null).also {
+                it.transform.position.set(1f, 2f, 3f)
+                it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, lightKind = LightKinds.POINT, range = 7f)))
+            },
+        )
+        scene.add(
+            GameObject(null).also {
+                it.components.add(Light(ComponentFile(type = ComponentTypes.LIGHT, lightKind = LightKinds.DIRECTIONAL)))
+            },
+        )
+        val frame =
+            VulkanSceneFrame(
+                Matrix4f().scale(2f),
+                Matrix4f(),
+                Vector3f(4f, 5f, 6f),
+                SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true),
+                0.003f,
+                1024,
+                emptyList(),
+                emptyList(),
+            )
         val buffer = ByteBuffer.allocateDirect(VulkanFrameUniforms.SIZE).order(ByteOrder.nativeOrder())
 
         VulkanFrameUniforms.pack(frame, buffer)

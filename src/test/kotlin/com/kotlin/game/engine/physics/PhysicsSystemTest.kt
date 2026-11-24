@@ -30,22 +30,30 @@ class PhysicsSystemTest {
         size: List<Float>,
         x: Float = 0f,
         y: Float = 0f,
-        gravity: Boolean = true
+        gravity: Boolean = true,
     ) = GameObject(null).also {
         it.transform.position.set(x, y, 0f)
         it.setComponents(
             listOf(
                 ComponentFile(type = ComponentTypes.COLLIDER, halfExtents = size.map { s -> s / 2f }),
-                ComponentFile(type = ComponentTypes.RIGID_BODY, body = type, gravity = gravity)
-            )
+                ComponentFile(type = ComponentTypes.RIGID_BODY, body = type, gravity = gravity),
+            ),
         )
     }
 
     private fun floor() = solid(BodyTypes.STATIC, listOf(40f, FLOOR_THICKNESS, 40f), y = FLOOR_TOP - FLOOR_THICKNESS / 2f)
 
-    private fun crate(x: Float = 0f, y: Float) = solid(BodyTypes.DYNAMIC, listOf(CRATE_SIZE, CRATE_SIZE, CRATE_SIZE), x, y)
+    private fun crate(
+        x: Float = 0f,
+        y: Float,
+    ) = solid(BodyTypes.DYNAMIC, listOf(CRATE_SIZE, CRATE_SIZE, CRATE_SIZE), x, y)
 
-    private fun run(scene: Scene, hz: Int, seconds: Float, onFrame: () -> Unit = {}) {
+    private fun run(
+        scene: Scene,
+        hz: Int,
+        seconds: Float,
+        onFrame: () -> Unit = {},
+    ) {
         val clock = FixedStepClock()
         repeat((seconds * hz).toInt()) {
             clock.advance(1.0 / hz) { scene.update(it) }
@@ -141,7 +149,11 @@ class PhysicsSystemTest {
         assertTrue(resting.transform.position.x > 0.1f)
     }
 
-    private fun platform(x: Float, y: Float, width: Float = 3f) = solid(BodyTypes.KINEMATIC, listOf(width, 0.4f, width), x, y, gravity = false)
+    private fun platform(
+        x: Float,
+        y: Float,
+        width: Float = 3f,
+    ) = solid(BodyTypes.KINEMATIC, listOf(width, 0.4f, width), x, y, gravity = false)
 
     @Test fun `kinematic platform carries a crate it supports`() {
         for (hz in RENDER_RATES) {

@@ -17,7 +17,11 @@ object ComponentFileCodec : JsonSerializer<ComponentFile>, JsonDeserializer<Comp
     private const val TYPE = "type"
     private val plain = Gson()
 
-    override fun serialize(src: ComponentFile, typeOfSrc: Type, context: JsonSerializationContext): JsonElement {
+    override fun serialize(
+        src: ComponentFile,
+        typeOfSrc: Type,
+        context: JsonSerializationContext,
+    ): JsonElement {
         val properties = plain.toJsonTree(src).asJsonObject
         val settings = JsonObject()
         ComponentProperties.keys(src.type).forEach { key -> settings.add(key, properties.get(key)?.deepCopy()) }
@@ -27,7 +31,11 @@ object ComponentFileCodec : JsonSerializer<ComponentFile>, JsonDeserializer<Comp
         }
     }
 
-    override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): ComponentFile {
+    override fun deserialize(
+        json: JsonElement,
+        typeOfT: Type,
+        context: JsonDeserializationContext,
+    ): ComponentFile {
         if (!json.isJsonObject) throw JsonParseException("Component must be an object")
         val objectValue = json.asJsonObject
         if (!objectValue.has(SETTINGS)) return plain.fromJson(json, ComponentFile::class.java)

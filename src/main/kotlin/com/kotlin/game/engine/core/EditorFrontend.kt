@@ -30,10 +30,15 @@ class EditorFrontend(
     override val session = ui.session
 
     /** The viewport that the editor draws the scene into. */
-    val viewport = EditorViewport(session, input, graphics, assets, gui).also { view ->
-        preferences.data.cameraPosition.takeIf { it.size == 3 }?.let { view.camera.position.set(it[0], it[1], it[2]) }
-        preferences.data.cameraRotation.takeIf { it.size == 3 }?.let { view.camera.rotation.set(it[0], it[1], it[2]) }
-    }
+    val viewport =
+        EditorViewport(session, input, graphics, assets, gui).also { view ->
+            preferences.data.cameraPosition
+                .takeIf { it.size == 3 }
+                ?.let { view.camera.position.set(it[0], it[1], it[2]) }
+            preferences.data.cameraRotation
+                .takeIf { it.size == 3 }
+                ?.let { view.camera.rotation.set(it[0], it[1], it[2]) }
+        }
     override val isGame = false
 
     override fun start() = Unit
@@ -45,7 +50,10 @@ class EditorFrontend(
         viewport.render(gameCamera, deltaTime, resetPlayer)
     }
 
-    override fun drawWorld(width: Int, height: Int) = Unit
+    override fun drawWorld(
+        width: Int,
+        height: Int,
+    ) = Unit
 
     override fun handleCursorCapture() = Unit
 

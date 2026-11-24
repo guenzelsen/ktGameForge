@@ -7,6 +7,7 @@ class ShadowMap : AutoCloseable {
     private val framebuffer = glGenFramebuffers()
     val texture = glGenTextures()
     private var resolution = 0
+
     /** Activates this graphics resource for rendering. */
     fun bind(size: Int) {
         glBindFramebuffer(GL_FRAMEBUFFER, framebuffer)
@@ -19,12 +20,17 @@ class ShadowMap : AutoCloseable {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER)
             glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, floatArrayOf(1f, 1f, 1f, 1f))
             glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texture, 0)
-            glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE)
+            glDrawBuffer(GL_NONE)
+            glReadBuffer(GL_NONE)
             check(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) { "Incomplete shadow framebuffer" }
             resolution = size
         }
         glViewport(0, 0, size, size)
         glClear(GL_DEPTH_BUFFER_BIT)
     }
-    override fun close() { glDeleteFramebuffers(framebuffer); glDeleteTextures(texture) }
+
+    override fun close() {
+        glDeleteFramebuffers(framebuffer)
+        glDeleteTextures(texture)
+    }
 }

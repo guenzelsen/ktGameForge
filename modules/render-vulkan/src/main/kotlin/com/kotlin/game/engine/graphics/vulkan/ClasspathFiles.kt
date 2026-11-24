@@ -9,10 +9,11 @@ internal class ClasspathFiles : AutoCloseable {
     private val directory = Files.createTempDirectory("vulkan-probe-")
 
     /** Returns a file with the contents of the classpath resource at [path]. */
-    fun file(path: String): Path = directory.resolve(path.substringAfterLast('/')).also { target ->
-        checkNotNull(ClasspathFiles::class.java.getResourceAsStream("/$path")) { "Missing bundled resource '$path'" }
-            .use { Files.copy(it, target, REPLACE_EXISTING) }
-    }
+    fun file(path: String): Path =
+        directory.resolve(path.substringAfterLast('/')).also { target ->
+            checkNotNull(ClasspathFiles::class.java.getResourceAsStream("/$path")) { "Missing bundled resource '$path'" }
+                .use { Files.copy(it, target, REPLACE_EXISTING) }
+        }
 
     override fun close() {
         directory.toFile().deleteRecursively()

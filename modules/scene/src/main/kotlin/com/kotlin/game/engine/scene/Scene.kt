@@ -10,6 +10,7 @@ import com.kotlin.game.engine.kernel.ServiceRegistry
 class Scene {
     val prefabDiagnostics = mutableListOf<String>()
     val gameObjects = ArrayList<GameObject>()
+
     /** Asset paths of the six skybox faces; resolved to a GPU resource only when a [SceneRenderView] is built. */
     var skyboxRefs: List<String>? = null
     var settings = SceneSettings()
@@ -31,10 +32,14 @@ class Scene {
     }
 
     /** Returns all scene objects, including descendants. */
-    fun objects(): List<GameObject> = buildList {
-        fun visit(obj: GameObject) { add(obj); obj.children.forEach(::visit) }
-        gameObjects.forEach(::visit)
-    }
+    fun objects(): List<GameObject> =
+        buildList {
+            fun visit(obj: GameObject) {
+                add(obj)
+                obj.children.forEach(::visit)
+            }
+            gameObjects.forEach(::visit)
+        }
 
     /** Finds an object by its serialized identifier. */
     fun find(id: String?) = objects().firstOrNull { it.id.toString() == id }

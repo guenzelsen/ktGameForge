@@ -8,5 +8,8 @@ interface TextStore {
     fun read(path: Path): String
 
     /** Replaces the document at [path] with [contents] so readers never see a partial write. */
-    fun write(path: Path, contents: String)
+    fun write(
+        path: Path,
+        contents: String,
+    )
 }

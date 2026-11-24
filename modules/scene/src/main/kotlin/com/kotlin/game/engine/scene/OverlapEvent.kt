@@ -6,8 +6,14 @@ sealed interface OverlapEvent {
     val b: GameObject
 
     /** The objects started overlapping. */
-    data class Began(override val a: GameObject, override val b: GameObject) : OverlapEvent
+    data class Began(
+        override val a: GameObject,
+        override val b: GameObject,
+    ) : OverlapEvent
 
     /** The objects stopped overlapping. */
-    data class Ended(override val a: GameObject, override val b: GameObject) : OverlapEvent
+    data class Ended(
+        override val a: GameObject,
+        override val b: GameObject,
+    ) : OverlapEvent
 }

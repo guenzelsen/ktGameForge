@@ -25,9 +25,10 @@ class SoakTest(
 
     private enum class Action { PLAY, STOP, RELOAD_SHADERS, REIMPORT }
 
-    private val model = assets.project?.let { project ->
-        project.assets.firstOrNull { it.type == ProjectFiles.MODEL }?.let(project::reference)
-    }
+    private val model =
+        assets.project?.let { project ->
+            project.assets.firstOrNull { it.type == ProjectFiles.MODEL }?.let(project::reference)
+        }
     private val counts = mutableMapOf<Action, Int>()
     private var next = 0
 
@@ -54,6 +55,5 @@ class SoakTest(
     /** Prints how often each action ran. */
     fun report() = println("Soak actions: " + Action.entries.joinToString { "${it.name.lowercase()}=${counts[it] ?: 0}" })
 
-    private fun resource(name: String): String =
-        checkNotNull(javaClass.getResource(SHADER_RESOURCE_ROOT + name)) { "Missing shader resource: $name" }.readText()
+    private fun resource(name: String): String = checkNotNull(javaClass.getResource(SHADER_RESOURCE_ROOT + name)) { "Missing shader resource: $name" }.readText()
 }

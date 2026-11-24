@@ -26,12 +26,13 @@ class SystemSchedulerTest {
     @Test
     fun `a system installs its own steps`() {
         val calls = mutableListOf<Phase>()
-        val system = object : EngineSystem {
-            override fun install(scheduler: SystemScheduler) {
-                scheduler.on(Phase.POST) { calls.add(Phase.POST) }
-                scheduler.on(Phase.LIFECYCLE) { calls.add(Phase.LIFECYCLE) }
+        val system =
+            object : EngineSystem {
+                override fun install(scheduler: SystemScheduler) {
+                    scheduler.on(Phase.POST) { calls.add(Phase.POST) }
+                    scheduler.on(Phase.LIFECYCLE) { calls.add(Phase.LIFECYCLE) }
+                }
             }
-        }
         SystemScheduler().also { it.install(system) }.step(0f)
         assertEquals(listOf(Phase.LIFECYCLE, Phase.POST), calls)
     }

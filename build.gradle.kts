@@ -1,6 +1,7 @@
 plugins {
     kotlin("jvm") version "2.3.0"
     application
+    id("org.jlleitschuh.gradle.ktlint") version "13.1.0"
 }
 
 group = "org.example"
@@ -17,14 +18,15 @@ repositories {
 val lwjglVersion = "3.4.0"
 val jomlVersion = "1.10.8"
 val imguiVersion = "1.90.0"
-val lwjglNatives = when {
-    System.getProperty("os.name").startsWith("Linux") ->
-        if (System.getProperty("os.arch") == "aarch64") "natives-linux-arm64" else "natives-linux"
-    System.getProperty("os.name").startsWith("Mac") ->
-        if (System.getProperty("os.arch") == "aarch64") "natives-macos-arm64" else "natives-macos"
-    System.getProperty("os.name").startsWith("Windows") -> "natives-windows"
-    else -> error("Unsupported operating system: ${System.getProperty("os.name")}")
-}
+val lwjglNatives =
+    when {
+        System.getProperty("os.name").startsWith("Linux") ->
+            if (System.getProperty("os.arch") == "aarch64") "natives-linux-arm64" else "natives-linux"
+        System.getProperty("os.name").startsWith("Mac") ->
+            if (System.getProperty("os.arch") == "aarch64") "natives-macos-arm64" else "natives-macos"
+        System.getProperty("os.name").startsWith("Windows") -> "natives-windows"
+        else -> error("Unsupported operating system: ${System.getProperty("os.name")}")
+    }
 
 extra["lwjglVersion"] = lwjglVersion
 extra["jomlVersion"] = jomlVersion
@@ -34,6 +36,7 @@ extra["imguiVersion"] = imguiVersion
 subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
     apply(plugin = "java-library")
+    apply(plugin = "org.jlleitschuh.gradle.ktlint")
     repositories { mavenCentral() }
     extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> { jvmToolchain(25) }
     dependencies {
@@ -47,9 +50,22 @@ subprojects {
 dependencies {
     // The engine modules; only this application project sees the adapters and wires them together.
     listOf(
-        "kernel", "math", "graphics-api", "platform-api", "gameplay-api",
-        "scene", "content", "physics-api", "physics", "input", "audio",
-        "render-opengl", "render-vulkan", "controls", "gameplay", "editor",
+        "kernel",
+        "math",
+        "graphics-api",
+        "platform-api",
+        "gameplay-api",
+        "scene",
+        "content",
+        "physics-api",
+        "physics",
+        "input",
+        "audio",
+        "render-opengl",
+        "render-vulkan",
+        "controls",
+        "gameplay",
+        "editor",
     ).forEach { implementation(project(":$it")) }
     testImplementation(project(":test-support"))
 
@@ -58,7 +74,7 @@ dependencies {
 
     // The Modules
     implementation("org.lwjgl", "lwjgl")
-    implementation("org.lwjgl", "lwjgl-glfw")   // Window management
+    implementation("org.lwjgl", "lwjgl-glfw") // Window management
     implementation("org.lwjgl", "lwjgl-opengl") // The Graphics API
     implementation("org.lwjgl", "lwjgl-vulkan") // Experimental Vulkan backend
     implementation("org.lwjgl", "lwjgl-stb")
@@ -78,9 +94,9 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
 
     // Gui Framework
-    implementation("io.github.spair:imgui-java-binding:${imguiVersion}")
-    implementation("io.github.spair:imgui-java-lwjgl3:${imguiVersion}")
-    implementation("io.github.spair:imgui-java-app:${imguiVersion}")
+    implementation("io.github.spair:imgui-java-binding:$imguiVersion")
+    implementation("io.github.spair:imgui-java-lwjgl3:$imguiVersion")
+    implementation("io.github.spair:imgui-java-app:$imguiVersion")
 
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
@@ -104,20 +120,27 @@ tasks.named<JavaExec>("run") {
 }
 
 // A classpath catalog also works from installed distributions and JARs.
-val assetCatalog = tasks.register("assetCatalog") {
-    val resources = layout.projectDirectory.dir("src/main/resources")
-    val output = layout.buildDirectory.file("generated/assets/assets.txt")
-    inputs.dir(resources)
-    outputs.file(output)
-    doLast {
-        output.get().asFile.apply {
-            parentFile.mkdirs()
-            writeText(resources.asFile.walkTopDown().filter { it.isFile }.map {
-                it.relativeTo(resources.asFile).invariantSeparatorsPath
-            }.sorted().joinToString("\n"))
+val assetCatalog =
+    tasks.register("assetCatalog") {
+        val resources = layout.projectDirectory.dir("src/main/resources")
+        val output = layout.buildDirectory.file("generated/assets/assets.txt")
+        inputs.dir(resources)
+        outputs.file(output)
+        doLast {
+            output.get().asFile.apply {
+                parentFile.mkdirs()
+                writeText(
+                    resources.asFile
+                        .walkTopDown()
+                        .filter { it.isFile }
+                        .map {
+                            it.relativeTo(resources.asFile).invariantSeparatorsPath
+                        }.sorted()
+                        .joinToString("\n"),
+                )
+            }
         }
     }
-}
 tasks.processResources { from(assetCatalog) }
 
 // Include launch instructions and verification notes with each platform's native libraries.
@@ -137,6 +160,10 @@ tasks.register<JavaExec>("generateSample") {
     description = "Extends samples/linked-rooms with the glTF-prop rooms."
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("com.kotlin.game.engine.sample.SampleGenerator")
-    args(layout.projectDirectory.dir("samples/linked-rooms").asFile.path)
+    args(
+        layout.projectDirectory
+            .dir("samples/linked-rooms")
+            .asFile.path,
+    )
     dependsOn("testClasses")
 }

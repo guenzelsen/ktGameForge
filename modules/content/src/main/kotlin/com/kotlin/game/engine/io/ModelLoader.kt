@@ -9,11 +9,11 @@ import com.kotlin.game.engine.graphics.resource.MeshData
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.lwjgl.assimp.AIAnimation
 import org.lwjgl.assimp.AIColor4D
 import org.lwjgl.assimp.AIMaterial
 import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.AINode
-import org.lwjgl.assimp.AIAnimation
 import org.lwjgl.assimp.AINodeAnim
 import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.AIString
@@ -51,9 +51,10 @@ object ModelLoader {
     private const val SRGB_GAMMA = 2.4
     private val NODE_FORMATS = setOf("gltf", "glb")
 
-    private val IMPORT_FLAGS = Assimp.aiProcess_Triangulate or
-        Assimp.aiProcess_GenNormals or
-        Assimp.aiProcess_JoinIdenticalVertices
+    private val IMPORT_FLAGS =
+        Assimp.aiProcess_Triangulate or
+            Assimp.aiProcess_GenNormals or
+            Assimp.aiProcess_JoinIdenticalVertices
 
     /** Returns true when [filePath] has a node-based format (glTF) whose hierarchy should be imported. */
     fun isNodeFormat(filePath: String): Boolean = File(filePath).extension.lowercase() in NODE_FORMATS
@@ -66,14 +67,18 @@ object ModelLoader {
      * one mesh entry per node; other formats yield a flat list of meshes under no nodes.
      * Embedded textures are extracted next to the model file.
      */
-    fun loadScene(filePath: String, settings: ImportSettings = ImportSettings()): ModelScene {
+    fun loadScene(
+        filePath: String,
+        settings: ImportSettings = ImportSettings(),
+    ): ModelScene {
         val file = File(filePath)
         if (!file.exists()) {
             throw RuntimeException("Model file not found: $filePath")
         }
 
-        val scene = Assimp.aiImportFile(filePath, IMPORT_FLAGS)
-            ?: throw RuntimeException("Assimp Error: ${Assimp.aiGetErrorString()}")
+        val scene =
+            Assimp.aiImportFile(filePath, IMPORT_FLAGS)
+                ?: throw RuntimeException("Assimp Error: ${Assimp.aiGetErrorString()}")
         try {
             val root = scene.mRootNode() ?: throw RuntimeException("Assimp scene has no root node: $filePath")
             val warnings = ArrayList<String>()
@@ -88,7 +93,7 @@ object ModelLoader {
                         importedTexture = material?.diffuseTexture,
                         name = aiMesh.mName().dataString(),
                         material = material?.maps,
-                    )
+                    ),
                 )
             }
             if (!isNodeFormat(filePath)) return ModelScene(emptyList(), sourceMeshes, warnings.distinct())
@@ -109,7 +114,12 @@ object ModelLoader {
      * Interpolation for one channel path. [modes] is null when the glTF document could not be read, and a missing entry
      * means the channel could not be matched (for example an unnamed node); both fall back to linear with a warning.
      */
-    private fun interpolationOf(modes: Map<Triple<Int, String, String>, String>?, key: Triple<Int, String, String>, what: String, warnings: MutableList<String>): Interpolation {
+    private fun interpolationOf(
+        modes: Map<Triple<Int, String, String>, String>?,
+        key: Triple<Int, String, String>,
+        what: String,
+        warnings: MutableList<String>,
+    ): Interpolation {
         if (modes == null || key !in modes) {
             warnings.add("Animation $what: sampler interpolation unavailable; imported as linear")
             return Interpolation.LINEAR
@@ -117,14 +127,19 @@ object ModelLoader {
         return interpolationOf(modes.getValue(key), what, warnings)
     }
 
-    private fun interpolationOf(mode: String?, what: String, warnings: MutableList<String>): Interpolation = when (mode) {
-        GLTF_STEP -> Interpolation.STEP
-        GLTF_CUBIC -> {
-            warnings.add("Animation $what uses cubic spline interpolation; imported as linear")
-            Interpolation.LINEAR
+    private fun interpolationOf(
+        mode: String?,
+        what: String,
+        warnings: MutableList<String>,
+    ): Interpolation =
+        when (mode) {
+            GLTF_STEP -> Interpolation.STEP
+            GLTF_CUBIC -> {
+                warnings.add("Animation $what uses cubic spline interpolation; imported as linear")
+                Interpolation.LINEAR
+            }
+            else -> Interpolation.LINEAR
         }
-        else -> Interpolation.LINEAR
-    }
 
     /**
      * Reads node animations. Channels are matched to nodes by name; a name shared by several nodes is ambiguous and
@@ -140,12 +155,18 @@ object ModelLoader {
     ): List<AnimationClip> {
         val animations = scene.mAnimations() ?: return emptyList()
         // Assimp does not report step interpolation, so the sampler modes come from the glTF document itself.
-        val modes = try { GltfJson.interpolations(model) } catch (error: RuntimeException) { null }
+        val modes =
+            try {
+                GltfJson.interpolations(model)
+            } catch (error: RuntimeException) {
+                null
+            }
         val clips = ArrayList<AnimationClip>()
         for (i in 0 until scene.mNumAnimations()) {
             val animation = AIAnimation.create(animations.get(i))
             val name = animation.mName().dataString().ifBlank { "$DEFAULT_ANIMATION_NAME$i" }
             val ticks = animation.mTicksPerSecond().takeIf { it > 0.0 } ?: DEFAULT_TICKS_PER_SECOND
+
             fun seconds(time: Double) = (time / ticks).toFloat()
             val tracks = ArrayList<Track>()
             val channels = animation.mChannels()
@@ -154,8 +175,14 @@ object ModelLoader {
                 val channel = AINodeAnim.create(channels!!.get(c))
                 val nodeName = channel.mNodeName().dataString()
                 val paths = rawNames[nodeName]
-                if (paths == null) { warnings.add("Animation '$name' targets unknown node '$nodeName'"); continue }
-                if (paths.size > 1) { warnings.add("Animation '$name' targets node '$nodeName', whose name is not unique"); continue }
+                if (paths == null) {
+                    warnings.add("Animation '$name' targets unknown node '$nodeName'")
+                    continue
+                }
+                if (paths.size > 1) {
+                    warnings.add("Animation '$name' targets node '$nodeName', whose name is not unique")
+                    continue
+                }
                 val path = paths.single()
                 val what = "'$name' on '$nodeName'"
                 val position = ArrayList<Keyframe>()
@@ -164,17 +191,47 @@ object ModelLoader {
                 val positionMode = interpolationOf(modes, Triple(i, nodeName, PATH_POSITION), what, warnings)
                 val rotationMode = interpolationOf(modes, Triple(i, nodeName, PATH_ROTATION), what, warnings)
                 val scaleMode = interpolationOf(modes, Triple(i, nodeName, PATH_SCALE), what, warnings)
-                channel.mPositionKeys()?.let { keys -> for (k in 0 until channel.mNumPositionKeys()) keys.get(k).let { position.add(Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), positionMode)) } }
-                channel.mRotationKeys()?.let { keys -> for (k in 0 until channel.mNumRotationKeys()) keys.get(k).let { val q = it.mValue(); rotation.add(Keyframe(seconds(it.mTime()), listOf(q.x(), q.y(), q.z(), q.w()), rotationMode)) } }
-                channel.mScalingKeys()?.let { keys -> for (k in 0 until channel.mNumScalingKeys()) keys.get(k).let { scale.add(Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), scaleMode)) } }
+                channel.mPositionKeys()?.let { keys ->
+                    for (k in 0 until channel.mNumPositionKeys()) {
+                        keys.get(k).let {
+                            position.add(
+                                Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), positionMode),
+                            )
+                        }
+                    }
+                }
+                channel.mRotationKeys()?.let { keys ->
+                    for (k in 0 until channel.mNumRotationKeys()) {
+                        keys.get(k).let {
+                            val q = it.mValue()
+                            rotation.add(Keyframe(seconds(it.mTime()), listOf(q.x(), q.y(), q.z(), q.w()), rotationMode))
+                        }
+                    }
+                }
+                channel.mScalingKeys()?.let { keys ->
+                    for (k in 0 until channel.mNumScalingKeys()) {
+                        keys.get(k).let {
+                            scale.add(Keyframe(seconds(it.mTime()), listOf(it.mValue().x(), it.mValue().y(), it.mValue().z()), scaleMode))
+                        }
+                    }
+                }
                 val moving = listOf(position, rotation, scale).map { it.size > 1 }
                 if (moving.none { it }) continue
                 if (path == rootPath && rootAdjusted) {
                     warnings.add("Animation $what moves the root node, which the import scale or up axis changes; channel skipped")
                     continue
                 }
-                fun keep(keys: List<Keyframe>) = if (keys.size > 1) keys.groupBy { it.time }.map { it.value.last() }.sortedBy { it.time } else emptyList()
-                val track = Track(path.removePrefix(rootPath).removePrefix(NODE_PATH_SEPARATOR), keep(position), keep(rotation), keep(scale))
+
+                fun keep(keys: List<Keyframe>) =
+                    if (keys.size >
+                        1
+                    ) {
+                        keys.groupBy { it.time }.map { it.value.last() }.sortedBy { it.time }
+                    } else {
+                        emptyList()
+                    }
+                val track =
+                    Track(path.removePrefix(rootPath).removePrefix(NODE_PATH_SEPARATOR), keep(position), keep(rotation), keep(scale))
                 duration = maxOf(duration, (track.position + track.rotation + track.scale).maxOf { it.time })
                 tracks.add(track)
             }
@@ -183,10 +240,22 @@ object ModelLoader {
             clips.add(AnimationClip(name, maxOf(duration, declared).coerceAtLeast(MINIMUM_CLIP_SECONDS), tracks))
         }
         val unique = clips.groupBy { it.name }
-        return clips.mapIndexed { index, clip -> if (unique.getValue(clip.name).size > 1) clip.copy(name = "${clip.name}#${index + 1}") else clip }
+        return clips.mapIndexed { index, clip ->
+            if (unique.getValue(clip.name).size >
+                1
+            ) {
+                clip.copy(name = "${clip.name}#${index + 1}")
+            } else {
+                clip
+            }
+        }
     }
 
-    private class LoadedMaterial(val color: Vector3f, val diffuseTexture: String?, val maps: MaterialData?)
+    private class LoadedMaterial(
+        val color: Vector3f,
+        val diffuseTexture: String?,
+        val maps: MaterialData?,
+    )
 
     private fun rootAdjustment(settings: ImportSettings): Matrix4f {
         val matrix = Matrix4f().scale(settings.scale)
@@ -230,14 +299,30 @@ object ModelLoader {
         }
     }
 
-    private fun toMatrix(m: org.lwjgl.assimp.AIMatrix4x4): Matrix4f = Matrix4f(
-        m.a1(), m.b1(), m.c1(), m.d1(),
-        m.a2(), m.b2(), m.c2(), m.d2(),
-        m.a3(), m.b3(), m.c3(), m.d3(),
-        m.a4(), m.b4(), m.c4(), m.d4(),
-    )
+    private fun toMatrix(m: org.lwjgl.assimp.AIMatrix4x4): Matrix4f =
+        Matrix4f(
+            m.a1(),
+            m.b1(),
+            m.c1(),
+            m.d1(),
+            m.a2(),
+            m.b2(),
+            m.c2(),
+            m.d2(),
+            m.a3(),
+            m.b3(),
+            m.c3(),
+            m.d3(),
+            m.a4(),
+            m.b4(),
+            m.c4(),
+            m.d4(),
+        )
 
-    private fun decompose(matrix: Matrix4f, path: String): Triple<Vector3f, Vector3f, Vector3f> {
+    private fun decompose(
+        matrix: Matrix4f,
+        path: String,
+    ): Triple<Vector3f, Vector3f, Vector3f> {
         val position = matrix.getTranslation(Vector3f())
         val scale = matrix.getScale(Vector3f())
         // A mirrored node (negative determinant) is represented by flipping one scale axis.
@@ -245,12 +330,19 @@ object ModelLoader {
         val rotation = Quaternionf()
         Matrix4f(matrix).scale(if (scale.x < 0f) -1f else 1f, 1f, 1f).getUnnormalizedRotation(rotation).normalize()
         val euler = rotation.getEulerAnglesXYZ(Vector3f())
-        val degrees = Vector3f(
-            Math.toDegrees(euler.x.toDouble()).toFloat(),
-            Math.toDegrees(euler.y.toDouble()).toFloat(),
-            Math.toDegrees(euler.z.toDouble()).toFloat(),
-        )
-        val rebuilt = Matrix4f().translate(position).rotateX(euler.x).rotateY(euler.y).rotateZ(euler.z).scale(scale)
+        val degrees =
+            Vector3f(
+                Math.toDegrees(euler.x.toDouble()).toFloat(),
+                Math.toDegrees(euler.y.toDouble()).toFloat(),
+                Math.toDegrees(euler.z.toDouble()).toFloat(),
+            )
+        val rebuilt =
+            Matrix4f()
+                .translate(position)
+                .rotateX(euler.x)
+                .rotateY(euler.y)
+                .rotateZ(euler.z)
+                .scale(scale)
         val a = FloatArray(MATRIX_SIZE).also(matrix::get)
         val b = FloatArray(MATRIX_SIZE).also(rebuilt::get)
         val tolerance = SHEAR_TOLERANCE * maxOf(1f, scale.x, scale.y, scale.z)
@@ -260,22 +352,35 @@ object ModelLoader {
         return Triple(position, degrees, scale)
     }
 
-    private fun readMaterials(scene: AIScene, modelFile: Path, warnings: MutableList<String>, linearColors: Boolean): List<LoadedMaterial> {
+    private fun readMaterials(
+        scene: AIScene,
+        modelFile: Path,
+        warnings: MutableList<String>,
+        linearColors: Boolean,
+    ): List<LoadedMaterial> {
         val result = ArrayList<LoadedMaterial>()
         for (i in 0 until scene.mNumMaterials()) {
             val material = AIMaterial.create(scene.mMaterials()!!.get(i))
-            val diffuse = texture(scene, material, Assimp.aiTextureType_DIFFUSE, modelFile)
-                ?: texture(scene, material, Assimp.aiTextureType_BASE_COLOR, modelFile)
+            val diffuse =
+                texture(scene, material, Assimp.aiTextureType_DIFFUSE, modelFile)
+                    ?: texture(scene, material, Assimp.aiTextureType_BASE_COLOR, modelFile)
             val normal = texture(scene, material, Assimp.aiTextureType_NORMALS, modelFile)
-            val metallicRoughness = texture(scene, material, Assimp.aiTextureType_METALNESS, modelFile)
-                ?: texture(scene, material, Assimp.aiTextureType_UNKNOWN, modelFile)
+            val metallicRoughness =
+                texture(scene, material, Assimp.aiTextureType_METALNESS, modelFile)
+                    ?: texture(scene, material, Assimp.aiTextureType_UNKNOWN, modelFile)
             val emissive = texture(scene, material, Assimp.aiTextureType_EMISSIVE, modelFile)
-            val emissiveFactor = color(material, Assimp.AI_MATKEY_COLOR_EMISSIVE)
-                ?.takeIf { it.x > 0f || it.y > 0f || it.z > 0f }
-            val maps = MaterialData(normal, metallicRoughness, emissive, emissiveFactor)
-                .takeIf { normal != null || metallicRoughness != null || emissive != null || emissiveFactor != null }
+            val emissiveFactor =
+                color(material, Assimp.AI_MATKEY_COLOR_EMISSIVE)
+                    ?.takeIf { it.x > 0f || it.y > 0f || it.z > 0f }
+            val maps =
+                MaterialData(normal, metallicRoughness, emissive, emissiveFactor)
+                    .takeIf { normal != null || metallicRoughness != null || emissive != null || emissiveFactor != null }
             val label = materialName(material, i)
-            if (metallicRoughness != null) warnings.add("Material '$label': metallic-roughness map '$metallicRoughness' is stored but not used yet")
+            if (metallicRoughness !=
+                null
+            ) {
+                warnings.add("Material '$label': metallic-roughness map '$metallicRoughness' is stored but not used yet")
+            }
             if (emissive != null || emissiveFactor != null) warnings.add("Material '$label': emissive data is stored but not used yet")
             val base = color(material, Assimp.AI_MATKEY_COLOR_DIFFUSE) ?: Vector3f(DEFAULT_COLOR_CHANNEL)
             result.add(LoadedMaterial(if (linearColors) toSrgb(base) else base, diffuse, maps))
@@ -285,32 +390,76 @@ object ModelLoader {
 
     /** glTF color factors are linear while the engine's tint is sRGB (the shaders linearize it). */
     private fun toSrgb(color: Vector3f): Vector3f {
-        fun encode(c: Float): Float = if (c <= SRGB_LINEAR_CUTOFF) c * SRGB_LINEAR_SLOPE else SRGB_SCALE * Math.pow(c.toDouble(), 1.0 / SRGB_GAMMA).toFloat() - SRGB_OFFSET
+        fun encode(c: Float): Float =
+            if (c <=
+                SRGB_LINEAR_CUTOFF
+            ) {
+                c * SRGB_LINEAR_SLOPE
+            } else {
+                SRGB_SCALE * Math.pow(c.toDouble(), 1.0 / SRGB_GAMMA).toFloat() - SRGB_OFFSET
+            }
         return Vector3f(encode(color.x), encode(color.y), encode(color.z))
     }
 
-    private fun materialName(material: AIMaterial, index: Int): String {
+    private fun materialName(
+        material: AIMaterial,
+        index: Int,
+    ): String {
         val name = AIString.create()
-        return if (Assimp.aiGetMaterialString(material, Assimp.AI_MATKEY_NAME, 0, 0, name) == Assimp.aiReturn_SUCCESS) name.dataString() else "#$index"
+        return if (Assimp.aiGetMaterialString(material, Assimp.AI_MATKEY_NAME, 0, 0, name) ==
+            Assimp.aiReturn_SUCCESS
+        ) {
+            name.dataString()
+        } else {
+            "#$index"
+        }
     }
 
-    private fun color(material: AIMaterial, key: String): Vector3f? {
+    private fun color(
+        material: AIMaterial,
+        key: String,
+    ): Vector3f? {
         val wrapper = AIColor4D.create()
-        return if (Assimp.aiGetMaterialColor(material, key, Assimp.aiTextureType_NONE, DIFFUSE_TEXTURE_INDEX, wrapper) == Assimp.aiReturn_SUCCESS) {
+        return if (Assimp.aiGetMaterialColor(material, key, Assimp.aiTextureType_NONE, DIFFUSE_TEXTURE_INDEX, wrapper) ==
+            Assimp.aiReturn_SUCCESS
+        ) {
             Vector3f(wrapper.r(), wrapper.g(), wrapper.b())
-        } else null
+        } else {
+            null
+        }
     }
 
     /** Reads a material texture path, extracting embedded images next to the model so they can be cataloged. */
-    private fun texture(scene: AIScene, material: AIMaterial, type: Int, modelFile: Path): String? {
+    private fun texture(
+        scene: AIScene,
+        material: AIMaterial,
+        type: Int,
+        modelFile: Path,
+    ): String? {
         val path = AIString.create()
-        val result = Assimp.aiGetMaterialTexture(material, type, DIFFUSE_TEXTURE_INDEX, path, null as java.nio.IntBuffer?, null, null, null, null, null)
+        val result =
+            Assimp.aiGetMaterialTexture(
+                material,
+                type,
+                DIFFUSE_TEXTURE_INDEX,
+                path,
+                null as java.nio.IntBuffer?,
+                null,
+                null,
+                null,
+                null,
+                null,
+            )
         if (result != Assimp.aiReturn_SUCCESS) return null
         val value = path.dataString()
         return if (value.startsWith(EMBEDDED_TEXTURE_PREFIX)) extractEmbedded(scene, value, modelFile) else value
     }
 
-    private fun extractEmbedded(scene: AIScene, reference: String, modelFile: Path): String {
+    private fun extractEmbedded(
+        scene: AIScene,
+        reference: String,
+        modelFile: Path,
+    ): String {
         val index = reference.removePrefix(EMBEDDED_TEXTURE_PREFIX).toIntOrNull()
         val textures = scene.mTextures()
         require(index != null && textures != null && index in 0 until scene.mNumTextures()) { "Embedded texture '$reference' is missing" }
@@ -328,7 +477,10 @@ object ModelLoader {
         return modelFile.parent.relativize(target).joinToString("/")
     }
 
-    private fun processMesh(aiMesh: AIMesh, meshColor: Vector3f): MeshData {
+    private fun processMesh(
+        aiMesh: AIMesh,
+        meshColor: Vector3f,
+    ): MeshData {
         val vertices = ArrayList<Float>()
         val textures = ArrayList<Float>()
         val normals = ArrayList<Float>()
@@ -373,7 +525,7 @@ object ModelLoader {
             textures.toFloatArray(),
             normals.toFloatArray(),
             indices.toIntArray(),
-            meshColor
+            meshColor,
         )
     }
 }

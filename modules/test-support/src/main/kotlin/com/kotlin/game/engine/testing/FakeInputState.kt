@@ -12,23 +12,55 @@ class FakeInputState : InputState {
     override var isCursorLocked = true
         private set
 
-    fun press(key: Int) { keys.add(key) }
-    fun release(key: Int) { keys.remove(key) }
-    fun pressButton(button: Int) { buttons.add(button) }
+    fun press(key: Int) {
+        keys.add(key)
+    }
+
+    fun release(key: Int) {
+        keys.remove(key)
+    }
+
+    fun pressButton(button: Int) {
+        buttons.add(button)
+    }
 
     override fun update() {
         keysLast = keys.toSet()
         buttonsLast = buttons.toSet()
     }
 
-    override fun isKeyPressed(key: Int, guiCaptures: Boolean) = !guiCaptures && key in keys
-    override fun isKeyJustPressed(key: Int, guiCaptures: Boolean) = !guiCaptures && key in keys && key !in keysLast
+    override fun isKeyPressed(
+        key: Int,
+        guiCaptures: Boolean,
+    ) = !guiCaptures && key in keys
+
+    override fun isKeyJustPressed(
+        key: Int,
+        guiCaptures: Boolean,
+    ) = !guiCaptures && key in keys && key !in keysLast
+
     override fun isEscapeJustPressed() = isKeyJustPressed(ESCAPE_KEY, false)
-    override fun isMouseButtonPressed(button: Int, guiCaptures: Boolean) = !guiCaptures && button in buttons
-    override fun isMouseButtonJustPressed(button: Int, guiCaptures: Boolean) = !guiCaptures && button in buttons && button !in buttonsLast
+
+    override fun isMouseButtonPressed(
+        button: Int,
+        guiCaptures: Boolean,
+    ) = !guiCaptures && button in buttons
+
+    override fun isMouseButtonJustPressed(
+        button: Int,
+        guiCaptures: Boolean,
+    ) = !guiCaptures && button in buttons && button !in buttonsLast
+
     override fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean) = isMouseButtonJustPressed(PRIMARY_BUTTON, guiCaptures)
-    override fun updateMouse(camera: Camera, allowRotation: Boolean) = Unit
-    override fun setCursorMode(locked: Boolean) { isCursorLocked = locked }
+
+    override fun updateMouse(
+        camera: Camera,
+        allowRotation: Boolean,
+    ) = Unit
+
+    override fun setCursorMode(locked: Boolean) {
+        isCursorLocked = locked
+    }
 
     private companion object {
         const val ESCAPE_KEY = 256

@@ -4,8 +4,14 @@ import com.kotlin.game.engine.math.AABB
 import com.kotlin.game.engine.scene.GameObject
 
 /** Sweep-and-prune over cached world bounds. Never excludes touching/overlapping bounds. */
-class BroadPhase(objects: List<GameObject>) {
-    data class Entry(val obj: GameObject, val bounds: AABB)
+class BroadPhase(
+    objects: List<GameObject>,
+) {
+    data class Entry(
+        val obj: GameObject,
+        val bounds: AABB,
+    )
+
     val entries = objects.mapNotNull { obj -> obj.colliderBounds()?.let { Entry(obj, it) } }.sortedBy { it.bounds.min.x }
     var pairChecks = 0
         private set

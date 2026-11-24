@@ -6,5 +6,5 @@ enum class Interpolation {
     LINEAR,
 
     /** Holds the value until the next keyframe. */
-    STEP
+    STEP,
 }

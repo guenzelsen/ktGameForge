@@ -6,7 +6,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Stores view orientation and projection settings. */
-class Camera(width: Int, height: Int) {
+class Camera(
+    width: Int,
+    height: Int,
+) {
     private companion object {
         const val START_DISTANCE = 3f
         const val DEFAULT_SENSITIVITY = 0.1f
@@ -32,7 +35,10 @@ class Camera(width: Int, height: Int) {
     }
 
     /** Applies mouse offsets to camera orientation. */
-    fun rotate(xOffset: Float, yOffset: Float) {
+    fun rotate(
+        xOffset: Float,
+        yOffset: Float,
+    ) {
         rotation.y += xOffset * sensitivity
         rotation.x = (rotation.x + yOffset * sensitivity).coerceIn(-MAX_PITCH_DEGREES, MAX_PITCH_DEGREES)
     }
@@ -44,7 +50,7 @@ class Camera(width: Int, height: Int) {
         return Vector3f(
             sin(yaw).toFloat(),
             -sin(pitch).toFloat(),
-            -cos(yaw).toFloat()
+            -cos(yaw).toFloat(),
         ).normalize()
     }
 
@@ -55,7 +61,10 @@ class Camera(width: Int, height: Int) {
     }
 
     /** Rebuilds projection for the framebuffer dimensions. */
-    fun updateProjection(width: Int, height: Int) {
+    fun updateProjection(
+        width: Int,
+        height: Int,
+    ) {
         val aspect = if (height > 0) width.toFloat() / height.toFloat() else 1.0f
 
         projectionMatrix.identity()
@@ -63,14 +72,12 @@ class Camera(width: Int, height: Int) {
             Math.toRadians(fov.toDouble()).toFloat(),
             aspect,
             zNear,
-            zFar
+            zFar,
         )
     }
 
     /** Returns the current projection matrix. */
-    fun getProjectionMatrix(): Matrix4f {
-        return projectionMatrix
-    }
+    fun getProjectionMatrix(): Matrix4f = projectionMatrix
 
     /** Returns the current view matrix. */
     fun getViewMatrix(): Matrix4f {

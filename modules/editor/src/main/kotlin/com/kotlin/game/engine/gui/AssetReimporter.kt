@@ -13,11 +13,17 @@ object AssetReimporter {
      * refreshed from the regenerated source, so instance overrides survive. Call on the graphics thread.
      * Returns warnings about imported data that is not rendered yet; throws and keeps the working asset on failure.
      */
-    fun reimport(assets: AssetManager, session: EditorSession, asset: ProjectAsset): List<String> {
+    fun reimport(
+        assets: AssetManager,
+        session: EditorSession,
+        asset: ProjectAsset,
+    ): List<String> {
         val project = requireNotNull(assets.project) { "Open a project to reimport assets" }
         val warnings = assets.reimport(project.reference(asset), session.scene)
         val prefab = project.asset(asset.id).settings[ModelImportOptions.PREFAB]?.let(project::asset)
-        if (prefab == null) session.commit() else {
+        if (prefab == null) {
+            session.commit()
+        } else {
             val source = SceneFiles.read(project.resolve(prefab.path))
             val link = project.reference(prefab)
             session.replaceObjects { if (it.prefabLink?.asset == link) Prefabs.refresh(it, source) else it }

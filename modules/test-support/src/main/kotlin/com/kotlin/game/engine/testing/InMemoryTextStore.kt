@@ -10,7 +10,10 @@ class InMemoryTextStore : TextStore {
 
     override fun read(path: Path): String = documents[path] ?: throw IOException("No document at $path")
 
-    override fun write(path: Path, contents: String) {
+    override fun write(
+        path: Path,
+        contents: String,
+    ) {
         documents[path] = contents
     }
 }

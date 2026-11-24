@@ -16,14 +16,38 @@ class SceneFilesTest {
 
     @Test
     fun `round trip keeps hierarchy transforms and references`() {
-        val original = SceneFile(objects = listOf(ObjectFile(
-            id = parentId, name = "Crate", position = listOf(1f, 2f, 3f),
-            rotation = listOf(0f, 45f, 0f), scale = listOf(2f, 1f, 1f), useGravity = true,
-            children = listOf(ObjectFile(
-                id = childId, name = "Visible part", geometry = GeometryFile("model", "models/cactus_tall.obj", 0),
-                texture = "textures/texture.png"
-            ))
-        )), skybox = listOf("textures/right.png", "textures/left.png", "textures/top.png", "textures/bottom.png", "textures/back.png", "textures/front.png"))
+        val original =
+            SceneFile(
+                objects =
+                    listOf(
+                        ObjectFile(
+                            id = parentId,
+                            name = "Crate",
+                            position = listOf(1f, 2f, 3f),
+                            rotation = listOf(0f, 45f, 0f),
+                            scale = listOf(2f, 1f, 1f),
+                            useGravity = true,
+                            children =
+                                listOf(
+                                    ObjectFile(
+                                        id = childId,
+                                        name = "Visible part",
+                                        geometry = GeometryFile("model", "models/cactus_tall.obj", 0),
+                                        texture = "textures/texture.png",
+                                    ),
+                                ),
+                        ),
+                    ),
+                skybox =
+                    listOf(
+                        "textures/right.png",
+                        "textures/left.png",
+                        "textures/top.png",
+                        "textures/bottom.png",
+                        "textures/back.png",
+                        "textures/front.png",
+                    ),
+            )
         val path = Files.createTempFile("scene-round-trip-", ".json")
         try {
             SceneFiles.write(path, original)
@@ -35,18 +59,20 @@ class SceneFilesTest {
 
     @Test
     fun `unsupported version has useful error`() {
-        val error = assertThrows(IllegalArgumentException::class.java) {
-            SceneFiles.decode("""{"version": 99, "objects": []}""")
-        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                SceneFiles.decode("""{"version": 99, "objects": []}""")
+            }
         assertTrue(error.message!!.contains("Unsupported scene version 99"))
     }
 
     @Test
     fun `missing asset has useful error`() {
         AssetManager(UnusedGraphicsResources).use { assets ->
-            val error = assertThrows(IllegalArgumentException::class.java) {
-                assets.model("models/does-not-exist.obj", 0)
-            }
+            val error =
+                assertThrows(IllegalArgumentException::class.java) {
+                    assets.model("models/does-not-exist.obj", 0)
+                }
             assertTrue(error.message!!.contains("Missing asset 'models/does-not-exist.obj'"))
         }
     }
@@ -63,7 +89,8 @@ class SceneFilesTest {
 
     @Test
     fun `fog settings round trip and default to disabled`() {
-        val fogged = SceneFile(settings = SceneSettings(fogEnabled = true, fogColor = listOf(0.1f, 0.2f, 0.3f), fogStart = 4f, fogEnd = 40f))
+        val fogged =
+            SceneFile(settings = SceneSettings(fogEnabled = true, fogColor = listOf(0.1f, 0.2f, 0.3f), fogStart = 4f, fogEnd = 40f))
         val decoded = SceneFiles.decode(SceneFiles.encode(fogged)).settings!!
         assertEquals(true, decoded.fogEnabled)
         assertEquals(listOf(0.1f, 0.2f, 0.3f), decoded.fogColor)
@@ -75,8 +102,14 @@ class SceneFilesTest {
 
     @Test
     fun `invalid fog settings are rejected`() {
-        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogStart = 10f, fogEnd = 10f))) }
-        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(2f, 0f, 0f)))) }
-        assertThrows(IllegalArgumentException::class.java) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(0f, 0f)))) }
+        assertThrows(
+            IllegalArgumentException::class.java,
+        ) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogStart = 10f, fogEnd = 10f))) }
+        assertThrows(
+            IllegalArgumentException::class.java,
+        ) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(2f, 0f, 0f)))) }
+        assertThrows(
+            IllegalArgumentException::class.java,
+        ) { SceneFiles.encode(SceneFile(settings = SceneSettings(fogColor = listOf(0f, 0f)))) }
     }
 }

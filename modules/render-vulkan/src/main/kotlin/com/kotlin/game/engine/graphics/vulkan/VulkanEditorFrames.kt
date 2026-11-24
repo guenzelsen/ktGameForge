@@ -55,23 +55,31 @@ internal class VulkanEditorFrames(
     init {
         try {
             MemoryStack.stackPush().use { stack ->
-                val poolInfo = VkCommandPoolCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO)
-                    .queueFamilyIndex(queueFamily)
-                    .flags(VK10.VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT)
+                val poolInfo =
+                    VkCommandPoolCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO)
+                        .queueFamilyIndex(queueFamily)
+                        .flags(VK10.VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT)
                 val output = stack.mallocLong(1)
                 result(VK10.vkCreateCommandPool(device, poolInfo, null, output), "create editor command pool")
                 pool = output[0]
-                val allocation = VkCommandBufferAllocateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
-                    .commandPool(pool).level(VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY).commandBufferCount(FRAMES_IN_FLIGHT)
+                val allocation =
+                    VkCommandBufferAllocateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO)
+                        .commandPool(pool)
+                        .level(VK10.VK_COMMAND_BUFFER_LEVEL_PRIMARY)
+                        .commandBufferCount(FRAMES_IN_FLIGHT)
                 val pointers = stack.mallocPointer(FRAMES_IN_FLIGHT)
                 result(VK10.vkAllocateCommandBuffers(device, allocation, pointers), "allocate editor command buffers")
                 for (slot in 0 until FRAMES_IN_FLIGHT) commandBuffers[slot] = VkCommandBuffer(pointers[slot], device)
                 val semaphoreInfo = VkSemaphoreCreateInfo.calloc(stack).sType(VK10.VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO)
-                val fenceInfo = VkFenceCreateInfo.calloc(stack)
-                    .sType(VK10.VK_STRUCTURE_TYPE_FENCE_CREATE_INFO)
-                    .flags(VK10.VK_FENCE_CREATE_SIGNALED_BIT)
+                val fenceInfo =
+                    VkFenceCreateInfo
+                        .calloc(stack)
+                        .sType(VK10.VK_STRUCTURE_TYPE_FENCE_CREATE_INFO)
+                        .flags(VK10.VK_FENCE_CREATE_SIGNALED_BIT)
                 for (slot in 0 until FRAMES_IN_FLIGHT) {
                     result(VK10.vkCreateSemaphore(device, semaphoreInfo, null, output), "create editor acquire semaphore")
                     acquireSemaphores[slot] = output[0]
@@ -111,14 +119,24 @@ internal class VulkanEditorFrames(
      * If [record] throws after acquisition, the image is still submitted and presented with a layout-only
      * command buffer so the acquire semaphore and image return to a valid state before the error propagates.
      */
-    fun present(beforeRecord: () -> Unit = {}, record: (VkCommandBuffer, Int, MemoryStack) -> Unit): Outcome =
+    fun present(
+        beforeRecord: () -> Unit = {},
+        record: (VkCommandBuffer, Int, MemoryStack) -> Unit,
+    ): Outcome =
         MemoryStack.stackPush().use { stack ->
             val slot = currentSlot
             result(VK10.vkWaitForFences(device, fences[slot], true, Long.MAX_VALUE), "wait for editor frame")
             beforeRecord()
             val index = stack.mallocInt(1)
-            val acquired = KHRSwapchain.vkAcquireNextImageKHR(device, swapchain, Long.MAX_VALUE,
-                acquireSemaphores[slot], VK10.VK_NULL_HANDLE, index)
+            val acquired =
+                KHRSwapchain.vkAcquireNextImageKHR(
+                    device,
+                    swapchain,
+                    Long.MAX_VALUE,
+                    acquireSemaphores[slot],
+                    VK10.VK_NULL_HANDLE,
+                    index,
+                )
             if (acquired == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR) return@use Outcome.OUT_OF_DATE
             check(acquired == VK10.VK_SUCCESS || acquired == KHRSwapchain.VK_SUBOPTIMAL_KHR) {
                 "Could not acquire editor swapchain image (VkResult $acquired)."
@@ -130,10 +148,13 @@ internal class VulkanEditorFrames(
                 result(VK10.vkResetCommandBuffer(commands, 0), "reset failed editor command buffer")
                 recordPresentTransition(commands, index[0], stack)
             }
-            val presented = try { submitAndPresent(slot, commands, index[0], stack) } catch (error: Throwable) {
-                failure?.addSuppressed(error)
-                throw failure ?: error
-            }
+            val presented =
+                try {
+                    submitAndPresent(slot, commands, index[0], stack)
+                } catch (error: Throwable) {
+                    failure?.addSuppressed(error)
+                    throw failure ?: error
+                }
             if (failure != null) throw failure
             when {
                 presented == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR -> Outcome.OUT_OF_DATE
@@ -142,22 +163,33 @@ internal class VulkanEditorFrames(
             }
         }
 
-    private fun submitAndPresent(slot: Int, commands: VkCommandBuffer, imageIndex: Int, stack: MemoryStack): Int {
+    private fun submitAndPresent(
+        slot: Int,
+        commands: VkCommandBuffer,
+        imageIndex: Int,
+        stack: MemoryStack,
+    ): Int {
         result(VK10.vkResetFences(device, fences[slot]), "reset editor frame fence")
-        val submit = VkSubmitInfo.calloc(stack)
-            .sType(VK10.VK_STRUCTURE_TYPE_SUBMIT_INFO)
-            .waitSemaphoreCount(1)
-            .pWaitSemaphores(stack.longs(acquireSemaphores[slot]))
-            .pWaitDstStageMask(stack.ints(VK10.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT))
-            .pCommandBuffers(stack.pointers(commands.address()))
-            .pSignalSemaphores(stack.longs(renderSemaphores[imageIndex]))
+        val submit =
+            VkSubmitInfo
+                .calloc(stack)
+                .sType(VK10.VK_STRUCTURE_TYPE_SUBMIT_INFO)
+                .waitSemaphoreCount(1)
+                .pWaitSemaphores(stack.longs(acquireSemaphores[slot]))
+                .pWaitDstStageMask(stack.ints(VK10.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT))
+                .pCommandBuffers(stack.pointers(commands.address()))
+                .pSignalSemaphores(stack.longs(renderSemaphores[imageIndex]))
         result(VK10.vkQueueSubmit(queue, submit, fences[slot]), "submit editor frame")
         submittedSerial++
         slotSerials[slot] = submittedSerial
-        val present = VkPresentInfoKHR.calloc(stack)
-            .sType(KHRSwapchain.VK_STRUCTURE_TYPE_PRESENT_INFO_KHR)
-            .pWaitSemaphores(stack.longs(renderSemaphores[imageIndex]))
-            .swapchainCount(1).pSwapchains(stack.longs(swapchain)).pImageIndices(stack.ints(imageIndex))
+        val present =
+            VkPresentInfoKHR
+                .calloc(stack)
+                .sType(KHRSwapchain.VK_STRUCTURE_TYPE_PRESENT_INFO_KHR)
+                .pWaitSemaphores(stack.longs(renderSemaphores[imageIndex]))
+                .swapchainCount(1)
+                .pSwapchains(stack.longs(swapchain))
+                .pImageIndices(stack.ints(imageIndex))
         val code = KHRSwapchain.vkQueuePresentKHR(queue, present)
         check(code == VK10.VK_SUCCESS || code == KHRSwapchain.VK_SUBOPTIMAL_KHR || code == KHRSwapchain.VK_ERROR_OUT_OF_DATE_KHR) {
             "Could not present editor swapchain image (VkResult $code)."
@@ -166,38 +198,57 @@ internal class VulkanEditorFrames(
     }
 
     /** Moves an acquired image to the present layout without drawing, used only after a recording failure. */
-    private fun recordPresentTransition(commands: VkCommandBuffer, imageIndex: Int, stack: MemoryStack) {
+    private fun recordPresentTransition(
+        commands: VkCommandBuffer,
+        imageIndex: Int,
+        stack: MemoryStack,
+    ) {
         val images = stack.mallocLong(renderSemaphores.size)
         val count = stack.ints(renderSemaphores.size)
         result(KHRSwapchain.vkGetSwapchainImagesKHR(device, swapchain, count, images), "get editor swapchain images")
         val begin = VkCommandBufferBeginInfo.calloc(stack).sType(VK10.VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO)
         result(VK10.vkBeginCommandBuffer(commands, begin), "begin recovery command buffer")
         val barrier = VkImageMemoryBarrier.calloc(1, stack)
-        barrier[0].sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
+        barrier[0]
+            .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER)
             .oldLayout(VK10.VK_IMAGE_LAYOUT_UNDEFINED)
             .newLayout(KHRSwapchain.VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)
             .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
             .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
             .image(images[imageIndex])
-            .srcAccessMask(0).dstAccessMask(0)
-        barrier[0].subresourceRange().aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-            .baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1)
-        VK10.vkCmdPipelineBarrier(commands, VK10.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-            VK10.VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, null, null, barrier)
+            .srcAccessMask(0)
+            .dstAccessMask(0)
+        barrier[0]
+            .subresourceRange()
+            .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+            .baseMipLevel(0)
+            .levelCount(1)
+            .baseArrayLayer(0)
+            .layerCount(1)
+        VK10.vkCmdPipelineBarrier(
+            commands,
+            VK10.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+            VK10.VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+            0,
+            null,
+            null,
+            barrier,
+        )
         result(VK10.vkEndCommandBuffer(commands), "end recovery command buffer")
     }
 
-    private fun createRenderSemaphores() = MemoryStack.stackPush().use { stack ->
-        val count = stack.mallocInt(1)
-        result(KHRSwapchain.vkGetSwapchainImagesKHR(device, swapchain, count, null), "count editor swapchain images")
-        renderSemaphores = LongArray(count[0])
-        val semaphoreInfo = VkSemaphoreCreateInfo.calloc(stack).sType(VK10.VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO)
-        val output = stack.mallocLong(1)
-        for (index in renderSemaphores.indices) {
-            result(VK10.vkCreateSemaphore(device, semaphoreInfo, null, output), "create editor render semaphore")
-            renderSemaphores[index] = output[0]
+    private fun createRenderSemaphores() =
+        MemoryStack.stackPush().use { stack ->
+            val count = stack.mallocInt(1)
+            result(KHRSwapchain.vkGetSwapchainImagesKHR(device, swapchain, count, null), "count editor swapchain images")
+            renderSemaphores = LongArray(count[0])
+            val semaphoreInfo = VkSemaphoreCreateInfo.calloc(stack).sType(VK10.VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO)
+            val output = stack.mallocLong(1)
+            for (index in renderSemaphores.indices) {
+                result(VK10.vkCreateSemaphore(device, semaphoreInfo, null, output), "create editor render semaphore")
+                renderSemaphores[index] = output[0]
+            }
         }
-    }
 
     private fun destroyRenderSemaphores() {
         for (semaphore in renderSemaphores) if (semaphore != VK10.VK_NULL_HANDLE) VK10.vkDestroySemaphore(device, semaphore, null)
@@ -217,7 +268,10 @@ internal class VulkanEditorFrames(
         pool = VK10.VK_NULL_HANDLE
     }
 
-    private fun result(code: Int, operation: String) {
+    private fun result(
+        code: Int,
+        operation: String,
+    ) {
         check(code == VK10.VK_SUCCESS) { "Could not $operation (VkResult $code)." }
     }
 }

@@ -7,6 +7,7 @@ import kotlin.test.assertSame
 
 class ServiceRegistryTest {
     private interface Greeter
+
     private class Impl : Greeter
 
     @Test
