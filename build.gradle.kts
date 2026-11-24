@@ -119,6 +119,41 @@ tasks.named<JavaExec>("run") {
     providers.gradleProperty("vulkanValidationLayerPath").orNull?.let { environment("VK_LAYER_PATH", it) }
 }
 
+// Convenience launchers for the sample game and the diagnostics; each forwards fixed arguments to the application.
+val sampleProject =
+    layout.projectDirectory
+        .dir("samples/linked-rooms")
+        .asFile.path
+
+fun registerLaunch(
+    taskName: String,
+    taskDescription: String,
+    vararg launchArgs: String,
+) = tasks.register<JavaExec>(taskName) {
+    group = "engine"
+    description = taskDescription
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set(application.mainClass)
+    jvmArgs(application.applicationDefaultJvmArgs.toList())
+    args(*launchArgs)
+    providers.gradleProperty("vulkanValidationLayerPath").orNull?.let { environment("VK_LAYER_PATH", it) }
+}
+
+registerLaunch("playSample", "Starts the sample puzzle game (samples/linked-rooms).", "--game", "--project=$sampleProject")
+registerLaunch("editSample", "Opens the sample project in the editor.", "--editor", "--project=$sampleProject")
+registerLaunch("smokeTest", "Renders 60 frames of the engine and exits.", "--smoke-test")
+registerLaunch("editorSmokeTest", "Runs the editor integration smoke check.", "--editor-smoke-test")
+registerLaunch(
+    "gameplaySmokeTest",
+    "Plays through the sample puzzle game automatically: puzzle, restart, shader recovery and cleanup.",
+    "--smoke-test",
+    "--gameplay-smoke-test",
+    "--game",
+)
+registerLaunch("physicsBenchmark", "Runs the windowless 1,000-collider physics benchmark.", "--physics-benchmark")
+registerLaunch("editorBenchmark", "Runs the windowless 520-object editor benchmark.", "--editor-benchmark")
+registerLaunch("vulkanProbe", "Runs the Vulkan device and renderer probe.", "--vulkan-probe")
+
 // A classpath catalog also works from installed distributions and JARs.
 val assetCatalog =
     tasks.register("assetCatalog") {

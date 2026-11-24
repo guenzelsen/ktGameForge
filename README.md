@@ -21,6 +21,8 @@ Use **Validate / Export Project** in Scene Hierarchy after saving. Validation re
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
+Gradle shortcuts (group `engine`, see `./gradlew tasks --group engine`): `playSample` and `editSample` open `samples/linked-rooms` in the game or editor; `smokeTest`, `editorSmokeTest` and `gameplaySmokeTest` run the smoke checks; `physicsBenchmark`, `editorBenchmark` and `vulkanProbe` run the diagnostics. They have fixed arguments; use `./gradlew run --args="..."` for custom flags.
+
 In IntelliJ, use the Gradle `run` task to launch the engine. A generated `MainKt.main()` task can use a different JVM from Gradle's configured toolchain. If the process exits with `SIGSEGV` in `libjvm.so`, inspect its `hs_err_pid*.log`; this is a JVM/native crash, not a Kotlin exception. Java 21 can run Gradle while the JDK 25 toolchain remains installed for compilation and the engine process. On Linux, set IntelliJ's Gradle JVM to Java 21 and run the `run` task, or use `JAVA_HOME=/path/to/jdk-21 ./gradlew run --args="--smoke-test"`. A repeatable VM crash or filesystem checksum error needs a host storage/memory check before relying on the build.
 
 ## Graphics backend boundary
