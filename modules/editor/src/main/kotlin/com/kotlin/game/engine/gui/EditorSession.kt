@@ -345,6 +345,19 @@ class EditorSession(
         runState.mode = RunMode.EDIT
     }
 
+    /**
+     * Plays the scene that [replace] puts in place of the current one, which becomes the state [stop] returns to.
+     * [replace] runs before anything else changes, so if it throws without touching the scene, playback carries on.
+     */
+    fun replacePlaying(replace: () -> Unit) {
+        replace()
+        playSnapshot = null
+        runState.clearStep()
+        runState.mode = RunMode.EDIT
+        reset()
+        play()
+    }
+
     companion object {
         private const val HISTORY_LIMIT = 100
         private const val MATRIX_EPSILON = 0.0001f

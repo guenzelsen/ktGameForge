@@ -13,7 +13,6 @@ import com.kotlin.game.engine.scene.LightKinds
 import com.kotlin.game.engine.scene.ObjectFile
 import com.kotlin.game.engine.scene.PlayerSettings
 import com.kotlin.game.engine.scene.SceneFile
-import com.kotlin.game.engine.scene.SceneSettings
 import java.nio.file.Path
 import java.util.UUID
 
@@ -22,8 +21,6 @@ object SceneFiles {
     private const val VECTOR_COMPONENTS = 3
     private const val QUATERNION_COMPONENTS = 4
     private const val SKYBOX_FACES = 6
-    private const val MINIMUM_VERSION = 1
-    private const val KINEMATIC_VERSION = 4
     private const val MAXIMUM_SHADOW_BIAS = 0.05f
     private const val MAXIMUM_SLOPE_DEGREES = 89f
     private val shadowResolutions = setOf(512, 1024, 2048, 4096)
@@ -67,24 +64,11 @@ object SceneFiles {
                 throw IllegalArgumentException("Invalid scene JSON: ${error.message}", error)
             }
         requireNotNull(parsed) { "Scene file is empty" }
-        val file =
-            try {
-                parsed
-                    .copy(
-                        settings =
-                            parsed.settings?.let { settings ->
-                                settings.copy(
-                                    objectives = runCatching { settings.objectives }.getOrNull() ?: emptyList(),
-                                    exitText = runCatching { settings.exitText }.getOrNull() ?: "Reach the blue exit.",
-                                    completionText = runCatching { settings.completionText }.getOrNull() ?: "Level complete!",
-                                    fogColor = runCatching { settings.fogColor }.getOrNull() ?: SceneSettings().fogColor,
-                                )
-                            },
-                    ).also(::validate)
-            } catch (error: NullPointerException) {
-                throw IllegalArgumentException("Scene contains null for a required field", error)
-            }
-        return file
+        return try {
+            parsed.also(::validate)
+        } catch (error: NullPointerException) {
+            throw IllegalArgumentException("Scene contains null for a required field", error)
+        }
     }
 
     /** Rejects player body and movement values that would make the controller unstable. */
@@ -149,7 +133,7 @@ object SceneFiles {
 
     /** Rejects malformed scene data before loading or saving. */
     fun validate(file: SceneFile) {
-        require(file.version in MINIMUM_VERSION..SceneFile.CURRENT_VERSION) {
+        require(file.version == SceneFile.CURRENT_VERSION) {
             "Unsupported scene version ${file.version}; expected ${SceneFile.CURRENT_VERSION}"
         }
         file.settings?.let {
@@ -220,14 +204,11 @@ object SceneFiles {
                 require(link.base.prefabLink == null && link.base.prefabSourceId == null) { "Invalid prefab baseline" }
                 require(link.base.children.none { it.prefabLink != null || it.prefabSourceId != null }) { "Invalid prefab baseline child" }
             }
-            objectFile.components?.let { components ->
+            objectFile.components.let { components ->
                 require(components.map { it.type }.distinct().size == components.size) { "Duplicate component type on $id" }
                 components.forEach { c ->
                     require(c.type in ComponentTypes.ALL) { "Unknown component '${c.type}'" }
                     require(c.body in BodyTypes.ALL) { "Unknown body type '${c.body}'" }
-                    require(
-                        c.body != BodyTypes.KINEMATIC || file.version >= KINEMATIC_VERSION,
-                    ) { "Kinematic bodies require scene version $KINEMATIC_VERSION" }
                     require(c.lightKind in LightKinds.ALL) { "Unknown light type" }
                     require(c.center.size == VECTOR_COMPONENTS && c.center.all(Float::isFinite)) { "Invalid collider center" }
                     require(
@@ -257,7 +238,6 @@ object SceneFiles {
 
         fun linked(root: ObjectFile) {
             if (root.prefabLink != null) {
-                require(file.version >= 3) { "Linked prefabs require scene version 3" }
                 val sources = HashSet<String>()
 
                 fun collect(node: ObjectFile) {

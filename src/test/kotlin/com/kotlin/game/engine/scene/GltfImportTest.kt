@@ -56,7 +56,7 @@ class GltfImportTest {
             }
         }
 
-    private fun ObjectFile.collider() = components!!.firstOrNull { it.type == ComponentTypes.COLLIDER }
+    private fun ObjectFile.collider() = components.firstOrNull { it.type == ComponentTypes.COLLIDER }
 
     @Test
     fun `node transforms hierarchy and textures import into a linked prefab`() {
@@ -75,7 +75,7 @@ class GltfImportTest {
         assertNotNull(wall.collider())
         val texture = project.assets.single { it.type == ProjectFiles.TEXTURE }
         assertEquals(project.reference(texture), wall.texture)
-        val tint = wall.components!!.first { it.type == ComponentTypes.MESH_RENDERER }.color!!
+        val tint = wall.components.first { it.type == ComponentTypes.MESH_RENDERER }.color!!
         assertEquals(0.7354f, tint[0], 1e-3f)
         assertEquals(0.5370f, tint[1], 1e-3f)
     }
@@ -88,7 +88,7 @@ class GltfImportTest {
             prefab(project, model)
                 .objects
                 .single()
-                .components!!
+                .components
                 .single { it.type == ComponentTypes.ANIMATOR }
         assertEquals(listOf("Lift"), animator.clips.map { it.name })
         assertEquals(
@@ -107,7 +107,7 @@ class GltfImportTest {
             )
         val plain = ProjectFiles.open(directory.resolve("noanim"))
         assertNull(
-            prefab(plain, plain.assets.first { it.type == ProjectFiles.MODEL }).objects.single().components?.firstOrNull {
+            prefab(plain, plain.assets.first { it.type == ProjectFiles.MODEL }).objects.single().components.firstOrNull {
                 it.type ==
                     ComponentTypes.ANIMATOR
             },
@@ -419,7 +419,7 @@ class GltfImportTest {
                 .read(project.resolve(prefab.path))
                 .objects
                 .flatMap(::flatten)
-                .flatMap { it.components.orEmpty() }
+                .flatMap { it.components }
                 .filter { it.type == ComponentTypes.MESH_RENDERER }
         assertTrue(renderers.isNotEmpty() && renderers.all { it.normalTexture != null }, renderers.toString())
     }

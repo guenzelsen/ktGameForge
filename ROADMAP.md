@@ -6,7 +6,7 @@ Updated December 22, 2026. All milestones 1–18 are complete. On November 18 th
 
 ## Next cycle
 
-The next planned work is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestone 19 stays open.
+The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestone 20 is implemented except for its hands-on check; 21 is next. Milestone 19 stays open.
 
 Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
@@ -351,25 +351,28 @@ Implemented November 24, 2026 (automated checks and Linux smoke runs only). Norm
 
 Planned December 22, 2026. Milestones run in this order: the settings menu (22) needs the audio volumes from 21, and the packaged runtime must include 21's native libraries. Not part of this cycle: the physics step slowdown (`--physics-benchmark` measured 32 ms with 20 moving bodies on December 22, against 1.58 ms recorded in milestone 15), a game-module entry point for code outside the engine, and milestone 19's two open checks.
 
-Every milestone follows the same rules. New serialized fields have defaults, so existing projects and scenes load unchanged, with codec, `ComponentProperties` and inspector support where they apply. It ends with automated tests, smoke runs under Vulkan and `--legacy`, an updated `docs/ARCHITECTURE.md` and README, and a passing `ktlintCheck`. Hands-on checks stay open until someone has done them.
+Every milestone follows the same rules. The project is in development, so there is no backward compatibility: a format change converts the shipped files. New serialized fields come with codec, `ComponentProperties` and inspector support where they apply. It ends with automated tests, smoke runs under Vulkan and `--legacy`, an updated `docs/ARCHITECTURE.md` and README, and a passing `ktlintCheck`. Hands-on checks stay open until someone has done them.
 
 ## 20. Multiple levels and saved progress
 
 A project has one `startupScene`, and checkpoint progress is lost on quit.
 
-- [ ] Add an ordered level list to `ProjectFile`, falling back to `startupScene` when empty. Add a stable project ID and a title; the title replaces the hardcoded "Linked Rooms" in `GameMenus`. Assign the ID once and write it to `project.json` (on creation, and on the next editor save or export for older projects). Never generate it at load. Without an ID, the game runs without saves.
-- [ ] Edit the level list in the editor (add, remove, reorder).
-- [ ] Change level from `EngineApplication` at a frame boundary, never inside `Exit.onUpdate`. Replace the `EditorSession` Play snapshot too, so Restart reloads the current level. Show a level-complete screen between levels and the completion screen after the last.
-- [ ] Make `ProjectExports` validate and copy every level. Fix `PLAY.txt`, which names `bin/kotlin-graphic-engine` although the launcher is `bin/kotlin-game-engine`.
-- [ ] Save the current level and checkpoint ID on each checkpoint and level change, atomically, under `~/.kotlin-graphic-engine`, keyed by project ID.
-- [ ] Add Continue and New game to the title screen. Continue restores through `restoreCheckpoint`. That call also needs a spawn position, so share the calculation now inline in `PuzzleSystem.resolve`.
-- [ ] Replace "Restart game" with separate "Restart level" and "New game" actions. New game asks before replacing a save.
-- [ ] Handle a corrupt save (report it and offer New game) and a missing level or checkpoint (start that level, or the first). Smoke runs and editor Play never read or write saves.
-- [ ] Test level transitions, restart after a transition, save/reload, both failure cases, and export of a multi-level project. Split the sample into at least two levels, updating `SampleGenerator` (it rewrites generated rooms in the startup scene) and the playthrough tests.
+- [x] Add an ordered level list, a stable project ID and a title to `ProjectFile`; the title replaces the hardcoded "Linked Rooms" in `GameMenus`. The list and ID are required, and the ID is assigned when the project is created, never at load.
+- [x] Edit the level list in the editor (add, remove, reorder).
+- [ ] Click through Continue, New game, the level transition and the Project settings dialog in a desktop session.
+- [x] Change level from `EngineApplication` at a frame boundary, never inside `Exit.onUpdate`. Replace the `EditorSession` Play snapshot too, so Restart reloads the current level. Show a level-complete screen between levels and the completion screen after the last.
+- [x] Make `ProjectExports` validate and copy every level. Fix `PLAY.txt`, which names `bin/kotlin-graphic-engine` although the launcher is `bin/kotlin-game-engine`.
+- [x] Save the current level and checkpoint ID on each checkpoint and level change, atomically, under `~/.kotlin-graphic-engine`, keyed by project ID.
+- [x] Add Continue and New game to the title screen. Continue restores through `restoreCheckpoint`. That call also needs a spawn position, so share the calculation now inline in `PuzzleSystem.resolve`.
+- [x] Replace "Restart game" with separate "Restart level" and "New game" actions. New game asks before replacing a save.
+- [x] Handle a corrupt save (report it and offer New game) and a missing level or checkpoint (start that level, or the first). Smoke runs and editor Play never read or write saves.
+- [x] Test level transitions, restart after a transition, save/reload, both failure cases, and export of a multi-level project. Split the sample into at least two levels, updating `SampleGenerator` (it rewrites generated rooms in the startup scene) and the playthrough tests.
 
 Decision: saves record the level and checkpoint only. Crate positions and other object state are rebuilt from the scene, as checkpoint restart does today.
 
 **Done when:** a player finishes level 1, quits in level 2 after a checkpoint, and Continue puts them back there, from an exported project.
+
+Implemented December 22, 2026 (automated checks and smoke runs only). `GameDirectorTest` covers the "Done when" path without a window; the hands-on item above stays open. See `docs/VERIFICATION.md`.
 
 ## 21. Audio
 

@@ -2,9 +2,13 @@ package com.kotlin.game.engine.gameplay
 
 /** What the game menus can ask the application to do. */
 class GameMenuActions(
-    val start: () -> Unit,
+    val continueGame: () -> Unit,
+    val newGame: () -> Unit,
+    val confirmNewGame: () -> Unit,
+    val cancelNewGame: () -> Unit,
     val resume: () -> Unit,
+    val nextLevel: () -> Unit,
     val restartCheckpoint: () -> Unit,
-    val restartGame: () -> Unit,
+    val restartLevel: () -> Unit,
     val quit: () -> Unit,
 )

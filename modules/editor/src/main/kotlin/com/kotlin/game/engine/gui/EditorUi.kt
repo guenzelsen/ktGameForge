@@ -108,6 +108,8 @@ class EditorUi(
     private var preserveWorld = true
     private var pendingEdit = false
     private var showSceneSettings = false
+    private var showProjectSettings = false
+    private val projectSettings = ProjectSettingsPanel()
 
     /** Intercepts a window close while editable work is unsaved. */
     fun requestClose(): Boolean {
@@ -308,6 +310,7 @@ class EditorUi(
                     ImGui.endMenu()
                 }
             }
+            if (assets.project != null && ImGui.menuItem("Project settings...")) showProjectSettings = true
             if (assets.project != null && ImGui.menuItem("Validate / Export...")) showExport = true
             ImGui.endMenu()
         }
@@ -339,6 +342,7 @@ class EditorUi(
     private fun drawFileDialogs() {
         if (!(
                 showExport ||
+                    showProjectSettings ||
                     showProjectPath ||
                     pendingProject != null ||
                     pendingClose ||
@@ -351,6 +355,11 @@ class EditorUi(
             return
         }
         ImGui.begin("File actions", ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoDocking)
+        assets.project?.takeIf { showProjectSettings }?.let { project ->
+            projectSettings.draw(project) { errorMessage = it }
+            if (ImGui.button("Close##projectSettings")) showProjectSettings = false
+            ImGui.separator()
+        }
         if (showExport && assets.project != null) {
             ImGui.inputText("Export folder", exportPathInput)
             if (ImGui.button("Validate project")) {
@@ -824,13 +833,8 @@ class EditorUi(
                 GeometryTypes.WEDGE -> "Ramp"
                 else -> "Floor"
             }
-        val file =
-            ObjectFile(
-                UUID.randomUUID().toString(),
-                name,
-                geometry = GeometryFile(type, size = if (type == GeometryTypes.FLOOR) 10f else null),
-            )
-        session.create(ScenePersistence.buildObject(file, assets))
+        val geometry = GeometryFile(type, size = if (type == GeometryTypes.FLOOR) 10f else null)
+        session.create(ScenePersistence.createPrimitive(name, geometry, assets))
     }
 
     private fun discardRecovery() {

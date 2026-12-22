@@ -17,7 +17,7 @@ import java.nio.file.Path
 
 const val WINDOW_WIDTH = 1920
 const val WINDOW_HEIGHT = 1080
-private const val WINDOW_TITLE = "Kotlin Engine"
+const val WINDOW_TITLE = "Kotlin Engine"
 private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
 private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
 private const val VULKAN_PROBE_FLAG = "--vulkan-probe"

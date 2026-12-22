@@ -41,27 +41,11 @@ class PrefabsTest {
         return SceneFile(objects = listOf(ObjectFile(id = id(), name = "Room", children = listOf(plate, door))))
     }
 
-    @Test fun `version three components use typed settings and legacy flat values migrate`() {
+    @Test fun `components are written as typed settings`() {
         val file = source()
         val json = SceneFiles.encode(file)
         assertTrue(json.contains("\"settings\""))
         assertEquals(file, SceneFiles.decode(json))
-        val old = SceneFile(version = 2, objects = file.objects)
-        val legacyJson =
-            com.google.gson
-                .Gson()
-                .toJson(old)
-        val migrated = SceneFiles.decode(legacyJson)
-        assertEquals(
-            3f,
-            migrated.objects
-                .single()
-                .children[1]
-                .components!!
-                .last()
-                .travel,
-        )
-        assertNull(migrated.objects.single().prefabLink)
     }
 
     @Test fun `two instances retain independent internal references and property overrides`() {
@@ -73,14 +57,14 @@ class PrefabsTest {
         assertEquals(
             doorA.id,
             a.children[0]
-                .components!!
+                .components
                 .single()
                 .target,
         )
         assertEquals(
             doorB.id,
             b.children[0]
-                .components!!
+                .components
                 .single()
                 .target,
         )
@@ -89,7 +73,7 @@ class PrefabsTest {
         val overriddenDoor =
             doorA.copy(
                 components =
-                    doorA.components!!.map {
+                    doorA.components.map {
                         if (it.type == ComponentTypes.MESH_RENDERER) it.copy(color = listOf(0f, 1f, 0f)) else it
                     },
             )
@@ -106,7 +90,7 @@ class PrefabsTest {
                                     if (it.name == "Door") {
                                         it.copy(
                                             components =
-                                                it.components!!.map { c ->
+                                                it.components.map { c ->
                                                     if (c.type == ComponentTypes.BEHAVIOR) c.copy(travel = 5f) else c
                                                 },
                                         )
@@ -124,42 +108,42 @@ class PrefabsTest {
         assertEquals(
             listOf(0f, 1f, 0f),
             refreshedA.children[1]
-                .components!!
+                .components
                 .first()
                 .color,
         )
         assertEquals(
             listOf(1f, 0f, 0f),
             refreshedB.children[1]
-                .components!!
+                .components
                 .first()
                 .color,
         )
         assertEquals(
             5f,
             refreshedA.children[1]
-                .components!!
+                .components
                 .last()
                 .travel,
         )
         assertEquals(
             5f,
             refreshedB.children[1]
-                .components!!
+                .components
                 .last()
                 .travel,
         )
         assertEquals(
             doorA.id,
             refreshedA.children[0]
-                .components!!
+                .components
                 .single()
                 .target,
         )
         assertEquals(
             doorB.id,
             refreshedB.children[0]
-                .components!!
+                .components
                 .single()
                 .target,
         )
@@ -179,7 +163,7 @@ class PrefabsTest {
         assertEquals(
             applied.children[1].id,
             applied.children[0]
-                .components!!
+                .components
                 .single()
                 .target,
         )
@@ -209,7 +193,7 @@ class PrefabsTest {
                                             original.objects
                                                 .single()
                                                 .children[1]
-                                                .components!! + ComponentFile(type = ComponentTypes.COLLIDER),
+                                                .components + ComponentFile(type = ComponentTypes.COLLIDER),
                                     ),
                                     ObjectFile(id = id(), name = "New prop"),
                                 ),
@@ -221,7 +205,7 @@ class PrefabsTest {
         assertTrue(
             refreshed.children
                 .first()
-                .components!!
+                .components
                 .any { it.type == ComponentTypes.COLLIDER },
         )
         assertTrue(ComponentReferences.missing(SceneFile(objects = listOf(refreshed))).isEmpty())
@@ -252,7 +236,7 @@ class PrefabsTest {
             4f,
             Prefabs
                 .refresh(local, revised)
-                .components!!
+                .components
                 .single()
                 .intensity,
         )
@@ -315,7 +299,7 @@ class PrefabsTest {
         assertEquals(
             applied.children.last().id,
             applied.children[2]
-                .components!!
+                .components
                 .single()
                 .target,
         )

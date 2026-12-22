@@ -21,7 +21,15 @@ class SampleRooms(
     private val props: Map<String, () -> ObjectFile>,
 ) {
     companion object {
-        const val HALL_CHECKPOINT = "Hall checkpoint"
+        /** Objects that close level 1's finish hall, with the ids the hand-built sample first gave them. */
+        const val HALL_EXIT = "Final exit"
+        const val HALL_BACK_WALL = "Finish back wall"
+        private const val HALL_EXIT_ID = "c60516a0-4472-5b54-91f2-c673d68c248b"
+        private const val HALL_BACK_WALL_ID = "6b002fef-0b64-59de-a5ab-cd6c7982f0fe"
+        private const val HALL_BACK_Z = -40f
+        private const val HALL_EXIT_Z = -35f
+        private const val HALL_WALL_HEIGHT = 3f
+        private val hallTint = listOf(0.42f, 0.47f, 0.52f)
         const val WIDTH = 16f
         const val LENGTH = 16f
         const val WALL_HEIGHT = 6f
@@ -34,7 +42,6 @@ class SampleRooms(
         const val ROOM_THREE_Z = -48f
         const val ROOM_FOUR_Z = -64f
         const val ROOM_FIVE_Z = -80f
-        const val HALL_CHECKPOINT_Z = -27f
         const val PLATFORM_TRAVEL = 5f
         const val DOOR_TRAVEL = 3.8f
         const val CHECKPOINT_SIZE = 2f
@@ -177,26 +184,43 @@ class SampleRooms(
         yaw: Float = 0f,
     ): ObjectFile = props.getValue(name)().let { it.copy(name = label, position = listOf(x, y, z), rotation = listOf(0f, yaw, 0f)) }
 
-    /** Builds all generated rooms. [existingHallWallsHeight] is unused by rooms and kept in the walls themselves. */
+    /** The back wall and exit of level 1's finish hall. */
+    fun hallEnd(): List<ObjectFile> =
+        listOf(
+            solid(
+                HALL_BACK_WALL,
+                listOf(0f, HALL_WALL_HEIGHT / 2, HALL_BACK_Z),
+                listOf(WIDTH, HALL_WALL_HEIGHT, WALL_THICKNESS),
+                hallTint,
+                textured = false,
+            ).copy(id = HALL_BACK_WALL_ID),
+            trigger(
+                HALL_EXIT,
+                listOf(0f, 1f, HALL_EXIT_Z),
+                listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
+                exitTint,
+                ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.EXIT),
+            ).copy(id = HALL_EXIT_ID),
+        )
+
+    /** Builds level 2: rooms 3 to 5 and the wall behind its spawn. */
     fun build(): GeneratedRooms {
         val doors = listOf(id("Room 3 gate"))
         val checkpointIds = listOf(id("Room 3 checkpoint"), id("Room 4 checkpoint"))
         val objects =
             buildList {
                 add(
-                    trigger(
-                        HALL_CHECKPOINT,
-                        listOf(0f, 1f, HALL_CHECKPOINT_Z),
-                        listOf(CHECKPOINT_SIZE, CHECKPOINT_SIZE, CHECKPOINT_SIZE),
-                        checkpointTint,
-                        ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = BehaviorTypes.CHECKPOINT),
+                    solid(
+                        "Room 3 entrance wall",
+                        listOf(0f, WALL_HEIGHT / 2, ROOM_THREE_Z + LENGTH / 2),
+                        listOf(WIDTH, WALL_HEIGHT, WALL_THICKNESS),
                     ),
                 )
                 addAll(roomThree())
                 addAll(roomFour())
                 addAll(roomFive())
             }
-        return GeneratedRooms(objects, id(HALL_CHECKPOINT), checkpointIds, doors)
+        return GeneratedRooms(objects, checkpointIds, doors)
     }
 
     /** Room 3: a fence splits the room; its gate opens only when a crate lands on the plate behind it. */

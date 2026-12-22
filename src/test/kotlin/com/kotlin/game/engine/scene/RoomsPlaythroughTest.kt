@@ -48,11 +48,15 @@ class RoomsPlaythroughTest {
         const val CRATE_GAP = 0.05f
     }
 
-    private fun withSample(block: (Scene) -> Unit) {
+    /** Loads one level of the sample; the generated rooms are its second. */
+    private fun withSample(
+        level: Int = 1,
+        block: (Scene) -> Unit,
+    ) {
         AssetManager(StubGraphicsResources).use { assets ->
             assets.project = ProjectFiles.open(Path.of("samples/linked-rooms"))
             val scene = Scene()
-            ScenePersistence.apply(scene, SceneFiles.read(assets.project!!.startupScene), assets, refreshPrefabs = true)
+            ScenePersistence.apply(scene, SceneFiles.read(levelPath(assets, level)), assets, refreshPrefabs = true)
             try {
                 block(scene)
             } finally {
@@ -60,6 +64,11 @@ class RoomsPlaythroughTest {
             }
         }
     }
+
+    private fun levelPath(
+        assets: AssetManager,
+        level: Int,
+    ) = assets.project!!.let { it.resolve(it.levels[level]) }
 
     private fun Scene.named(name: String) = objects().first { it.name == name }
 
@@ -226,32 +235,35 @@ class RoomsPlaythroughTest {
             assertTrue(scene.puzzle.completed, "exit not reached at ${scene.player.position}")
         }
 
-    @Test fun `objectives advance room by room and survive a checkpoint restart`() =
-        withSample { scene ->
+    @Test fun `first level objectives lead to its exit`() =
+        withSample(level = 0) { scene ->
             assertTrue(scene.puzzle.objective().startsWith("Room 1"))
-            for (index in 1..1) {
-                val room = scene.named("Puzzle room $index")
-                val plate = room.children.first { it.name == "Pressure plate" }
-                room.children
-                    .first {
-                        it.name == "Puzzle crate"
-                    }.transform.position
-                    .set(plate.transform.position.x, CRATE_REST_HEIGHT, plate.transform.position.z)
-                scene.update(0f)
-            }
+            solvePlate(scene, 1)
             scene.player.position.set(0f, 1.8f, -12f)
             scene.update(0f)
             assertTrue(scene.puzzle.objective().startsWith("Room 2"), scene.puzzle.objective())
-            val secondRoom = scene.named("Puzzle room 2")
-            val secondPlate = secondRoom.children.first { it.name == "Pressure plate" }
-            secondRoom.children
-                .first {
-                    it.name == "Puzzle crate"
-                }.transform.position
-                .set(secondPlate.transform.position.x, CRATE_REST_HEIGHT, secondPlate.transform.position.z)
+            solvePlate(scene, 2)
+            val exit = scene.named("Final exit").transform.position
+            scene.player.position.set(exit.x, 1.8f, exit.z)
             scene.update(0f)
-            scene.player.position.set(0f, 1.8f, -27f)
-            scene.update(0f)
+            assertTrue(scene.puzzle.completed)
+        }
+
+    private fun solvePlate(
+        scene: Scene,
+        index: Int,
+    ) {
+        val room = scene.named("Puzzle room $index")
+        val plate = room.children.first { it.name == "Pressure plate" }
+        room.children
+            .first { it.name == "Puzzle crate" }
+            .transform.position
+            .set(plate.transform.position.x, CRATE_REST_HEIGHT, plate.transform.position.z)
+        scene.update(0f)
+    }
+
+    @Test fun `second level objectives advance and survive a checkpoint restart`() =
+        withSample { scene ->
             assertTrue(scene.puzzle.objective().startsWith("Room 3"), scene.puzzle.objective())
             scene.player.position.set(0f, 1.8f, ROOM_THREE_Z - 2.5f)
             scene.update(0f)
@@ -260,7 +272,7 @@ class RoomsPlaythroughTest {
             scene.update(0f)
             assertTrue(scene.puzzle.objective().startsWith("Room 5"), scene.puzzle.objective())
             val checkpoint = scene.puzzle.checkpointSpawn!!
-            val checkpointId = scene.puzzle.checkpointId
+            val checkpointId = scene.puzzle.checkpointId!!
             assertEquals(listOf(0f, 1.8f, ROOM_FOUR_Z - 4f), checkpoint)
             // Restart: the rebuilt scene keeps the checkpoint's progress.
             val file = ScenePersistence.capture(scene)
@@ -268,7 +280,7 @@ class RoomsPlaythroughTest {
                 assets.project = ProjectFiles.open(Path.of("samples/linked-rooms"))
                 val fresh = Scene()
                 ScenePersistence.apply(fresh, file, assets, refreshPrefabs = true)
-                fresh.puzzle.restoreCheckpoint(checkpoint, checkpointId)
+                assertEquals(checkpoint, fresh.puzzle.resumeAt(checkpointId))
                 assertTrue(fresh.puzzle.objective().startsWith("Room 5"), fresh.puzzle.objective())
                 assertFalse(fresh.puzzle.completed)
                 fresh.cleanup()
@@ -277,5 +289,16 @@ class RoomsPlaythroughTest {
             stand(scene, 6.4f, DECK_TOP, ROOM_FIVE_Z - 4f)
             scene.update(0f)
             assertTrue(scene.puzzle.completed)
+        }
+
+    @Test fun `second level spawn keeps the player inside the entrance wall`() =
+        withSample { scene ->
+            val spawn = scene.settings.spawn
+            scene.player.teleport(Vector3f(spawn[0], spawn[1], spawn[2]))
+            scene.player.intent.walk
+                .set(0f, 0f, WALK_SPEED)
+            run(scene, 3f)
+            assertTrue(scene.player.position.z < ROOM_THREE_Z + 8f, "walked out of the level at ${scene.player.position}")
+            assertEquals(0f, feet(scene), HEIGHT_TOLERANCE)
         }
 }

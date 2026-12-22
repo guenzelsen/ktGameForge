@@ -14,7 +14,7 @@ interface GameplayStatus {
     /** Object id of the last reached checkpoint, or null. */
     val checkpointId: String?
 
-    /** The current authored instruction, or the legacy demo instruction. */
+    /** The current authored instruction, or a generic one for scenes without objectives. */
     fun objective(): String
 
     /** Carries the reached checkpoint through a fresh puzzle snapshot. */
@@ -22,4 +22,10 @@ interface GameplayStatus {
         spawn: List<Float>,
         checkpointId: String?,
     )
+
+    /**
+     * Restores progress from a checkpoint's object id alone, as a saved game does. Returns where to place the player, or
+     * null, changing nothing, when the scene no longer has that checkpoint.
+     */
+    fun resumeAt(checkpointId: String): List<Float>?
 }

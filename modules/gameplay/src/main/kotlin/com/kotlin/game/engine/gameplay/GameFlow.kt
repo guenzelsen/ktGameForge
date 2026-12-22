@@ -30,23 +30,43 @@ class GameFlow(
         if (screen == GameScreen.PAUSED) screen = GameScreen.PLAYING
     }
 
-    /** Shows the completion screen; ignored outside [GameScreen.PLAYING]. */
-    fun complete() {
-        if (screen == GameScreen.PLAYING) screen = GameScreen.COMPLETE
+    /** Shows the level or completion screen; ignored outside [GameScreen.PLAYING]. */
+    fun complete(hasNextLevel: Boolean = false) {
+        if (screen == GameScreen.PLAYING) screen = if (hasNextLevel) GameScreen.LEVEL_COMPLETE else GameScreen.COMPLETE
     }
 
-    /** Escape toggles the pause menu; [completed] moves a running game to the completion screen. */
+    private var beforeConfirmation = initial
+
+    /** Asks before starting over, from the title or pause screen. */
+    fun confirmNewGame() {
+        if (screen == GameScreen.TITLE || screen == GameScreen.PAUSED) {
+            beforeConfirmation = screen
+            screen = GameScreen.CONFIRM_NEW_GAME
+        }
+    }
+
+    /** Returns from the confirmation to the screen that asked for it. */
+    fun cancelNewGame() {
+        if (screen == GameScreen.CONFIRM_NEW_GAME) screen = beforeConfirmation
+    }
+
+    /**
+     * Escape toggles the pause menu; [completed] moves a running game to the level screen when [hasNextLevel], and to the
+     * completion screen otherwise. Completion wins over Escape in the same frame, so pausing cannot hide a finished level.
+     */
     fun update(
         escapePressed: Boolean,
         completed: Boolean,
+        hasNextLevel: Boolean = false,
     ) {
+        if (completed) complete(hasNextLevel)
         if (escapePressed) {
             when (screen) {
                 GameScreen.PLAYING -> pause()
                 GameScreen.PAUSED -> resume()
+                GameScreen.CONFIRM_NEW_GAME -> cancelNewGame()
                 else -> Unit
             }
         }
-        if (completed) complete()
     }
 }

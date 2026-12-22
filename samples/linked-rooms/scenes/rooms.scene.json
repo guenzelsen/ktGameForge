@@ -1,0 +1,5794 @@
+{
+  "version": 4,
+  "objects": [
+    {
+      "id": "b64af91b-e30e-5236-b4e9-547f7b4f2dd5",
+      "name": "Sun",
+      "position": [
+        0.0,
+        10.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "settings": {
+            "color": [
+              1.0,
+              0.94,
+              0.82
+            ],
+            "intensity": 0.9,
+            "range": 20.0,
+            "lightKind": "directional"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c6c09a5c-322c-31ac-9687-1d3d1042d4db",
+      "name": "Room 3 entrance wall",
+      "position": [
+        0.0,
+        3.0,
+        -40.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        16.0,
+        6.0,
+        0.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "8c3ab874-5a46-3da7-96d7-bd1e2e4b86b8",
+      "name": "Room 3 floor",
+      "position": [
+        0.0,
+        -0.5,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        16.0,
+        1.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "59d13d31-1fa3-3157-8530-8bebc6692732",
+      "name": "Room 3 left wall",
+      "position": [
+        -8.0,
+        3.0,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "40763db0-3fe3-3c96-a49e-19afad06a882",
+      "name": "Room 3 right wall",
+      "position": [
+        8.0,
+        3.0,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "945d96e4-c3c5-37ce-a31b-59b775f6a3dd",
+      "name": "Room 3 fence left",
+      "position": [
+        -4.7000003,
+        1.8,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        6.2000003,
+        3.6,
+        0.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "aff90310-a86d-34cd-97c2-1437d2c41e8a",
+      "name": "Room 3 fence right",
+      "position": [
+        4.7000003,
+        1.8,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        6.2000003,
+        3.6,
+        0.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "760639c6-b888-3feb-a522-ab47e82e93cd",
+      "name": "Room 3 gate",
+      "position": [
+        0.0,
+        1.8,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.2,
+        3.6,
+        0.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.65,
+              0.2,
+              0.17
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "kinematic",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "door",
+            "travel": 3.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "06c50470-5b4e-3986-92e0-952e90539b20",
+      "name": "Room 3 plate",
+      "position": [
+        0.0,
+        0.12,
+        -53.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        6.0,
+        0.24,
+        4.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.2,
+              0.7,
+              0.28
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              2.0,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "pressurePlate",
+            "target": "760639c6-b888-3feb-a522-ab47e82e93cd",
+            "travel": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "55b0a0d6-469a-3cd5-82e1-c9f8edcfd37f",
+      "name": "Room 3 crate A",
+      "position": [
+        -2.0,
+        0.6,
+        -43.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              1.0,
+              0.9,
+              0.8
+            ],
+            "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+            "normalTexture": "asset:1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
+        },
+        {
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "8bd19675-4556-30a6-905c-4c397d540fda",
+      "name": "Room 3 crate B",
+      "position": [
+        2.0,
+        0.6,
+        -42.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              1.0,
+              0.9,
+              0.8
+            ],
+            "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+            "normalTexture": "asset:1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
+        },
+        {
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "137d1364-09ba-3e56-b174-666cf07fb493",
+      "name": "Room 3 checkpoint",
+      "position": [
+        0.0,
+        1.0,
+        -50.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.9,
+              0.72,
+              0.18
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "checkpoint",
+            "travel": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "c5881b8d-6e7a-4f5e-b342-06b1d321440b",
+      "name": "Room 3 pillar left",
+      "position": [
+        -7.0,
+        0.0,
+        -42.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+        "mesh": 0,
+        "meshName": "Pillar"
+      },
+      "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "children": [
+        {
+          "id": "5acf6660-dcfe-4de2-9e5c-47cc8ac51ffb",
+          "name": "Base",
+          "position": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 1,
+            "meshName": "Pillar/Base"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
+        },
+        {
+          "id": "da603b21-73e7-4ad6-b727-afcbdb0c2524",
+          "name": "Shaft",
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7,
+            4.2,
+            0.7
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 2,
+            "meshName": "Pillar/Shaft"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
+        },
+        {
+          "id": "30d1b08b-bf0e-486a-8a07-3d61488fbd68",
+          "name": "Capital",
+          "position": [
+            0.0,
+            4.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 3,
+            "meshName": "Pillar/Capital"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "6e0f9953-e181-35fb-946f-c32337f8ff8e"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+            "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+      "prefabLink": {
+        "asset": "asset:796bb0af-4a0b-45be-8854-dda7f219e9b6",
+        "base": {
+          "id": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+          "name": "Pillar",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 0,
+            "meshName": "Pillar"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [
+            {
+              "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
+              "name": "Base",
+              "position": [
+                0.0,
+                0.2,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 1,
+                "meshName": "Pillar/Base"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ec32d60d-c330-3770-8171-290c525f05d3",
+              "name": "Shaft",
+              "position": [
+                0.0,
+                2.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.7,
+                4.2,
+                0.7
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 2,
+                "meshName": "Pillar/Shaft"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6e0f9953-e181-35fb-946f-c32337f8ff8e",
+              "name": "Capital",
+              "position": [
+                0.0,
+                4.8,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 3,
+                "meshName": "Pillar/Capital"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0008d30c-e291-4da2-b3ab-4d9bcca5e8b7",
+      "name": "Room 3 pillar right",
+      "position": [
+        7.0,
+        0.0,
+        -42.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+        "mesh": 0,
+        "meshName": "Pillar"
+      },
+      "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "children": [
+        {
+          "id": "7f82e05b-b321-46ee-96c0-ad11b04e6396",
+          "name": "Base",
+          "position": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 1,
+            "meshName": "Pillar/Base"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
+        },
+        {
+          "id": "829def71-ec13-4cda-ac89-862705941e82",
+          "name": "Shaft",
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7,
+            4.2,
+            0.7
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 2,
+            "meshName": "Pillar/Shaft"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
+        },
+        {
+          "id": "9bf52f01-14b3-49b0-a71a-663092b66e08",
+          "name": "Capital",
+          "position": [
+            0.0,
+            4.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 3,
+            "meshName": "Pillar/Capital"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "6e0f9953-e181-35fb-946f-c32337f8ff8e"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+            "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+      "prefabLink": {
+        "asset": "asset:796bb0af-4a0b-45be-8854-dda7f219e9b6",
+        "base": {
+          "id": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+          "name": "Pillar",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 0,
+            "meshName": "Pillar"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [
+            {
+              "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
+              "name": "Base",
+              "position": [
+                0.0,
+                0.2,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 1,
+                "meshName": "Pillar/Base"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ec32d60d-c330-3770-8171-290c525f05d3",
+              "name": "Shaft",
+              "position": [
+                0.0,
+                2.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.7,
+                4.2,
+                0.7
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 2,
+                "meshName": "Pillar/Shaft"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6e0f9953-e181-35fb-946f-c32337f8ff8e",
+              "name": "Capital",
+              "position": [
+                0.0,
+                4.8,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 3,
+                "meshName": "Pillar/Capital"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6ce72115-7d31-4e29-a78b-02d9f641cbb5",
+      "name": "Room 3 lamp",
+      "position": [
+        -7.0,
+        0.0,
+        -53.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+        "mesh": 0,
+        "meshName": "Lamp"
+      },
+      "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+      "children": [
+        {
+          "id": "363e1054-bb6f-463e-929f-23f338ad6abe",
+          "name": "Post",
+          "position": [
+            0.0,
+            1.1,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.15,
+            2.2,
+            0.15
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 1,
+            "meshName": "Lamp/Post"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "76ed29a0-7485-3086-9e60-8260f903dcb6"
+        },
+        {
+          "id": "657b6157-e1b4-447e-bac9-6c5438445521",
+          "name": "Head",
+          "position": [
+            0.0,
+            2.35,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.5,
+            0.3,
+            0.5
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 2,
+            "meshName": "Lamp/Head"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "c3a54f75-a6f2-3e07-9299-615ce24ea335"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+            "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "7dd58997-a6df-3c3b-946f-f8b9f9cd7f94",
+      "prefabLink": {
+        "asset": "asset:05c5d592-68b5-4625-befd-a08af974aec9",
+        "base": {
+          "id": "7dd58997-a6df-3c3b-946f-f8b9f9cd7f94",
+          "name": "Lamp",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 0,
+            "meshName": "Lamp"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [
+            {
+              "id": "76ed29a0-7485-3086-9e60-8260f903dcb6",
+              "name": "Post",
+              "position": [
+                0.0,
+                1.1,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.15,
+                2.2,
+                0.15
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+                "mesh": 1,
+                "meshName": "Lamp/Post"
+              },
+              "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                    "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "c3a54f75-a6f2-3e07-9299-615ce24ea335",
+              "name": "Head",
+              "position": [
+                0.0,
+                2.35,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.5,
+                0.3,
+                0.5
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+                "mesh": 2,
+                "meshName": "Lamp/Head"
+              },
+              "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                    "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "59935825-e1a9-3685-a04e-86abdbecdffc",
+      "name": "Room 3 light",
+      "position": [
+        0.0,
+        5.0,
+        -48.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "settings": {
+            "color": [
+              1.0,
+              0.82,
+              0.6
+            ],
+            "intensity": 1.1,
+            "range": 24.0,
+            "lightKind": "point"
+          }
+        }
+      ]
+    },
+    {
+      "id": "62d33fca-3532-3e54-b03f-f5ad6691d072",
+      "name": "Room 4 floor",
+      "position": [
+        0.0,
+        -0.5,
+        -64.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        16.0,
+        1.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "c3d85f97-5fad-31e2-bea6-d04f0f0124d3",
+      "name": "Room 4 left wall",
+      "position": [
+        -8.0,
+        3.0,
+        -64.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "c69c9c55-8ee5-336f-bd3c-7aeda38ceee0",
+      "name": "Room 4 right wall",
+      "position": [
+        8.0,
+        3.0,
+        -64.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "0e01ca07-0a5c-3c2f-8ca8-b0a23693ae2b",
+      "name": "Room 4 ledge",
+      "position": [
+        0.0,
+        1.7,
+        -64.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        15.6,
+        3.4,
+        2.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "0c167f84-3e0c-3113-91d4-a35d235d4b32",
+      "name": "Room 4 crate A",
+      "position": [
+        -3.0,
+        0.6,
+        -59.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              1.0,
+              0.9,
+              0.8
+            ],
+            "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+            "normalTexture": "asset:1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
+        },
+        {
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "19602652-4cc4-3422-98ed-264079fad75f",
+      "name": "Room 4 crate B",
+      "position": [
+        0.0,
+        0.6,
+        -59.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              1.0,
+              0.9,
+              0.8
+            ],
+            "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+            "normalTexture": "asset:1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
+        },
+        {
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "7e8fb7ce-b326-3d18-a8b3-aaaff63c24dd",
+      "name": "Room 4 crate C",
+      "position": [
+        3.0,
+        0.6,
+        -59.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              1.0,
+              0.9,
+              0.8
+            ],
+            "texture": "asset:b92fcbdd-18a4-4eb3-a108-c6a55ee6e3f3",
+            "normalTexture": "asset:1e0f5dc3-754d-4bd2-881d-9d53f3eb5ce7",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
+        },
+        {
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "baf368c2-2f9a-3563-82f0-df55dbf2e444",
+      "name": "Room 4 checkpoint",
+      "position": [
+        0.0,
+        1.0,
+        -68.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.9,
+              0.72,
+              0.18
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "checkpoint",
+            "travel": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca0afe9a-2126-4173-b937-e3d99e76d908",
+      "name": "Room 4 pillar left",
+      "position": [
+        -7.0,
+        0.0,
+        -57.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+        "mesh": 0,
+        "meshName": "Pillar"
+      },
+      "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "children": [
+        {
+          "id": "7c076e61-e8eb-42d7-9d53-9ebe4bb6b3c3",
+          "name": "Base",
+          "position": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 1,
+            "meshName": "Pillar/Base"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
+        },
+        {
+          "id": "e6279550-b6f2-4ce3-9381-e5c62afa243b",
+          "name": "Shaft",
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7,
+            4.2,
+            0.7
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 2,
+            "meshName": "Pillar/Shaft"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
+        },
+        {
+          "id": "04634ac9-eb3d-430e-9eea-1984c3e68a45",
+          "name": "Capital",
+          "position": [
+            0.0,
+            4.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 3,
+            "meshName": "Pillar/Capital"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "6e0f9953-e181-35fb-946f-c32337f8ff8e"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+            "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+      "prefabLink": {
+        "asset": "asset:796bb0af-4a0b-45be-8854-dda7f219e9b6",
+        "base": {
+          "id": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+          "name": "Pillar",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 0,
+            "meshName": "Pillar"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [
+            {
+              "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
+              "name": "Base",
+              "position": [
+                0.0,
+                0.2,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 1,
+                "meshName": "Pillar/Base"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ec32d60d-c330-3770-8171-290c525f05d3",
+              "name": "Shaft",
+              "position": [
+                0.0,
+                2.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.7,
+                4.2,
+                0.7
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 2,
+                "meshName": "Pillar/Shaft"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6e0f9953-e181-35fb-946f-c32337f8ff8e",
+              "name": "Capital",
+              "position": [
+                0.0,
+                4.8,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 3,
+                "meshName": "Pillar/Capital"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fa8804bb-35d7-4208-a1c0-859b6dabd9f1",
+      "name": "Room 4 pillar right",
+      "position": [
+        7.0,
+        0.0,
+        -57.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+        "mesh": 0,
+        "meshName": "Pillar"
+      },
+      "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "children": [
+        {
+          "id": "1dbc26f5-053e-4c14-8ed8-afedb45c2c8e",
+          "name": "Base",
+          "position": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 1,
+            "meshName": "Pillar/Base"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
+        },
+        {
+          "id": "b0181f51-edfb-4bae-8ad5-c6b19365194b",
+          "name": "Shaft",
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7,
+            4.2,
+            0.7
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 2,
+            "meshName": "Pillar/Shaft"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
+        },
+        {
+          "id": "7b9c8b43-81fc-4f38-b430-6365f2685e8e",
+          "name": "Capital",
+          "position": [
+            0.0,
+            4.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 3,
+            "meshName": "Pillar/Capital"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "6e0f9953-e181-35fb-946f-c32337f8ff8e"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+            "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+      "prefabLink": {
+        "asset": "asset:796bb0af-4a0b-45be-8854-dda7f219e9b6",
+        "base": {
+          "id": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+          "name": "Pillar",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 0,
+            "meshName": "Pillar"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [
+            {
+              "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
+              "name": "Base",
+              "position": [
+                0.0,
+                0.2,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 1,
+                "meshName": "Pillar/Base"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ec32d60d-c330-3770-8171-290c525f05d3",
+              "name": "Shaft",
+              "position": [
+                0.0,
+                2.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.7,
+                4.2,
+                0.7
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 2,
+                "meshName": "Pillar/Shaft"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6e0f9953-e181-35fb-946f-c32337f8ff8e",
+              "name": "Capital",
+              "position": [
+                0.0,
+                4.8,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 3,
+                "meshName": "Pillar/Capital"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ac8666d2-d900-48ce-a1bd-98d8fdb2a6c2",
+      "name": "Room 4 crate pile",
+      "position": [
+        -6.0,
+        0.0,
+        -69.0
+      ],
+      "rotation": [
+        0.0,
+        20.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+        "mesh": 0,
+        "meshName": "Pile"
+      },
+      "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+      "children": [
+        {
+          "id": "76da8c37-74fd-4c69-814b-35b6ae5cc241",
+          "name": "Bottom left",
+          "position": [
+            -0.55,
+            0.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 1,
+            "meshName": "Pile/Bottom left"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "208540bc-d60d-3f7b-b8c9-5d3e572e1bc0"
+        },
+        {
+          "id": "d1d06541-0d0a-4aee-ad28-ffabaa959a30",
+          "name": "Bottom right",
+          "position": [
+            0.55,
+            0.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 2,
+            "meshName": "Pile/Bottom right"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "22148f42-6a9f-3a51-962e-c1aaebf244ea"
+        },
+        {
+          "id": "4902f886-8444-40d0-95a3-99b5dc77d4c8",
+          "name": "Top",
+          "position": [
+            0.0,
+            1.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 3,
+            "meshName": "Pile/Top"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "35d9fb62-7010-38aa-8d5f-98f9f5573fb5"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+            "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "241a2c1a-a012-3eea-ba1a-91d13ac10bb9",
+      "prefabLink": {
+        "asset": "asset:1ac48ac0-5be8-4e6d-99de-04a7f4d50096",
+        "base": {
+          "id": "241a2c1a-a012-3eea-ba1a-91d13ac10bb9",
+          "name": "Pile",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+            "mesh": 0,
+            "meshName": "Pile"
+          },
+          "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+          "children": [
+            {
+              "id": "208540bc-d60d-3f7b-b8c9-5d3e572e1bc0",
+              "name": "Bottom left",
+              "position": [
+                -0.55,
+                0.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+                "mesh": 1,
+                "meshName": "Pile/Bottom left"
+              },
+              "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                    "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "22148f42-6a9f-3a51-962e-c1aaebf244ea",
+              "name": "Bottom right",
+              "position": [
+                0.55,
+                0.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+                "mesh": 2,
+                "meshName": "Pile/Bottom right"
+              },
+              "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                    "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "35d9fb62-7010-38aa-8d5f-98f9f5573fb5",
+              "name": "Top",
+              "position": [
+                0.0,
+                1.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:abcb0954-4c0d-4257-91c8-73173c0eb5ac",
+                "mesh": 3,
+                "meshName": "Pile/Top"
+              },
+              "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                    "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
+                "normalTexture": "asset:aaa2a628-d08a-4c0d-900f-685775732efd",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7315180c-e32e-3c09-a675-de70a1d4e63c",
+      "name": "Room 4 light",
+      "position": [
+        0.0,
+        5.0,
+        -62.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "settings": {
+            "color": [
+              1.0,
+              0.82,
+              0.6
+            ],
+            "intensity": 1.1,
+            "range": 24.0,
+            "lightKind": "point"
+          }
+        }
+      ]
+    },
+    {
+      "id": "5cfda2e9-e074-31fd-be76-efd112ddc196",
+      "name": "Room 5 floor",
+      "position": [
+        0.0,
+        -0.5,
+        -80.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        16.0,
+        1.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "66850e43-43ea-3dd3-9c6a-39b60d7517af",
+      "name": "Room 5 left wall",
+      "position": [
+        -8.0,
+        3.0,
+        -80.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "c6ea93ce-aa88-3651-9077-33e15fce30b8",
+      "name": "Room 5 right wall",
+      "position": [
+        8.0,
+        3.0,
+        -80.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4,
+        6.0,
+        16.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "bda65164-c2b1-3fde-8263-4eccba45c5fa",
+      "name": "Room 5 back wall",
+      "position": [
+        0.0,
+        3.0,
+        -88.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        16.0,
+        6.0,
+        0.4
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "48021b83-6dc2-3fb1-a6e6-5ffeb76d89eb",
+      "name": "Room 5 deck A",
+      "position": [
+        -5.4,
+        1.2,
+        -82.4
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        4.8,
+        2.4,
+        10.8
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "72942cda-4886-3f02-9ccd-a5fd16c3ef58",
+      "name": "Room 5 ramp",
+      "position": [
+        -5.4,
+        1.2,
+        -74.5
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": [
+        5.0,
+        2.4,
+        4.8
+      ],
+      "geometry": {
+        "type": "wedge"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.8,
+              0.62,
+              0.3
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "ramp",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "dc42b208-2409-3263-89b0-3389c9b45bb3",
+      "name": "Room 5 deck B",
+      "position": [
+        6.4,
+        1.2,
+        -83.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.8,
+        2.4,
+        7.8
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.82,
+              0.8,
+              0.76
+            ],
+            "texture": "asset:c31cbcd3-f7e0-4f0b-9484-eed4ca0fb544",
+            "normalTexture": "asset:01f4b26f-1c79-4d5e-9a1e-d8d187684303",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "c3e3da05-5e06-3c4f-967e-05685af39c37",
+      "name": "Room 5 platform",
+      "position": [
+        -1.5,
+        2.25,
+        -82.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.0,
+        0.3,
+        4.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.3,
+              0.55,
+              0.85
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "kinematic",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "movingPlatform",
+            "travel": 5.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "bde406ef-30ae-3f70-afd3-4b8755f4dda3",
+      "name": "Final exit",
+      "position": [
+        6.4,
+        3.4,
+        -84.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "geometry": {
+        "type": "cube"
+      },
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.12,
+              0.58,
+              0.85
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "exit",
+            "travel": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "69dc8f19-a171-49e0-a6fc-a5495ffed717",
+      "name": "Room 5 pillar",
+      "position": [
+        7.0,
+        0.0,
+        -74.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+        "mesh": 0,
+        "meshName": "Pillar"
+      },
+      "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+      "children": [
+        {
+          "id": "21c118c8-9528-47c8-816b-0ed45b72b9c1",
+          "name": "Base",
+          "position": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 1,
+            "meshName": "Pillar/Base"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
+        },
+        {
+          "id": "b4a64364-4c4f-4ad7-ad23-232ce9aa1e6d",
+          "name": "Shaft",
+          "position": [
+            0.0,
+            2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.7,
+            4.2,
+            0.7
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 2,
+            "meshName": "Pillar/Shaft"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
+        },
+        {
+          "id": "60ff8db7-e905-4462-a3ca-675959ddaa1a",
+          "name": "Capital",
+          "position": [
+            0.0,
+            4.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.1,
+            0.4,
+            1.1
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 3,
+            "meshName": "Pillar/Capital"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "6e0f9953-e181-35fb-946f-c32337f8ff8e"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+            "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+      "prefabLink": {
+        "asset": "asset:796bb0af-4a0b-45be-8854-dda7f219e9b6",
+        "base": {
+          "id": "5d7fb1e5-43bb-3529-ab57-dff01de23b99",
+          "name": "Pillar",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+            "mesh": 0,
+            "meshName": "Pillar"
+          },
+          "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+          "children": [
+            {
+              "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
+              "name": "Base",
+              "position": [
+                0.0,
+                0.2,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 1,
+                "meshName": "Pillar/Base"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ec32d60d-c330-3770-8171-290c525f05d3",
+              "name": "Shaft",
+              "position": [
+                0.0,
+                2.5,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.7,
+                4.2,
+                0.7
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 2,
+                "meshName": "Pillar/Shaft"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "6e0f9953-e181-35fb-946f-c32337f8ff8e",
+              "name": "Capital",
+              "position": [
+                0.0,
+                4.8,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.1,
+                0.4,
+                1.1
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:2ae53827-277c-4103-b47c-5d34dce7894f",
+                "mesh": 3,
+                "meshName": "Pillar/Capital"
+              },
+              "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                    "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
+                "normalTexture": "asset:223dc464-ac0a-4cf4-ab55-2dde21be6126",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "42149224-f24c-4024-9f15-21b51bf0cef4",
+      "name": "Room 5 lamp",
+      "position": [
+        2.0,
+        0.0,
+        -74.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "geometry": {
+        "type": "model",
+        "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+        "mesh": 0,
+        "meshName": "Lamp"
+      },
+      "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+      "children": [
+        {
+          "id": "9ed155f5-7e8d-4733-bfa2-8a41e9b21c3d",
+          "name": "Post",
+          "position": [
+            0.0,
+            1.1,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.15,
+            2.2,
+            0.15
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 1,
+            "meshName": "Lamp/Post"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "76ed29a0-7485-3086-9e60-8260f903dcb6"
+        },
+        {
+          "id": "6a26fec2-bd37-46ea-a746-71cc1ff417c1",
+          "name": "Head",
+          "position": [
+            0.0,
+            2.35,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.5,
+            0.3,
+            0.5
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 2,
+            "meshName": "Lamp/Head"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ],
+          "prefabSourceId": "c3a54f75-a6f2-3e07-9299-615ce24ea335"
+        }
+      ],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.99999994,
+              0.99999994,
+              0.99999994
+            ],
+            "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+            "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
+        }
+      ],
+      "prefabSourceId": "7dd58997-a6df-3c3b-946f-f8b9f9cd7f94",
+      "prefabLink": {
+        "asset": "asset:05c5d592-68b5-4625-befd-a08af974aec9",
+        "base": {
+          "id": "7dd58997-a6df-3c3b-946f-f8b9f9cd7f94",
+          "name": "Lamp",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "geometry": {
+            "type": "model",
+            "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+            "mesh": 0,
+            "meshName": "Lamp"
+          },
+          "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+          "children": [
+            {
+              "id": "76ed29a0-7485-3086-9e60-8260f903dcb6",
+              "name": "Post",
+              "position": [
+                0.0,
+                1.1,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.15,
+                2.2,
+                0.15
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+                "mesh": 1,
+                "meshName": "Lamp/Post"
+              },
+              "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                    "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            },
+            {
+              "id": "c3a54f75-a6f2-3e07-9299-615ce24ea335",
+              "name": "Head",
+              "position": [
+                0.0,
+                2.35,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                0.5,
+                0.3,
+                0.5
+              ],
+              "geometry": {
+                "type": "model",
+                "path": "asset:8b7d816d-53a8-4c0e-a30b-9fc0bbe342a6",
+                "mesh": 2,
+                "meshName": "Lamp/Head"
+              },
+              "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+              "children": [],
+              "components": [
+                {
+                  "type": "meshRenderer",
+                  "settings": {
+                    "color": [
+                      0.99999994,
+                      0.99999994,
+                      0.99999994
+                    ],
+                    "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                    "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                    "specular": 0.3,
+                    "shininess": 32.0
+                  }
+                },
+                {
+                  "type": "collider",
+                  "settings": {
+                    "center": [
+                      0.0,
+                      0.0,
+                      0.0
+                    ],
+                    "halfExtents": [
+                      0.5,
+                      0.5,
+                      0.5
+                    ],
+                    "shape": "box",
+                    "layer": 1,
+                    "mask": -1
+                  }
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": "meshRenderer",
+              "settings": {
+                "color": [
+                  0.99999994,
+                  0.99999994,
+                  0.99999994
+                ],
+                "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
+                "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
+                "specular": 0.3,
+                "shininess": 32.0
+              }
+            },
+            {
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "2657ac9b-fd10-3440-aaa2-1af722554c4d",
+      "name": "Room 5 light",
+      "position": [
+        0.0,
+        5.5,
+        -80.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "settings": {
+            "color": [
+              1.0,
+              0.82,
+              0.6
+            ],
+            "intensity": 1.1,
+            "range": 24.0,
+            "lightKind": "point"
+          }
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "spawn": [
+      0.0,
+      1.8,
+      -41.0
+    ],
+    "shadows": true,
+    "shadowResolution": 2048,
+    "shadowBias": 0.002,
+    "shadowExtent": 50.0,
+    "objectives": [
+      {
+        "text": "Room 3: throw a crate over the fence onto the plate.",
+        "doorId": "760639c6-b888-3feb-a522-ab47e82e93cd",
+        "checkpointId": "137d1364-09ba-3e56-b174-666cf07fb493"
+      },
+      {
+        "text": "Room 4: stack crates to climb onto the ledge.",
+        "checkpointId": "baf368c2-2f9a-3563-82f0-df55dbf2e444"
+      },
+      {
+        "text": "Room 5: ride the platform to the blue exit."
+      }
+    ],
+    "exitText": "All gates are open. Reach the blue exit.",
+    "completionText": "All rooms complete!",
+    "player": {
+      "radius": 0.25,
+      "height": 1.8,
+      "eyeHeight": 1.6,
+      "walkSpeed": 5.0,
+      "jumpSpeed": 8.0,
+      "slopeLimitDegrees": 45.0,
+      "stepHeight": 0.35,
+      "snapDistance": 0.4,
+      "coyoteSeconds": 0.1,
+      "pushSpeed": 4.0
+    },
+    "fogEnabled": true,
+    "fogColor": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "fogStart": 22.0,
+    "fogEnd": 75.0
+  }
+}

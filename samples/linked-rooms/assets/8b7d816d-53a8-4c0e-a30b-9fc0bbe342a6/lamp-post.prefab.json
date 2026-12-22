@@ -26,7 +26,6 @@
         "meshName": "Lamp"
       },
       "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
-      "useGravity": false,
       "children": [
         {
           "id": "76ed29a0-7485-3086-9e60-8260f903dcb6",
@@ -53,7 +52,6 @@
             "meshName": "Lamp/Post"
           },
           "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
-          "useGravity": false,
           "children": [],
           "components": [
             {
@@ -115,7 +113,6 @@
             "meshName": "Lamp/Head"
           },
           "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
-          "useGravity": false,
           "children": [],
           "components": [
             {

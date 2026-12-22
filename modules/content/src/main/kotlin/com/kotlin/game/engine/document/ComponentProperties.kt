@@ -3,7 +3,7 @@ package com.kotlin.game.engine.document
 import com.kotlin.game.engine.scene.ComponentFile
 import com.kotlin.game.engine.scene.ComponentTypes
 
-/** Stable serialized property names used for component overrides. Add migration when renaming one. */
+/** Stable serialized property names used for component overrides. Renaming one needs the shipped files converted. */
 object ComponentProperties {
     private val keysByType =
         mapOf(

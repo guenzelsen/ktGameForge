@@ -16,6 +16,7 @@ object ProjectFiles {
     const val MODEL = "model"
     const val TEXTURE = "texture"
     const val PREFAB = "prefab"
+    private const val FIRST_LEVEL = "$SCENES_DIRECTORY/main.scene.json"
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
     /** Creates a blank portable project without replacing an existing project document. */
@@ -24,7 +25,7 @@ object ProjectFiles {
         require(!Files.exists(location.resolve(FILE_NAME))) { "Project already exists at $location" }
         Files.createDirectories(location.resolve(ASSETS_DIRECTORY))
         Files.createDirectories(location.resolve(SCENES_DIRECTORY))
-        val project = Project(location, ProjectFile())
+        val project = Project(location, ProjectFile(id = UUID.randomUUID().toString(), levels = listOf(FIRST_LEVEL)))
         project.save()
         SceneFiles.write(project.startupScene, SceneFile())
         return project
@@ -43,15 +44,27 @@ object ProjectFiles {
                 throw IllegalArgumentException("Could not read project '$document': ${error.message}", error)
             }
         requireNotNull(file) { "Empty project document" }
-        validate(file)
+        try {
+            validate(file)
+        } catch (error: NullPointerException) {
+            throw IllegalArgumentException("Project contains null for a required field", error)
+        }
         return Project(root, file)
     }
 
     /** Validates IDs and paths before project data is used or written. */
     fun validate(file: ProjectFile) {
         require(file.version == ProjectFile.CURRENT_VERSION) { "Unsupported project version ${file.version}" }
-        require(file.startupScene.startsWith("$SCENES_DIRECTORY/")) { "Startup scene must be in scenes/" }
-        SceneFiles.assetPath(file.startupScene)
+        require(runCatching { UUID.fromString(file.id) }.isSuccess) { "Project needs a valid id" }
+        // Gson stores an explicit null despite the declared type.
+        @Suppress("USELESS_CAST")
+        requireNotNull(file.title as String?) { "Project title is null" }
+        require(file.levels.isNotEmpty()) { "Project needs at least one level" }
+        require(file.levels.distinct().size == file.levels.size) { "A scene is listed as a level twice" }
+        file.levels.forEach {
+            require(it.startsWith("$SCENES_DIRECTORY/")) { "Level '$it' must be in scenes/" }
+            SceneFiles.assetPath(it)
+        }
         val ids = HashSet<String>()
         val paths = HashSet<String>()
         file.assets.forEach { asset ->
@@ -63,13 +76,17 @@ object ProjectFiles {
             SceneFiles.assetPath(asset.path)
             SceneFiles.assetPath(asset.source)
             require(paths.add(asset.path)) { "Duplicate asset path ${asset.path}" }
+            require(asset.type != MODEL || asset.meshNames.isNotEmpty()) { "Model ${asset.name} has no mesh names" }
             require(asset.meshNames.distinct().size == asset.meshNames.size) { "Ambiguous mesh names in ${asset.name}" }
             if (asset.type == MODEL && ModelDependencies.isGltf(asset.path)) ModelImportOptions.from(asset.settings)
         }
     }
 
-    internal fun write(project: Project) {
-        validate(project.file)
-        AtomicFiles.write(project.root.resolve(FILE_NAME), gson.toJson(project.file))
+    internal fun write(
+        root: Path,
+        file: ProjectFile,
+    ) {
+        validate(file)
+        AtomicFiles.write(root.resolve(FILE_NAME), gson.toJson(file))
     }
 }

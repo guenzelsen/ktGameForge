@@ -45,6 +45,28 @@ class GameFlowTest {
     }
 
     @Test
+    fun `completion leads to the level screen while levels remain`() {
+        val flow = GameFlow().also { it.play() }
+        flow.update(escapePressed = false, completed = true, hasNextLevel = true)
+        assertEquals(GameScreen.LEVEL_COMPLETE, flow.screen)
+        assertFalse(flow.running)
+    }
+
+    @Test
+    fun `cancelling a new game returns to the screen that asked`() {
+        val flow = GameFlow()
+        flow.confirmNewGame()
+        assertEquals(GameScreen.CONFIRM_NEW_GAME, flow.screen)
+        flow.cancelNewGame()
+        assertEquals(GameScreen.TITLE, flow.screen)
+        flow.play()
+        flow.pause()
+        flow.confirmNewGame()
+        flow.update(escapePressed = true, completed = false)
+        assertEquals(GameScreen.PAUSED, flow.screen)
+    }
+
+    @Test
     fun `pause only applies to a running game`() {
         val flow = GameFlow()
         flow.pause()

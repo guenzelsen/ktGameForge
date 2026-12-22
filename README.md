@@ -15,9 +15,9 @@ The bundled sample scene and its assets load from the application classpath, so 
 
 Use **New Project** in Scene Hierarchy to create a folder with `project.json`, `assets/`, and `scenes/main.scene.json`. **Open Project** accepts the folder or its `project.json`. The Assets panel imports OBJ files and PNG/JPEG textures using an absolute source path. An OBJ import copies its referenced MTL files and diffuse textures into the project. Missing dependencies and unsupported MTL texture options are reported. Each import receives its own asset folder, so identical source filenames can coexist. Search and Type filter the project catalog; select a model for a wireframe preview and insertion, or a texture for a thumbnail and assignment. Rename asset changes its catalog display name while preserving the stable ID. Edit a copied file inside `assets/`, then select **Reimport** to refresh it; failed reimport leaves the previous live resource in place. Multiple unnamed or identically named meshes cannot be imported because their scene references would be ambiguous.
 
-Open a relocated project with `--project=/absolute/path/to/project-folder` from an installed distribution, or use Open Project in the editor. `--scene` can override the project's startup scene. Project scenes store `asset:<UUID>` references; older bundled paths remain valid. Save the scene after inserting assets. The project folder contains the files needed to move and reopen it.
+Open a relocated project with `--project=/absolute/path/to/project-folder` from an installed distribution, or use Open Project in the editor. `--scene` can override the project's startup scene. Project scenes store `asset:<UUID>` references; bundled classpath paths also work. Save the scene after inserting assets. The project folder contains the files needed to move and reopen it.
 
-Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, prefab files, and OBJ dependencies. Export copies the startup scene and its required catalog assets and model dependencies to a new folder, with `PLAY.txt` launch instructions. The command-line equivalent is `bin/kotlin-game-engine --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
+Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, prefab files, and OBJ dependencies. Export copies every level and their required catalog assets and model dependencies to a new folder, with `PLAY.txt` launch instructions. The command-line equivalent is `bin/kotlin-game-engine --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
@@ -59,7 +59,15 @@ Play starts a scene snapshot with the player at the saved Player spawn position 
 - `E`: pick up or drop an explicitly interactable dynamic body within four units ahead of the camera.
 - Left mouse button: throw a held object.
 
-In the standalone game (`--game`) the title screen starts play, `Escape` opens the pause menu (resume, restart from the last checkpoint, restart the game, quit), and a completion screen follows the last exit. The menus list the current key bindings.
+In the standalone game (`--game`) the title screen starts play, `Escape` opens the pause menu (resume, restart from the last checkpoint, restart the level, new game, quit), a level-complete screen leads to the next level, and a completion screen follows the last exit. The menus list the current key bindings.
+
+## Levels and saved progress
+
+While the engine is in development, file formats change without backward compatibility: a project, scene or prefab in an older format is rejected with an error and left untouched.
+
+A project plays its levels in order. Set the game title and the level order in the editor under **File → Project settings**; a level is any scene saved in the project's `scenes/` folder.
+
+The game saves the current level and the last checkpoint to `~/.kotlin-graphic-engine/saves/<project ID>.json`. The title screen then offers **Continue** and **New game**, and finishing the last level removes the save. Crates and other objects are not saved: the level is rebuilt from its scene, as a checkpoint restart does. The editor, smoke runs, and runs with `--scene` neither read nor write saves.
 
 For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-benchmark"`.
 
@@ -69,7 +77,7 @@ For editor layout checks, add `--window=1280x720` or `--window=1920x1080` and op
 
 ## Play the linked rooms sample
 
-The distribution includes `samples/linked-rooms`. Open it with `bin/kotlin-game-engine --editor --project=/path/to/samples/linked-rooms`, or start the game with `--game --project=/path/to/samples/linked-rooms`. Two linked room prefabs each contain an independent crate, plate, and gate. Move each crate onto its plate, cross the gold checkpoint after room 1, then reach the blue exit after room 2. **Restart at checkpoint** rebuilds all puzzle objects from the startup scene and places the player at the checkpoint. A full restart before reaching it uses the original spawn. The project uses an imported textured OBJ panel and can be exported through the editor or command line.
+The distribution includes `samples/linked-rooms`. Open it with `bin/kotlin-game-engine --editor --project=/path/to/samples/linked-rooms`, or start the game with `--game --project=/path/to/samples/linked-rooms`. Level 1 has two linked room prefabs, each with an independent crate, plate, and gate, and a gold checkpoint after room 1; level 2 has three rooms with a throw over a fence, a crate stack, and a moving platform. **Restart** rebuilds the puzzle objects from the level's scene and places the player at the last checkpoint. The project uses an imported textured OBJ panel and can be exported through the editor or command line.
 
 ## Play the pressure-plate demo
 

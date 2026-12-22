@@ -69,7 +69,7 @@ object Prefabs {
         fun clone(obj: ObjectFile): ObjectFile =
             obj.copy(
                 id = ids.getValue(obj.id),
-                components = obj.components?.map { ComponentReferences.remap(it, ids) },
+                components = obj.components.map { ComponentReferences.remap(it, ids) },
                 children = obj.children.map(::clone),
                 prefabSourceId = if (asset == null) null else obj.id,
                 prefabLink = if (asset != null && obj.id == source.id) PrefabLink(asset, source) else null,
@@ -91,7 +91,7 @@ object Prefabs {
                 id = ids.getValue(obj.id),
                 prefabSourceId = obj.id,
                 prefabLink = if (obj.id == link.base.id) link else null,
-                components = obj.components?.map { ComponentReferences.remap(it, ids) },
+                components = obj.components.map { ComponentReferences.remap(it, ids) },
                 children = obj.children.map(::reset),
             )
         return refresh(reset(link.base), file)
@@ -107,7 +107,7 @@ object Prefabs {
                 id = ids[obj.id] ?: UUID.randomUUID().toString(),
                 prefabSourceId = null,
                 prefabLink = null,
-                components = obj.components?.map { ComponentReferences.remap(it, ids) },
+                components = obj.components.map { ComponentReferences.remap(it, ids) },
                 children = obj.children.map(::convert),
             )
         return convert(root)
@@ -136,8 +136,8 @@ object Prefabs {
             val a = gson.toJsonTree(current).asJsonObject
             val b = gson.toJsonTree(source).asJsonObject
             objectProperties.forEach { key -> if (a.get(key) != b.get(key)) paths += "${source.id}/$key" }
-            val oldComponents = source.components.orEmpty().associateBy { it.type }
-            val liveComponents = current.components.orEmpty().associateBy { it.type }
+            val oldComponents = source.components.associateBy { it.type }
+            val liveComponents = current.components.associateBy { it.type }
             (oldComponents.keys + liveComponents.keys).forEach { type ->
                 val old = oldComponents[type]
                 val live = liveComponents[type]
@@ -184,9 +184,9 @@ object Prefabs {
                     conflicts += "$id/$key"
                 }
             }
-            val beforeComponents = before.components.orEmpty().associateBy { it.type }
-            val liveComponents = live.components.orEmpty().associateBy { it.type }
-            val afterComponents = after.components.orEmpty().associateBy { it.type }
+            val beforeComponents = before.components.associateBy { it.type }
+            val liveComponents = live.components.associateBy { it.type }
+            val afterComponents = after.components.associateBy { it.type }
             beforeComponents.forEach { (type, oldComponent) ->
                 val liveComponent = liveComponents[type] ?: return@forEach
                 val afterComponent = afterComponents[type] ?: return@forEach
@@ -235,7 +235,7 @@ object Prefabs {
                 next.copy(
                     id = ids.getValue(next.id),
                     prefabSourceId = next.id,
-                    components = next.components?.map { ComponentReferences.remap(it, ids) },
+                    components = next.components.map { ComponentReferences.remap(it, ids) },
                 )
             if (before == null ||
                 current == null
@@ -250,9 +250,9 @@ object Prefabs {
                     merged.add(key, liveObject.get(key)?.deepCopy())
                 }
             }
-            val oldComponents = before.components.orEmpty().associateBy { it.type }
-            val currentComponents = current.components.orEmpty().associateBy { it.type }
-            val nextComponents = fresh.components.orEmpty().associateBy { it.type }
+            val oldComponents = before.components.associateBy { it.type }
+            val currentComponents = current.components.associateBy { it.type }
+            val nextComponents = fresh.components.associateBy { it.type }
             val output = mutableListOf<ComponentFile>()
             nextComponents.forEach { (type, newComponent) ->
                 val oldComponent = oldComponents[type]

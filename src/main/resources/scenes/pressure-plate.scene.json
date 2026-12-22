@@ -5,41 +5,61 @@
       "id": "ff90b18b-ee85-57ea-8bac-38c4b3c2f7ea",
       "name": "Floor",
       "position": [
-        0,
+        0.0,
         -0.5,
-        0
+        0.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        16,
-        1,
-        24
+        16.0,
+        1.0,
+        24.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.32,
-            0.38,
-            0.45
-          ]
+          "settings": {
+            "color": [
+              0.32,
+              0.38,
+              0.45
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -47,45 +67,68 @@
       "id": "91928a00-6e4c-5ba7-a881-26427b50af81",
       "name": "Crate",
       "position": [
-        -1,
+        -1.0,
         0.6,
-        3
+        3.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": true,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.65,
-            0.32,
-            0.12
-          ],
-          "texture": "textures/texture.png"
+          "settings": {
+            "color": [
+              0.65,
+              0.32,
+              0.12
+            ],
+            "texture": "textures/texture.png",
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "dynamic",
-          "gravity": true
+          "settings": {
+            "body": "dynamic",
+            "gravity": true
+          }
         },
         {
-          "type": "interactable"
+          "type": "interactable",
+          "settings": {
+            "distance": 4.0
+          }
         }
       ]
     },
@@ -93,51 +136,69 @@
       "id": "c59d4b39-4fb5-5a4d-8c34-62cc49039ad4",
       "name": "Plate",
       "position": [
-        2,
+        2.0,
         0.12,
-        0
+        0.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        2,
+        2.0,
         0.24,
-        2
+        2.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.2,
-            0.65,
-            0.25
-          ]
+          "settings": {
+            "color": [
+              0.2,
+              0.65,
+              0.25
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
           "type": "collider",
-          "halfExtents": [
-            0.5,
-            2,
-            0.5
-          ]
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              2.0,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "trigger",
-          "gravity": false
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
         },
         {
           "type": "behavior",
-          "behavior": "pressurePlate",
-          "target": "1a4d600f-fdf5-5d43-99bb-340f7de1351e"
+          "settings": {
+            "behavior": "pressurePlate",
+            "target": "1a4d600f-fdf5-5d43-99bb-340f7de1351e",
+            "travel": 3.0
+          }
         }
       ]
     },
@@ -145,46 +206,68 @@
       "id": "1a4d600f-fdf5-5d43-99bb-340f7de1351e",
       "name": "Door",
       "position": [
-        0,
+        0.0,
         1.5,
-        -5
+        -5.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        3,
-        3,
+        3.0,
+        3.0,
         0.5
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.55,
-            0.18,
-            0.12
-          ]
+          "settings": {
+            "color": [
+              0.55,
+              0.18,
+              0.12
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "kinematic",
-          "gravity": false
+          "settings": {
+            "body": "kinematic",
+            "gravity": false
+          }
         },
         {
           "type": "behavior",
-          "behavior": "door",
-          "travel": 3.5
+          "settings": {
+            "behavior": "door",
+            "travel": 3.5
+          }
         }
       ]
     },
@@ -192,45 +275,68 @@
       "id": "1515ac41-e0f6-540a-a444-5ba92d50c6ab",
       "name": "Exit",
       "position": [
-        0,
-        1,
-        -9
+        0.0,
+        1.0,
+        -9.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        2,
-        2,
-        2
+        2.0,
+        2.0,
+        2.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.15,
-            0.55,
-            0.7
-          ]
+          "settings": {
+            "color": [
+              0.15,
+              0.55,
+              0.7
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "trigger",
-          "gravity": false
+          "settings": {
+            "body": "trigger",
+            "gravity": false
+          }
         },
         {
           "type": "behavior",
-          "behavior": "exit"
+          "settings": {
+            "behavior": "exit",
+            "travel": 3.0
+          }
         }
       ]
     },
@@ -238,41 +344,61 @@
       "id": "2c8f2c60-6021-56cd-af43-b5af4d9f0516",
       "name": "Left wall",
       "position": [
-        -8,
+        -8.0,
         1.5,
-        0
+        0.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
         0.5,
-        3,
-        24
+        3.0,
+        24.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -280,41 +406,61 @@
       "id": "45f3ec75-822e-53af-b53e-c5a3dace75e5",
       "name": "Right wall",
       "position": [
-        8,
+        8.0,
         1.5,
-        0
+        0.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
         0.5,
-        3,
-        24
+        3.0,
+        24.0
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -322,41 +468,61 @@
       "id": "e0018d1b-7202-568d-bb28-cc8da3fa5690",
       "name": "Back wall",
       "position": [
-        0,
+        0.0,
         1.5,
-        -12
+        -12.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        16,
-        3,
+        16.0,
+        3.0,
         0.5
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -364,41 +530,61 @@
       "id": "68a14978-18ee-53c6-b90b-03ce7abd7067",
       "name": "Front wall",
       "position": [
-        0,
+        0.0,
         1.5,
-        12
+        12.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        16,
-        3,
+        16.0,
+        3.0,
         0.5
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -408,39 +594,59 @@
       "position": [
         -4.75,
         1.5,
-        -5
+        -5.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
         6.5,
-        3,
+        3.0,
         0.5
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -450,39 +656,59 @@
       "position": [
         4.75,
         1.5,
-        -5
+        -5.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
         6.5,
-        3,
+        3.0,
         0.5
       ],
       "geometry": {
         "type": "cube"
       },
-      "useGravity": false,
       "children": [],
       "components": [
         {
           "type": "meshRenderer",
-          "color": [
-            0.45,
-            0.48,
-            0.52
-          ]
+          "settings": {
+            "color": [
+              0.45,
+              0.48,
+              0.52
+            ],
+            "specular": 0.3,
+            "shininess": 32.0
+          }
         },
         {
-          "type": "collider"
+          "type": "collider",
+          "settings": {
+            "center": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "halfExtents": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "shape": "box",
+            "layer": 1,
+            "mask": -1
+          }
         },
         {
           "type": "rigidBody",
-          "body": "static",
-          "gravity": false
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
         }
       ]
     },
@@ -490,31 +716,34 @@
       "id": "238546ac-e8b5-5b20-8907-a00ed9b650d7",
       "name": "Sun",
       "position": [
-        0,
-        10,
-        0
+        0.0,
+        10.0,
+        0.0
       ],
       "rotation": [
-        -55,
-        -30,
-        0
+        -55.0,
+        -30.0,
+        0.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
       "children": [],
       "components": [
         {
           "type": "light",
-          "lightKind": "directional",
-          "intensity": 0.85,
-          "color": [
-            1,
-            0.94,
-            0.82
-          ]
+          "settings": {
+            "color": [
+              1.0,
+              0.94,
+              0.82
+            ],
+            "intensity": 0.85,
+            "range": 20.0,
+            "lightKind": "directional"
+          }
         }
       ]
     },
@@ -522,44 +751,70 @@
       "id": "ca3c880a-f148-5b58-8139-5b06dae4aae6",
       "name": "Lamp",
       "position": [
-        2,
-        3,
-        1
+        2.0,
+        3.0,
+        1.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
       "children": [],
       "components": [
         {
           "type": "light",
-          "intensity": 2,
-          "range": 9,
-          "color": [
-            0.4,
-            0.65,
-            1
-          ]
+          "settings": {
+            "color": [
+              0.4,
+              0.65,
+              1.0
+            ],
+            "intensity": 2.0,
+            "range": 9.0,
+            "lightKind": "point"
+          }
         }
       ]
     }
   ],
   "settings": {
     "spawn": [
-      0,
+      0.0,
       1.8,
-      6
+      6.0
     ],
     "shadows": true,
     "shadowResolution": 2048,
     "shadowBias": 0.002,
-    "shadowExtent": 25
+    "shadowExtent": 25.0,
+    "objectives": [],
+    "exitText": "Reach the blue exit.",
+    "completionText": "Level complete!",
+    "player": {
+      "radius": 0.25,
+      "height": 1.8,
+      "eyeHeight": 1.6,
+      "walkSpeed": 5.0,
+      "jumpSpeed": 8.0,
+      "slopeLimitDegrees": 45.0,
+      "stepHeight": 0.35,
+      "snapDistance": 0.4,
+      "coyoteSeconds": 0.1,
+      "pushSpeed": 4.0
+    },
+    "fogEnabled": false,
+    "fogColor": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "fogStart": 18.0,
+    "fogEnd": 70.0
   }
 }

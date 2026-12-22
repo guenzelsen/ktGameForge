@@ -1,3 +1,23 @@
+## Review fixes for levels and saves (December 22, 2026)
+
+`./gradlew test ktlintCheck` passes with 225 tests. New `GameDirectorTest` cases cover a level whose assets fail to load (the running level, its checkpoint and the save stay), a failed save write that is retried after a delay and on closing, a checkpoint reached in the last step before pausing or closing, pausing in the frame that reports completion, closing after a completed level or game, and dismissing a level error by cancelling, resuming or restarting. `ProjectLevelsTest` covers removing several missing levels one at a time and rejecting an invalid scene as an added or first level, rejecting null fields, and keeping the old values when `project.json` cannot be written. Reporting an unreadable `scenes/` folder in the Project settings dialog has no automated check. From the installed application, the gameplay smoke test (Vulkan and `--legacy`), the sample project's game smoke test and the editor smoke test (both Vulkan) passed; none created a save folder. The load-error text on the new-game confirmation and completion screens has no automated check and was not viewed in a desktop session.
+
+## Removal of old-format support (December 22, 2026)
+
+Scene versions 1–3, flat components, and project documents without an ID or level list are now rejected. The bundled scenes, the crate prefab and one sample model prefab were converted with the old reader before it was removed. `./gradlew build ktlintCheck` passes with 213 tests. From the installed application, under Vulkan and `--legacy`, the editor smoke test, the gameplay smoke test and both sample levels drew the same draw and triangle counts as before the conversion (12/1234, 21/252, 55/606, 107/1276), with matching collider overlap counts for the bundled scenes. An export of the sample also loaded and rendered. No old-format user project was tried beyond the rejection tests.
+
+## Milestone 20: levels and saved progress (December 22, 2026)
+
+Linux (AMD Radeon RX 9070 XT, RADV/radeonsi). Khronos validation was not enabled.
+
+**Automated.** `./gradlew test ktlintCheck` passes with 213 tests. `GameDirectorTest` exports the sample and drives it as the menus do, with saves in a temporary folder: level completion, restart after a transition, Continue in a second scene instance at the level 2 checkpoint, removal of the save after the last level, the New game confirmation, a damaged save, and a missing level and checkpoint. `GameSavesTest`, `ProjectLevelsTest` (rejected documents, multi-level export and validation), `GameFlowTest` and the playthrough tests cover the rest.
+
+**Smoke runs** passed from the installed application: the exported sample under Vulkan and `--legacy`, its level 2 through `--scene`, the gameplay smoke test under both backends, and the editor smoke test on the bundled scene under both backends. No save folder was created by them. The editor smoke test fails when given `--project`, both before and after this change, because it expects the bundled sample scene.
+
+**Live level switch and screens.** With temporary hooks, removed afterwards, the game smoke run switched from level 1 to level 2 at frame 20 and restarted it at frame 40 under Vulkan and `--legacy`; both ended in room 3 with the 107 draws of a direct load and shut down cleanly. Screenshots of the title (with a save), pause, level-complete and new-game confirmation screens and of the Project settings dialog were reviewed. The hooks called the director directly, so no button was clicked.
+
+**Not verified.** Clicking through the title, Continue, New game and level-complete screens in a desktop session, and using the Project settings dialog: smoke runs skip the title screen and never save.
+
 ## Milestone 15 baseline — November 16, 2026
 
 `PhysicsSystemTest` reproduces the rollback-based movement in `PhysicsSystem` before any behavior change. Each case runs at 30, 60 and 144 Hz render rates through `FixedStepClock`.

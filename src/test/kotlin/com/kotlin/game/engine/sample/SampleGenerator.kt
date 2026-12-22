@@ -15,8 +15,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Developer tool that extends `samples/linked-rooms` with three glTF-prop rooms. Run `./gradlew generateSample`.
- * Re-running keeps imported assets (found by name) and rewrites the generated scene objects and objectives.
+ * Developer tool that completes `samples/linked-rooms`: it closes the hand-built level 1 with its exit and writes
+ * level 2, three glTF-prop rooms. Run `./gradlew generateSample`. Re-running keeps imported assets (found by name) and
+ * rewrites the generated scene objects and objectives.
  */
 object SampleGenerator {
     private const val STONE = "stone-wall.png"
@@ -26,8 +27,12 @@ object SampleGenerator {
     private const val PROP_STONE = "prop-stone.png"
     private const val PROP_STONE_NORMAL = "prop-stone-normal.png"
     private const val GENERATED_PREFIX = "Room "
-    private val removedFinishObjects = setOf("Finish back wall", "Final exit")
-    private val generatedNames = setOf("Hall checkpoint")
+    private const val SECOND_LEVEL = "scenes/rooms.scene.json"
+    private const val TITLE = "Linked Rooms"
+    private const val SUN = "Sun"
+    private val generatedNames =
+        setOf(SampleRooms.HALL_BACK_WALL, SampleRooms.HALL_EXIT, "Hall checkpoint")
+    private val secondSpawn = listOf(0f, 1.8f, -41f)
 
     /** Entry point: the project folder is the first argument. */
     @JvmStatic
@@ -37,7 +42,7 @@ object SampleGenerator {
         generate(ProjectFiles.open(Path.of(args[0])))
     }
 
-    /** Imports missing props and textures into [project] and rewrites its startup scene. */
+    /** Imports missing props and textures into [project] and rewrites its two levels. */
     fun generate(project: Project) {
         val work = Files.createTempDirectory("sample-generator")
         try {
@@ -61,26 +66,44 @@ object SampleGenerator {
             val props = importProps(project, work)
             val rooms = SampleRooms(materials, props)
             val generated = rooms.build()
-            val scene = SceneFiles.read(project.startupScene)
+            val first = SceneFiles.read(project.startupScene)
             val kept =
-                scene.objects.filterNot {
-                    it.name in removedFinishObjects ||
-                        it.name in generatedNames ||
-                        it.name.startsWith(GENERATED_PREFIX)
-                }
-            val exit = scene.objects.first { it.name == "Final exit" }
-            val finish = generated.objects.firstOrNull { it.name == "Final exit" }?.let { exit.copy(position = it.position) } ?: exit
-            val midpoint = kept.first { it.name == "Midpoint checkpoint" }
-            val settings =
-                (scene.settings ?: SceneSettings()).copy(
-                    objectives = objectives(kept, midpoint, generated),
-                    exitText = "All gates are open. Reach the blue exit.",
-                    fogEnabled = true,
-                    fogStart = 22f,
-                    fogEnd = 75f,
+                first.objects.filterNot { it.name in generatedNames || it.name.startsWith(GENERATED_PREFIX) }
+            val settings = (first.settings ?: SceneSettings()).copy(fogEnabled = true, fogStart = 22f, fogEnd = 75f)
+            SceneFiles.write(
+                project.startupScene,
+                first.copy(
+                    objects = kept + rooms.hallEnd(),
+                    settings =
+                        settings.copy(
+                            objectives = firstObjectives(kept),
+                            exitText = "Both gates are open. Reach the blue exit.",
+                            completionText = "The first two rooms are solved.",
+                        ),
+                ),
+            )
+            val second =
+                first.copy(
+                    objects = kept.filter { it.name == SUN } + generated.objects,
+                    settings =
+                        settings.copy(
+                            spawn = secondSpawn,
+                            objectives = secondObjectives(generated),
+                            exitText = "All gates are open. Reach the blue exit.",
+                            completionText = "All rooms complete!",
+                        ),
                 )
-            val withoutExit = generated.objects.filterNot { it.name == "Final exit" }
-            SceneFiles.write(project.startupScene, scene.copy(objects = kept + withoutExit + finish, settings = settings))
+            SceneFiles.write(project.resolve(SECOND_LEVEL), second)
+            project.retitle(TITLE)
+            project.reorderLevels(
+                listOf(
+                    project.root
+                        .relativize(project.startupScene)
+                        .toString()
+                        .replace('\\', '/'),
+                    SECOND_LEVEL,
+                ),
+            )
         } finally {
             Files.walk(work).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
         }
@@ -89,20 +112,21 @@ object SampleGenerator {
     /** The catalog name an imported prop gets: its file name without extension. */
     private fun fileStem(name: String) = name.replace(' ', '-').lowercase()
 
-    private fun objectives(
-        kept: List<ObjectFile>,
-        midpoint: ObjectFile,
-        generated: GeneratedRooms,
-    ): List<ObjectiveSettings> {
-        val roomGates = kept.filter { it.name.startsWith("Puzzle room") }.map { room -> room.children.first { it.name == "Gate" }.id }
+    private fun firstObjectives(kept: List<ObjectFile>): List<ObjectiveSettings> {
+        val gates = kept.filter { it.name.startsWith("Puzzle room") }.map { room -> room.children.first { it.name == "Gate" }.id }
+        val midpoint = kept.first { it.name == "Midpoint checkpoint" }
         return listOf(
-            ObjectiveSettings("Room 1: place the crate on the green plate to open the gate.", roomGates[0], midpoint.id),
-            ObjectiveSettings("Room 2: place the next crate on its plate.", roomGates[1], generated.hallCheckpointId),
+            ObjectiveSettings("Room 1: place the crate on the green plate to open the gate.", gates[0], midpoint.id),
+            ObjectiveSettings("Room 2: place the next crate on its plate.", gates[1]),
+        )
+    }
+
+    private fun secondObjectives(generated: GeneratedRooms) =
+        listOf(
             ObjectiveSettings("Room 3: throw a crate over the fence onto the plate.", generated.doorIds[0], generated.roomCheckpointIds[0]),
             ObjectiveSettings("Room 4: stack crates to climb onto the ledge.", null, generated.roomCheckpointIds[1]),
             ObjectiveSettings("Room 5: ride the platform to the blue exit."),
         )
-    }
 
     /** Imports the glTF props (once per name) and returns factories for fresh linked instances. */
     private fun importProps(

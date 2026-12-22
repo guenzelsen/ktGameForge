@@ -6,6 +6,7 @@ import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.math.Ray
 import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.testing.StubGraphicsResources
 import com.kotlin.game.engine.testing.UnusedGraphicsResources
 import com.kotlin.game.engine.testing.simulation
 import org.joml.Vector3f
@@ -96,7 +97,7 @@ class ComponentPersistenceTest {
             java.util.UUID
                 .randomUUID()
                 .toString()
-        val file = SceneFiles.decode("""{"version":2,"objects":[{"id":"$id","name":"Empty"}]}""")
+        val file = SceneFiles.decode("""{"version":${SceneFile.CURRENT_VERSION},"objects":[{"id":"$id","name":"Empty"}]}""")
         assertEquals(listOf(1f, 1f, 1f), file.objects.single().scale)
         assertTrue(
             file.objects
@@ -106,57 +107,24 @@ class ComponentPersistenceTest {
         )
     }
 
-    @Test fun `legacy gravity migrates to rigid body while components remain authoritative`() {
-        AssetManager(UnusedGraphicsResources).use { assets ->
-            val legacy =
-                ObjectFile(
-                    id =
-                        java.util.UUID
-                            .randomUUID()
-                            .toString(),
-                    useGravity = true,
-                )
-            val migrated = ScenePersistence.buildObject(legacy, assets)
-            val body = migrated.component<RigidBody>()!!.config
-            assertEquals(BodyTypes.DYNAMIC, body.body)
-            assertTrue(body.gravity)
-
-            val modern = legacy.copy(components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC)))
-            val loaded = ScenePersistence.buildObject(modern, assets)
-            assertEquals(BodyTypes.STATIC, loaded.component<RigidBody>()!!.config.body)
-            assertFalse(ScenePersistence.captureObject(loaded).useGravity)
+    @Test fun `a new primitive gets a renderer, a fitted collider and a static body`() {
+        AssetManager(StubGraphicsResources).use { assets ->
+            val cube = ScenePersistence.createPrimitive("Cube", GeometryFile(GeometryTypes.CUBE), assets)
+            assertEquals(
+                listOf(ComponentTypes.MESH_RENDERER, ComponentTypes.COLLIDER, ComponentTypes.RIGID_BODY),
+                cube.components.map { it.config.type },
+            )
+            assertEquals(BodyTypes.STATIC, cube.component<RigidBody>()!!.config.body)
+            assertEquals(listOf(0.5f, 0.5f, 0.5f), cube.component<Collider>()!!.config.halfExtents)
         }
     }
 
-    @Test fun `kinematic bodies need scene version 4 and older files still load`() {
-        val kinematic =
-            ObjectFile(
-                java.util.UUID
-                    .randomUUID()
-                    .toString(),
-                "Mover",
-                components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.KINEMATIC)),
-            )
-        SceneFiles.validate(SceneFile(objects = listOf(kinematic)))
-        assertFailsWith<IllegalArgumentException> { SceneFiles.validate(SceneFile(version = 3, objects = listOf(kinematic))) }
-        val legacy =
-            ObjectFile(
-                java.util.UUID
-                    .randomUUID()
-                    .toString(),
-                "Door",
-                components = listOf(ComponentFile(type = ComponentTypes.RIGID_BODY, body = BodyTypes.STATIC)),
-            )
-        SceneFiles.validate(SceneFile(version = 3, objects = listOf(legacy)))
-        val roundTrip = SceneFiles.decode(SceneFiles.encode(SceneFile(objects = listOf(kinematic))))
-        assertEquals(
-            BodyTypes.KINEMATIC,
-            roundTrip.objects
-                .single()
-                .components!!
-                .single()
-                .body,
-        )
-        assertEquals(SceneFile.CURRENT_VERSION, roundTrip.version)
+    @Test fun `older scene versions and flat components are rejected`() {
+        val older = SceneFile.CURRENT_VERSION - 1
+        assertFailsWith<IllegalArgumentException> { SceneFiles.decode("""{"version":$older,"objects":[]}""") }
+        val flat =
+            """{"version":${SceneFile.CURRENT_VERSION},"objects":[{"id":"${java.util.UUID.randomUUID()}",""" +
+                """"components":[{"type":"collider"}]}]}"""
+        assertFailsWith<IllegalArgumentException> { SceneFiles.decode(flat) }
     }
 }

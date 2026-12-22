@@ -17,14 +17,13 @@ object ProjectExports {
     private const val LAUNCH_FILE = "game.properties"
     private const val INSTRUCTIONS_FILE = "PLAY.txt"
 
-    /** Lists every missing asset, prefab, object target, or objective target. */
-    fun validate(project: Project): List<String> {
-        val startup =
-            runCatching { SceneFiles.read(project.startupScene) }.getOrElse {
-                return listOf("Startup scene: ${it.message}")
-            }
-        return Validator(project).apply { scene(startup) }.issues.distinct()
-    }
+    /** Lists every missing asset, prefab, object target, or objective target in any level. */
+    fun validate(project: Project): List<String> = Validator(project).apply { levels() }.issues.distinct()
+
+    /** The level scenes. */
+    private fun scenes(project: Project): List<Path> =
+        project.levels
+            .map(project::resolve)
 
     private class Validator(
         val project: Project,
@@ -96,6 +95,19 @@ object ProjectExports {
             obj.children.forEach(::objectRefs)
         }
 
+        fun levels() {
+            scenes(project).forEach { path ->
+                val first = issues.size
+                runCatching { SceneFiles.read(path) }.onSuccess(::scene).onFailure { issues += it.message.orEmpty() }
+                val name =
+                    project.root
+                        .relativize(path)
+                        .toString()
+                        .replace('\\', '/')
+                for (index in first until issues.size) issues[index] = "Level $name: ${issues[index]}"
+            }
+        }
+
         fun scene(file: SceneFile) {
             issues += ComponentReferences.missing(file)
             file.skybox.orEmpty().forEach(::asset)
@@ -127,13 +139,13 @@ object ProjectExports {
         project: Project,
         destination: Path,
     ): Path {
-        val startup = SceneFiles.read(project.startupScene)
-        val validator = Validator(project).apply { scene(startup) }
+        val validator = Validator(project).apply { levels() }
         val issues = validator.issues.distinct()
         require(issues.isEmpty()) { issues.joinToString("\n") }
         val target = destination.toAbsolutePath().normalize()
         require(!Files.exists(target)) { "Export destination already exists: $target" }
         require(!target.startsWith(project.root)) { "Export destination must be outside the source project" }
+        // Saved to the source first, so every export of this project shares one ID and one save file.
         val staging = Files.createTempDirectory(target.parent, ".project-export-")
         try {
             fun copy(source: Path) {
@@ -142,7 +154,7 @@ object ProjectExports {
                 Files.createDirectories(output.parent)
                 Files.copy(source, output)
             }
-            copy(project.startupScene)
+            scenes(project).forEach(::copy)
             val included = project.assets.filter { it.id in validator.visited }
             val files = mutableSetOf<Path>()
             included.forEach { entry ->
@@ -150,12 +162,12 @@ object ProjectExports {
                 if (entry.type == ProjectFiles.MODEL) files += ModelDependencies.collect(path) else files.add(path)
             }
             files.forEach(::copy)
-            ProjectFiles.write(Project(staging, project.file.copy(assets = included)))
+            ProjectFiles.write(staging, project.file.copy(assets = included))
             Files.writeString(staging.resolve(LAUNCH_FILE), "mode=game\n")
             Files.writeString(
                 staging.resolve(INSTRUCTIONS_FILE),
-                "Open in the installed editor: bin/kotlin-graphic-engine --editor --project=<export folder>\n" +
-                    "Play with the installed game: bin/kotlin-graphic-engine --game --project=<export folder>\n" +
+                "Open in the installed editor: bin/kotlin-game-engine --editor --project=<export folder>\n" +
+                    "Play with the installed game: bin/kotlin-game-engine --game --project=<export folder>\n" +
                     "Restart returns to the last reached checkpoint and resets puzzle objects.\n",
             )
             Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE)

@@ -134,16 +134,15 @@ class ProjectFilesTest {
     }
 
     @Test
-    fun `legacy classpath references still load while a project is open`() {
+    fun `bundled classpath references load while a project is open`() {
         val project = ProjectFiles.create(directory.resolve("project"))
-        val legacy =
+        val bundled =
             SceneFile(
-                version = 1,
                 objects =
                     listOf(
                         ObjectFile(
                             id = UUID.randomUUID().toString(),
-                            name = "Legacy",
+                            name = "Bundled",
                             geometry = GeometryFile(GeometryTypes.MODEL, "models/cactus_tall.obj", 0),
                         ),
                     ),
@@ -151,7 +150,7 @@ class ProjectFilesTest {
         AssetManager(FakeFactory()).use { assets ->
             assets.project = project
             val scene = Scene()
-            ScenePersistence.apply(scene, legacy, assets)
+            ScenePersistence.apply(scene, bundled, assets)
             assertEquals(
                 "models/cactus_tall.obj",
                 scene.gameObjects

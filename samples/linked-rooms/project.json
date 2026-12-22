@@ -1,6 +1,5 @@
 {
   "version": 1,
-  "startupScene": "scenes/main.scene.json",
   "assets": [
     {
       "id": "c0d49506-cc77-59ec-8c6b-9938f6fd755f",
@@ -214,5 +213,11 @@
       "settings": {},
       "meshNames": []
     }
+  ],
+  "id": "cb6f2b49-713e-4755-9d82-4d7d728a7676",
+  "title": "Linked Rooms",
+  "levels": [
+    "scenes/main.scene.json",
+    "scenes/rooms.scene.json"
   ]
 }

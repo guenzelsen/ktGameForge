@@ -90,7 +90,7 @@ object ModelPrefab {
             if (options.importAnimations &&
                 scene.clips.isNotEmpty()
             ) {
-                root.copy(components = root.components.orEmpty() + animator(scene))
+                root.copy(components = root.components + animator(scene))
             } else {
                 root
             }

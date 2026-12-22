@@ -9,9 +9,8 @@ data class ObjectFile(
     val scale: List<Float> = listOf(1f, 1f, 1f),
     val geometry: GeometryFile? = null,
     val texture: String? = null,
-    val useGravity: Boolean = false,
     val children: List<ObjectFile> = emptyList(),
-    val components: List<ComponentFile>? = null,
+    val components: List<ComponentFile> = emptyList(),
     val prefabSourceId: String? = null,
     val prefabLink: PrefabLink? = null,
 )

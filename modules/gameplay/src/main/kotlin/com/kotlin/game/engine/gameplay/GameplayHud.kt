@@ -12,6 +12,7 @@ object GameplayHud {
         gameMode: Boolean,
         controls: String,
         prompt: String?,
+        notice: String?,
         restart: () -> Unit,
         exit: () -> Unit,
     ) {
@@ -22,6 +23,7 @@ object GameplayHud {
             ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking,
         )
         ImGui.textWrapped(status.objective())
+        notice?.let(ImGui::textWrapped)
         prompt?.let(ImGui::text)
         ImGui.text(controls)
         ImGui.text("Click the view to play. Escape releases the pointer.")

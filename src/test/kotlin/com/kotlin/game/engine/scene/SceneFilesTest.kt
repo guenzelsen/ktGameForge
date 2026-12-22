@@ -26,7 +26,6 @@ class SceneFilesTest {
                             position = listOf(1f, 2f, 3f),
                             rotation = listOf(0f, 45f, 0f),
                             scale = listOf(2f, 1f, 1f),
-                            useGravity = true,
                             children =
                                 listOf(
                                     ObjectFile(
@@ -96,8 +95,8 @@ class SceneFilesTest {
         assertEquals(listOf(0.1f, 0.2f, 0.3f), decoded.fogColor)
         assertEquals(4f, decoded.fogStart)
         assertEquals(40f, decoded.fogEnd)
-        val legacy = SceneFiles.decode("""{"version":4,"objects":[],"settings":{"spawn":[0,1,0]}}""").settings!!
-        assertEquals(false, legacy.fogEnabled)
+        val withoutFog = SceneFiles.decode("""{"version":4,"objects":[],"settings":{"spawn":[0,1,0]}}""").settings!!
+        assertEquals(false, withoutFog.fogEnabled)
     }
 
     @Test

@@ -26,7 +26,6 @@
         "meshName": "Pillar"
       },
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
-      "useGravity": false,
       "children": [
         {
           "id": "03524ca5-e21b-3551-b846-4bd359fd39c0",
@@ -53,7 +52,6 @@
             "meshName": "Pillar/Base"
           },
           "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
-          "useGravity": false,
           "children": [],
           "components": [
             {
@@ -115,7 +113,6 @@
             "meshName": "Pillar/Shaft"
           },
           "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
-          "useGravity": false,
           "children": [],
           "components": [
             {
@@ -177,7 +174,6 @@
             "meshName": "Pillar/Capital"
           },
           "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
-          "useGravity": false,
           "children": [],
           "components": [
             {

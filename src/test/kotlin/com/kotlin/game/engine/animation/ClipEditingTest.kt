@@ -81,7 +81,7 @@ class ClipEditingTest {
                 .decode(SceneFiles.encode(file))
                 .objects
                 .single()
-                .components!!
+                .components
                 .single()
         assertEquals(animator, back)
         val broken = animator.copy(clips = listOf(clip.copy(duration = 0f)))

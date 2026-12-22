@@ -115,11 +115,11 @@ class GameplayTest {
             clone.id,
             clone.children
                 .single()
-                .components!!
+                .components
                 .last()
                 .target,
         )
-        assertEquals(0.7f, clone.components!!.last().specular)
+        assertEquals(0.7f, clone.components.last().specular)
     }
 
     @Test fun `held crate dropped inside a trigger activates without requiring reentry`() {

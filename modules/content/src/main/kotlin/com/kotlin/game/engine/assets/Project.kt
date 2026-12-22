@@ -12,8 +12,13 @@ class Project(
     val root: Path,
     internal var file: ProjectFile,
 ) {
-    val startupScene: Path get() = resolve(file.startupScene)
+    val startupScene: Path get() = resolve(levels.first())
     val assets: List<ProjectAsset> get() = file.assets
+    val id: String get() = file.id
+    val title: String get() = file.title.ifBlank { root.fileName.toString() }
+
+    /** The scenes the game plays in order, as project-relative paths. Never empty. */
+    val levels: List<String> get() = file.levels
 
     /** Resolves a catalog entry by stable ID. */
     fun asset(id: String): ProjectAsset =
@@ -41,27 +46,51 @@ class Project(
     ) {
         require(name.isNotBlank()) { "Asset name is empty" }
         asset(id)
-        file = file.copy(assets = assets.map { if (it.id == id) it.copy(name = name.trim()) else it })
-        save()
+        update(file.copy(assets = assets.map { if (it.id == id) it.copy(name = name.trim()) else it }))
     }
 
     /** Replaces import metadata for an existing asset. */
     fun replace(asset: ProjectAsset) {
         require(assets.any { it.id == asset.id }) { "Missing project asset '${asset.id}'" }
-        file = file.copy(assets = assets.map { if (it.id == asset.id) asset else it })
-        save()
+        update(file.copy(assets = assets.map { if (it.id == asset.id) asset else it }))
     }
 
     /** Adds catalog records after copying their project files. */
-    fun add(newAssets: List<ProjectAsset>) {
-        val updated = file.copy(assets = assets + newAssets)
-        ProjectFiles.validate(updated)
-        file = updated
-        save()
-    }
+    fun add(newAssets: List<ProjectAsset>) = update(file.copy(assets = assets + newAssets))
 
     /** Persists the project document. */
-    fun save() = ProjectFiles.write(this)
+    fun save() = ProjectFiles.write(root, file)
+
+    /** Sets the title shown by the game; blank falls back to the folder name. */
+    fun retitle(title: String) = update(file.copy(title = title.trim()))
+
+    /**
+     * Replaces the level order. The first level also becomes the scene the editor opens, so a new first level must be a
+     * readable scene, as must every added one. Other listed levels are not checked, so broken ones can be removed.
+     */
+    fun reorderLevels(levels: List<String>) {
+        require(levels.isNotEmpty()) { "A project needs at least one level" }
+        val added = levels - file.levels.toSet()
+        val newFirst = levels.take(1) - file.levels.first()
+        (added + newFirst).distinct().forEach(::requireScene)
+        update(file.copy(levels = levels))
+    }
+
+    private fun requireScene(level: String) {
+        val path = resolve(level)
+        require(Files.isRegularFile(path)) { "Missing level scene '$level'" }
+        try {
+            SceneFiles.read(path)
+        } catch (error: IllegalArgumentException) {
+            throw IllegalArgumentException("Level '$level' is not a valid scene: ${error.message}", error)
+        }
+    }
+
+    /** Writes first, so a change that cannot be saved is not kept in memory either. */
+    private fun update(changed: ProjectFile) {
+        ProjectFiles.write(root, changed)
+        file = changed
+    }
 
     /** Registers a prefab document already located inside the project assets directory. */
     fun registerPrefab(path: Path): ProjectAsset {
@@ -152,8 +181,7 @@ class Project(
             return ModelImport(model, scene.warnings)
         } catch (error: Throwable) {
             if (assets.any { it.path.startsWith("$folder/") }) {
-                file = file.copy(assets = assets.filterNot { it.path.startsWith("$folder/") })
-                save()
+                update(file.copy(assets = assets.filterNot { it.path.startsWith("$folder/") }))
             }
             if (Files.exists(resolve(folder))) {
                 Files.walk(resolve(folder)).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }

@@ -48,7 +48,7 @@ class AssetManager(
                 val data = source.model(path)
                 val names = stableMeshNames(data)
                 val recorded = if (path.startsWith("asset:")) project!!.asset(path.removePrefix("asset:")).meshNames else emptyList()
-                require(recorded.isEmpty() || recorded == names) { "Model meshes changed for '$path'; reimport explicitly" }
+                require(!path.startsWith("asset:") || recorded == names) { "Model meshes changed for '$path'; reimport explicitly" }
                 meshNames[cacheKey] = names
                 uploadMeshes(data).also { previews[cacheKey] = data }
             }
@@ -214,8 +214,8 @@ class AssetManager(
             val loaded = source.scene(reference)
             val data = loaded.meshes
             val names = stableMeshNames(data)
-            val oldNames = asset.meshNames.ifEmpty { meshNames[cacheKey].orEmpty() }
-            require(oldNames.isEmpty() || names.containsAll(oldNames)) {
+            val oldNames = asset.meshNames
+            require(names.containsAll(oldNames)) {
                 "Model meshes removed or renamed in '${asset.name}': expected $oldNames, found $names"
             }
             val affected = scene.objects().filter { it.geometryRef?.path == reference }

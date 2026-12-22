@@ -3,7 +3,6 @@ package com.kotlin.game.engine.scene
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.document.SceneFiles
-import com.kotlin.game.engine.gameplay.Checkpoint
 import com.kotlin.game.engine.gameplay.Door
 import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
 import com.kotlin.game.engine.graphics.resource.MeshData
@@ -32,9 +31,10 @@ class ProjectExportsTest {
         assertTrue(ProjectExports.validate(source).isEmpty())
         val exported = ProjectExports.export(source, temporary.resolve("portable"))
         val reopened = ProjectFiles.open(exported)
-        val scene = SceneFiles.read(reopened.startupScene)
-        assertEquals(2, scene.objects.count { it.prefabLink != null && it.name.startsWith("Puzzle room") })
-        assertEquals(5, scene.settings!!.objectives.size)
+        val levels = reopened.levels.map { SceneFiles.read(reopened.resolve(it)) }
+        assertEquals(2, levels[0].objects.count { it.prefabLink != null && it.name.startsWith("Puzzle room") })
+        assertEquals(listOf(2, 3), levels.map { it.settings!!.objectives.size })
+        assertEquals("Linked Rooms", reopened.title)
         assertTrue(Files.isRegularFile(exported.resolve("game.properties")))
         assertTrue(Files.isRegularFile(exported.resolve("PLAY.txt")))
         assertTrue(ProjectExports.validate(reopened).isEmpty())
@@ -96,12 +96,7 @@ class ProjectExportsTest {
                 )
             }
 
-            /** Visits every checkpoint in objective order, then the exit, as a player walking the whole game would. */
             fun reachExit() {
-                scene.gameObjects.filter { it.component<Checkpoint>() != null }.sortedByDescending { it.transform.position.z }.forEach {
-                    scene.player.position.set(it.transform.position.x, 1.8f, it.transform.position.z)
-                    scene.update(0f)
-                }
                 scene.player.position.set(exit.x, exit.y, exit.z)
                 scene.update(0f)
             }

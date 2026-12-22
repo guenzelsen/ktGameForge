@@ -23,7 +23,7 @@ object ComponentReferences {
         file.objects.forEach(::collect)
         val ids = objects.map { it.id }.toSet()
         return objects.flatMap { obj ->
-            obj.components.orEmpty().mapNotNull { component ->
+            obj.components.mapNotNull { component ->
                 component.target?.takeIf { it !in ids }?.let { "${obj.name} (${obj.id}) has missing target $it" }
             }
         }

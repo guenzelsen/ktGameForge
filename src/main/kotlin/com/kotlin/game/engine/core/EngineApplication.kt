@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.core
 
 import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.assets.Project
 import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.audio.WavAudioPlayer
 import com.kotlin.game.engine.audio.api.AudioOutput
@@ -13,6 +14,7 @@ import com.kotlin.game.engine.diagnostics.SmokeHarness
 import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.gameplay.GameFlow
 import com.kotlin.game.engine.gameplay.GameMenuActions
+import com.kotlin.game.engine.gameplay.GameMenuState
 import com.kotlin.game.engine.gameplay.GameMenus
 import com.kotlin.game.engine.gameplay.GameScreen
 import com.kotlin.game.engine.gameplay.GameplayHud
@@ -25,6 +27,7 @@ import com.kotlin.game.engine.kernel.FixedStepClock
 import com.kotlin.game.engine.kernel.RunMode
 import com.kotlin.game.engine.kernel.Time
 import com.kotlin.game.engine.math.Camera
+import com.kotlin.game.engine.persistence.GameSaves
 import com.kotlin.game.engine.persistence.ScenePersistence
 import com.kotlin.game.engine.platform.api.WindowPort
 import com.kotlin.game.engine.scene.Scene
@@ -61,6 +64,7 @@ class EngineApplication(
     /** Smoke runs skip the title screen so the scripted checks start in the world. */
     private val flow = GameFlow(if (smoke.enabled) GameScreen.PLAYING else GameScreen.TITLE)
     private lateinit var frontend: Frontend
+    private lateinit var director: GameDirector
     private var previousMode = RunMode.EDIT
 
     /** Loads the scene, runs frames, and releases scene owned resources. */
@@ -75,6 +79,7 @@ class EngineApplication(
                 }
                 runFrame()
             }
+            if (settings.gameMode) director.close(levelCompleted())
             smoke.report()
         } finally {
             if (!smoke.enabled && ::frontend.isInitialized) frontend.saveState()
@@ -99,6 +104,8 @@ class EngineApplication(
         val project = settings.projectPath?.let(ProjectFiles::open)
         assets.project = project
         if (!smoke.enabled && !settings.gameMode) project?.let { preferences.openedProject(it.root) }
+        // The game plays the project's levels in order unless one scene was asked for.
+        val levels = project?.takeIf { settings.gameMode && settings.scenePath == null }?.levels.orEmpty()
         val scenePath = settings.scenePath ?: project?.startupScene
         val sceneFile =
             if (scenePath != null) {
@@ -133,13 +140,42 @@ class EngineApplication(
                 )
             }
         frontend.start()
+        director = createDirector(project, levels)
         if (settings.gameMode && flow.running) input.setCursorMode(true)
         smoke.start(frontend.session, assets, (frontend as? EditorFrontend)?.viewport, simulation, ::resetPlayer)
         previousMode = frontend.session.mode
     }
 
+    private fun createDirector(
+        project: Project?,
+        levels: List<String>,
+    ): GameDirector {
+        val switcher = LevelSwitcher(frontend.session, scene, assets, ::resetPlayer)
+        // Smoke runs and the editor never read or write the player's saves.
+        val saves = if (settings.gameMode && !smoke.enabled) GameSaves(preferences.savesDirectory) else null
+        return GameDirector(
+            flow,
+            levels,
+            saves,
+            project?.id,
+            loadLevel = { level ->
+                switcher.load(checkNotNull(project).resolve(level))
+                fixedStepClock.reset()
+            },
+            restartScene = {
+                frontend.session.stop()
+                frontend.session.play()
+                resetPlayer()
+                fixedStepClock.reset()
+            },
+            status = { scene.services.require<GameplayStatus>() },
+            teleport = { playerController.teleport(Vector3f(it[0], it[1], it[2])) },
+        )
+    }
+
     private fun runFrame() {
         Time.update()
+        applyPendingChange()
         window.updateTitleWithFPS()
         smoke.beginFrame()
         gui.update(Time.deltaTime) { smoke.queueInput() }
@@ -180,16 +216,27 @@ class EngineApplication(
         }
     }
 
-    /** Applies Escape and puzzle completion to the game screens and keeps the cursor in step with them. */
+    /** Runs a level change or restart requested from a menu during the previous frame. */
+    private fun applyPendingChange() {
+        val before = flow.screen
+        director.applyPending()
+        if (settings.gameMode && flow.screen != before) followScreen()
+    }
+
+    /** Applies Escape and puzzle completion to the game screens. */
     private fun updateGameFlow() {
         val before = flow.screen
-        val completed = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
-        flow.update(input.isEscapeJustPressed(), completed)
-        if (flow.screen != before) {
-            input.setCursorMode(flow.running)
-            // The world is frozen behind a menu, so sounds already playing must not carry on.
-            if (!flow.running) audio.stop()
-        }
+        director.update(input.isEscapeJustPressed(), levelCompleted())
+        if (flow.screen != before) followScreen()
+    }
+
+    private fun levelCompleted() = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
+
+    /** Keeps the cursor and audio in step with the current screen. */
+    private fun followScreen() {
+        input.setCursorMode(flow.running)
+        // The world is frozen behind a menu, so sounds already playing must not carry on.
+        if (!flow.running) audio.stop()
     }
 
     private fun renderFrame() {
@@ -212,7 +259,8 @@ class EngineApplication(
             frontend.isGame,
             playerController.controlLabels(),
             playerController.interactionPrompt(),
-            ::restartAtCheckpoint,
+            director.notice,
+            director::restartCheckpoint,
             window::requestClose,
         )
         audio.error?.let { gui.showError("Audio", it) }
@@ -221,41 +269,30 @@ class EngineApplication(
     private fun drawGameMenus() {
         val status = scene.services.require<GameplayStatus>()
         GameMenus.render(
-            flow.screen,
-            playerController.controlLabels(),
-            scene.settings.completionText,
-            status.checkpointSpawn != null,
-            GameMenuActions(::startPlaying, ::startPlaying, {
-                restartAtCheckpoint()
-                startPlaying()
-            }, ::restartGame, window::requestClose),
+            GameMenuState(
+                flow.screen,
+                assets.project?.title ?: WINDOW_TITLE,
+                playerController.controlLabels(),
+                scene.settings.completionText,
+                status.checkpointSpawn != null,
+                director.hasSave,
+                director.notice,
+            ),
+            GameMenuActions(
+                continueGame = director::continueGame,
+                newGame = director::newGame,
+                confirmNewGame = director::startNewGame,
+                cancelNewGame = director::cancelNewGame,
+                resume = {
+                    director.resume()
+                    followScreen()
+                },
+                nextLevel = director::nextLevel,
+                restartCheckpoint = director::restartCheckpoint,
+                restartLevel = director::restartLevel,
+                quit = window::requestClose,
+            ),
         )
-    }
-
-    private fun startPlaying() {
-        flow.play()
-        input.setCursorMode(true)
-    }
-
-    /** Rebuilds the scene from its snapshot and returns the player to the last checkpoint, or the spawn without one. */
-    private fun restartAtCheckpoint() {
-        val status = scene.services.require<GameplayStatus>()
-        val checkpoint = status.checkpointSpawn
-        val checkpointId = status.checkpointId
-        frontend.session.stop()
-        frontend.session.play()
-        resetPlayer()
-        checkpoint?.let {
-            scene.services.require<GameplayStatus>().restoreCheckpoint(it, checkpointId)
-            playerController.teleport(Vector3f(it[0], it[1], it[2]))
-        }
-    }
-
-    private fun restartGame() {
-        frontend.session.stop()
-        frontend.session.play()
-        resetPlayer()
-        startPlaying()
     }
 
     private fun resetPlayer() {

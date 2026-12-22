@@ -46,11 +46,20 @@ class PuzzleSystem(
             .filter {
                 it.component<Checkpoint>() != null && it.colliderBounds()?.intersects(playerBounds) == true
             }.forEach { checkpoint ->
-                val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
-                checkpointSpawn = listOf(position.x, scene.settings.spawn[1], position.z)
+                checkpointSpawn = spawnAt(checkpoint)
                 checkpointId = checkpoint.id.toString()
                 solve(checkpoint)
             }
+    }
+
+    private fun spawnAt(checkpoint: GameObject): List<Float> {
+        val position = checkpoint.transform.getWorldMatrix().getTranslation(Vector3f())
+        return listOf(position.x, scene.settings.spawn[1], position.z)
+    }
+
+    override fun resumeAt(checkpointId: String): List<Float>? {
+        val checkpoint = scene.find(checkpointId)?.takeIf { it.component<Checkpoint>() != null } ?: return null
+        return spawnAt(checkpoint).also { restoreCheckpoint(it, checkpointId) }
     }
 
     /** Marks the objective tied to [checkpoint]; a checkpoint no objective names solves the first one. */

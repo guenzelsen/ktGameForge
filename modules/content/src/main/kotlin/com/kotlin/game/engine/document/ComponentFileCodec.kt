@@ -11,7 +11,7 @@ import com.google.gson.JsonSerializer
 import com.kotlin.game.engine.scene.ComponentFile
 import java.lang.reflect.Type
 
-/** Writes version 3 per-type settings and reads both version 3 and legacy flat components. */
+/** Reads and writes each component as its type plus the settings that type uses. */
 object ComponentFileCodec : JsonSerializer<ComponentFile>, JsonDeserializer<ComponentFile> {
     private const val SETTINGS = "settings"
     private const val TYPE = "type"
@@ -38,7 +38,6 @@ object ComponentFileCodec : JsonSerializer<ComponentFile>, JsonDeserializer<Comp
     ): ComponentFile {
         if (!json.isJsonObject) throw JsonParseException("Component must be an object")
         val objectValue = json.asJsonObject
-        if (!objectValue.has(SETTINGS)) return plain.fromJson(json, ComponentFile::class.java)
         val type = objectValue.get(TYPE)?.asString ?: throw JsonParseException("Component type is missing")
         val settings = objectValue.get(SETTINGS)
         if (settings == null || !settings.isJsonObject) throw JsonParseException("Component settings must be an object")

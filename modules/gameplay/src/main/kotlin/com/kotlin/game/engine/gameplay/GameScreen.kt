@@ -11,6 +11,12 @@ enum class GameScreen {
     /** The world is frozen behind the pause menu. */
     PAUSED,
 
+    /** A level with a successor is solved; the world is frozen behind the screen that leads to it. */
+    LEVEL_COMPLETE,
+
+    /** Asks before a new game replaces the saved one. */
+    CONFIRM_NEW_GAME,
+
     /** The puzzle is solved; the world is frozen behind the completion screen. */
     COMPLETE,
 }

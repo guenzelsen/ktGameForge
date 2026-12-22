@@ -5,143 +5,206 @@
       "id": "0f7f0c3f-97a4-5c86-b01c-32c8b9fe324d",
       "name": "Linked puzzle room",
       "position": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
       "children": [
         {
           "id": "7a3c5478-13e1-5369-8150-4ee08c44e312",
           "name": "Room floor",
           "position": [
-            0,
+            0.0,
             -0.5,
-            0
+            0.0
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
-            16,
-            1,
-            16
+            16.0,
+            1.0,
+            16.0
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.42,
-                0.47,
-                0.52
-              ]
+              "settings": {
+                "color": [
+                  0.42,
+                  0.47,
+                  0.52
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "static",
-              "gravity": false
+              "settings": {
+                "body": "static",
+                "gravity": false
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "116083a5-a0a5-5bc7-bcf2-1fcb1e7db74c",
           "name": "Room left wall",
           "position": [
-            -8,
+            -8.0,
             1.5,
-            0
+            0.0
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
             0.4,
-            3,
-            16
+            3.0,
+            16.0
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.42,
-                0.47,
-                0.52
-              ]
+              "settings": {
+                "color": [
+                  0.42,
+                  0.47,
+                  0.52
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "static",
-              "gravity": false
+              "settings": {
+                "body": "static",
+                "gravity": false
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "99660ea4-5e28-52f6-b05c-392fc8c511fa",
           "name": "Room right wall",
           "position": [
-            8,
+            8.0,
             1.5,
-            0
+            0.0
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
             0.4,
-            3,
-            16
+            3.0,
+            16.0
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.42,
-                0.47,
-                0.52
-              ]
+              "settings": {
+                "color": [
+                  0.42,
+                  0.47,
+                  0.52
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "static",
-              "gravity": false
+              "settings": {
+                "body": "static",
+                "gravity": false
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "b9816efd-944e-5b61-82cd-d521ce8064fc",
@@ -152,37 +215,58 @@
             -7.8
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
             6.4,
-            3,
+            3.0,
             0.4
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.42,
-                0.47,
-                0.52
-              ]
+              "settings": {
+                "color": [
+                  0.42,
+                  0.47,
+                  0.52
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "static",
-              "gravity": false
+              "settings": {
+                "body": "static",
+                "gravity": false
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "fae09c4e-8f50-5b0c-a860-762fee9419e8",
@@ -193,178 +277,265 @@
             -7.8
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
             6.4,
-            3,
+            3.0,
             0.4
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.42,
-                0.47,
-                0.52
-              ]
+              "settings": {
+                "color": [
+                  0.42,
+                  0.47,
+                  0.52
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "static",
-              "gravity": false
+              "settings": {
+                "body": "static",
+                "gravity": false
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "879ec3bf-017c-5297-9350-bcd20a9da6f4",
           "name": "Puzzle crate",
           "position": [
-            -1,
+            -1.0,
             0.6,
-            3
+            3.0
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
-            1,
-            1,
-            1
+            1.0,
+            1.0,
+            1.0
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.75,
-                0.36,
-                0.18
-              ]
+              "settings": {
+                "color": [
+                  0.75,
+                  0.36,
+                  0.18
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "dynamic",
-              "gravity": true
+              "settings": {
+                "body": "dynamic",
+                "gravity": true
+              }
             },
             {
-              "type": "interactable"
+              "type": "interactable",
+              "settings": {
+                "distance": 4.0
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "4319e7b8-1d3e-5f62-8f21-2ce306660118",
           "name": "Pressure plate",
           "position": [
-            2,
+            2.0,
             0.12,
-            0
+            0.0
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
-            2,
+            2.0,
             0.24,
-            2
+            2.0
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.2,
-                0.7,
-                0.28
-              ]
+              "settings": {
+                "color": [
+                  0.2,
+                  0.7,
+                  0.28
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
               "type": "collider",
-              "halfExtents": [
-                0.5,
-                2,
-                0.5
-              ]
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  2.0,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "trigger",
-              "gravity": false
+              "settings": {
+                "body": "trigger",
+                "gravity": false
+              }
             },
             {
               "type": "behavior",
-              "behavior": "pressurePlate",
-              "target": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f"
+              "settings": {
+                "behavior": "pressurePlate",
+                "target": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f",
+                "travel": 3.0
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         },
         {
           "id": "50f6ea72-d54f-5ef0-a26b-0d6afde95c2f",
           "name": "Gate",
           "position": [
-            0,
+            0.0,
             1.5,
             -7.8
           ],
           "rotation": [
-            0,
-            0,
-            0
+            0.0,
+            0.0,
+            0.0
           ],
           "scale": [
             3.2,
-            3,
+            3.0,
             0.4
           ],
+          "geometry": {
+            "type": "cube"
+          },
           "children": [],
           "components": [
             {
               "type": "meshRenderer",
-              "color": [
-                0.65,
-                0.2,
-                0.17
-              ]
+              "settings": {
+                "color": [
+                  0.65,
+                  0.2,
+                  0.17
+                ],
+                "specular": 0.3,
+                "shininess": 32.0
+              }
             },
             {
-              "type": "collider"
+              "type": "collider",
+              "settings": {
+                "center": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "halfExtents": [
+                  0.5,
+                  0.5,
+                  0.5
+                ],
+                "shape": "box",
+                "layer": 1,
+                "mask": -1
+              }
             },
             {
               "type": "rigidBody",
-              "body": "kinematic",
-              "gravity": false
+              "settings": {
+                "body": "kinematic",
+                "gravity": false
+              }
             },
             {
               "type": "behavior",
-              "behavior": "door",
-              "travel": 3.5
+              "settings": {
+                "behavior": "door",
+                "travel": 3.5
+              }
             }
-          ],
-          "geometry": {
-            "type": "cube"
-          }
+          ]
         }
       ],
       "components": []

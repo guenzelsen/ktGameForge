@@ -26,7 +26,6 @@
         "meshName": "Pile"
       },
       "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
-      "useGravity": false,
       "children": [
         {
           "id": "208540bc-d60d-3f7b-b8c9-5d3e572e1bc0",
@@ -53,7 +52,6 @@
             "meshName": "Pile/Bottom left"
           },
           "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
-          "useGravity": false,
           "children": [],
           "components": [
             {
@@ -115,7 +113,6 @@
             "meshName": "Pile/Bottom right"
           },
           "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
-          "useGravity": false,
           "children": [],
           "components": [
             {
@@ -177,7 +174,6 @@
             "meshName": "Pile/Top"
           },
           "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
-          "useGravity": false,
           "children": [],
           "components": [
             {
