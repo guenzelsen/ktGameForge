@@ -7,6 +7,9 @@ import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.gameplay.GameplayModule
 import com.kotlin.game.engine.persistence.Prefabs
+import com.kotlin.game.engine.scene.BehaviorTypes
+import com.kotlin.game.engine.scene.ComponentFile
+import com.kotlin.game.engine.scene.ComponentTypes
 import com.kotlin.game.engine.scene.ObjectFile
 import com.kotlin.game.engine.scene.ObjectiveSettings
 import com.kotlin.game.engine.scene.SceneFile
@@ -30,6 +33,14 @@ object SampleGenerator {
     private const val SECOND_LEVEL = "scenes/rooms.scene.json"
     private const val TITLE = "Linked Rooms"
     private const val SUN = "Sun"
+    private const val ROOM_PREFAB = "Linked puzzle room"
+    private const val DOOR_SOUND = "stone-door.wav"
+    private const val EXIT_HUM = "exit-hum.wav"
+    private const val FIRST_MUSIC = "first-rooms.wav"
+    private const val SECOND_MUSIC = "later-rooms.wav"
+    private const val NOTE_SECONDS = 0.5
+    private const val HUM_VOLUME = 0.6f
+    private const val HUM_RANGE = 14f
     private val generatedNames =
         setOf(SampleRooms.HALL_BACK_WALL, SampleRooms.HALL_EXIT, "Hall checkpoint")
     private val secondSpawn = listOf(0f, 1.8f, -41f)
@@ -63,6 +74,7 @@ object SampleGenerator {
                     textures.getValue(CRATE),
                     textures.getValue(CRATE_NORMAL),
                 )
+            val sounds = importSounds(project, work)
             val props = importProps(project, work)
             val rooms = SampleRooms(materials, props)
             val generated = rooms.build()
@@ -70,12 +82,22 @@ object SampleGenerator {
             val kept =
                 first.objects.filterNot { it.name in generatedNames || it.name.startsWith(GENERATED_PREFIX) }
             val settings = (first.settings ?: SceneSettings()).copy(fogEnabled = true, fogStart = 22f, fogEnd = 75f)
+            val doorSound = sounds.getValue(DOOR_SOUND)
+            setPrefabDoorSounds(project, doorSound)
+            val hum =
+                ComponentFile(
+                    type = ComponentTypes.SOUND_SOURCE,
+                    sound = sounds.getValue(EXIT_HUM),
+                    volume = HUM_VOLUME,
+                    range = HUM_RANGE,
+                )
             SceneFiles.write(
                 project.startupScene,
                 first.copy(
-                    objects = kept + rooms.hallEnd(),
+                    objects = (kept + rooms.hallEnd()).map { withSounds(it, doorSound, hum) },
                     settings =
                         settings.copy(
+                            music = sounds.getValue(FIRST_MUSIC),
                             objectives = firstObjectives(kept),
                             exitText = "Both gates are open. Reach the blue exit.",
                             completionText = "The first two rooms are solved.",
@@ -84,10 +106,11 @@ object SampleGenerator {
             )
             val second =
                 first.copy(
-                    objects = kept.filter { it.name == SUN } + generated.objects,
+                    objects = (kept.filter { it.name == SUN } + generated.objects).map { withSounds(it, doorSound, hum) },
                     settings =
                         settings.copy(
                             spawn = secondSpawn,
+                            music = sounds.getValue(SECOND_MUSIC),
                             objectives = secondObjectives(generated),
                             exitText = "All gates are open. Reach the blue exit.",
                             completionText = "All rooms complete!",
@@ -106,6 +129,51 @@ object SampleGenerator {
             )
         } finally {
             Files.walk(work).use { paths -> paths.sorted(Comparator.reverseOrder()).forEach(Files::deleteIfExists) }
+        }
+    }
+
+    /** Writes and imports the sample's sounds once; returns their references by file name. */
+    private fun importSounds(
+        project: Project,
+        work: Path,
+    ): Map<String, String> {
+        SampleSounds.door(work.resolve(DOOR_SOUND))
+        SampleSounds.hum(work.resolve(EXIT_HUM))
+        SampleSounds.music(work.resolve(FIRST_MUSIC), listOf(220.0, 261.6, 329.6, 440.0, 392.0, 329.6, 261.6, 293.7), NOTE_SECONDS)
+        SampleSounds.music(work.resolve(SECOND_MUSIC), listOf(196.0, 233.1, 293.7, 392.0, 349.2, 293.7, 233.1, 220.0), NOTE_SECONDS)
+        return listOf(DOOR_SOUND, EXIT_HUM, FIRST_MUSIC, SECOND_MUSIC).associateWith { name ->
+            project.reference(project.assets.firstOrNull { it.name == name } ?: project.importAudio(work.resolve(name)))
+        }
+    }
+
+    /** Gives every door [doorSound] and every exit the looping [hum], in linked prefab baselines too. */
+    private fun withSounds(
+        file: ObjectFile,
+        doorSound: String,
+        hum: ComponentFile,
+    ): ObjectFile {
+        val exit = file.components.any { it.type == ComponentTypes.BEHAVIOR && it.behavior == BehaviorTypes.EXIT }
+        val components =
+            file.components
+                .filterNot { it.type == ComponentTypes.SOUND_SOURCE }
+                .map { if (it.type == ComponentTypes.BEHAVIOR && it.behavior == BehaviorTypes.DOOR) it.copy(sound = doorSound) else it }
+        return file.copy(
+            components = if (exit) components + hum else components,
+            children = file.children.map { withSounds(it, doorSound, hum) },
+            prefabLink = file.prefabLink?.let { it.copy(base = withSounds(it.base, doorSound, hum)) },
+        )
+    }
+
+    /** The linked room prefab sources carry the same door sound as their instances. */
+    private fun setPrefabDoorSounds(
+        project: Project,
+        doorSound: String,
+    ) {
+        val hum = ComponentFile(type = ComponentTypes.SOUND_SOURCE)
+        project.assets.filter { it.name == ROOM_PREFAB && it.type == ProjectFiles.PREFAB }.forEach { asset ->
+            val path = project.resolve(asset.path)
+            val prefab = SceneFiles.read(path)
+            SceneFiles.write(path, prefab.copy(objects = prefab.objects.map { withSounds(it, doorSound, hum) }))
         }
     }
 

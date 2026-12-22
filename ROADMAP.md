@@ -6,7 +6,7 @@ Updated December 22, 2026. All milestones 1–18 are complete. On November 18 th
 
 ## Next cycle
 
-The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestone 20 is implemented except for its hands-on check; 21 is next. Milestone 19 stays open.
+The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestones 20 and 21 are implemented except for their hands-on checks; 22 is next. Milestone 19 stays open.
 
 Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
@@ -376,16 +376,19 @@ Implemented December 22, 2026 (automated checks and smoke runs only). `GameDirec
 
 ## 21. Audio
 
-`WavAudioPlayer` loads bundled classpath WAV files and can only play and stop.
+Before this milestone, `WavAudioPlayer` loaded bundled classpath WAV files and could only play and stop.
 
-- [ ] Replace it with an OpenAL adapter (LWJGL), decoding WAV and, through the existing STB library, Ogg Vorbis. Keep running without an audio device and report why.
-- [ ] Extend `AudioOutput` with volume (master, effects, music), looping, a source position and a listener pose. `:audio` depends only on `:platform-api`, so `core` passes in the asset resolver.
-- [ ] Add audio as a project catalog type with import, preview, validation and export. `ProjectExports` must follow sound references, or exported games lose their sounds.
-- [ ] Make door and exit sounds configurable (today `audio/door.wav` and `audio/success.wav` are hardcoded). Add a sound-source component and per-level music.
-- [ ] Separate music from effects: pause and checkpoint restart stop effects but not the level's music.
-- [ ] Test with a fake output: requests, volume and pause rules, export. Downmix or reject stereo files used as positional sources.
+- [ ] Confirm by ear on Linux: an exported project plays its music, and a door sound gets quieter and pans as the player walks away. Also try the sound preview, pickers and import in a desktop session.
+- [x] Replace it with an OpenAL adapter (LWJGL), decoding WAV and, through the existing STB library, Ogg Vorbis. Keep running without an audio device and report why.
+- [x] Extend `AudioOutput` with volume (master, effects, music), looping, a source position and a listener pose. `:audio` depends only on `:platform-api`, so `core` passes in the asset resolver.
+- [x] Add audio as a project catalog type with import, preview, validation and export. `ProjectExports` must follow sound references, or exported games lose their sounds.
+- [x] Make door and exit sounds configurable (today `audio/door.wav` and `audio/success.wav` are hardcoded). Add a sound-source component and per-level music.
+- [x] Separate music from effects: pause and checkpoint restart stop effects but not the level's music.
+- [x] Test with a fake output: requests, volume and pause rules, export. Downmix or reject stereo files used as positional sources.
 
 **Done when:** an exported project plays its own music and a door sound that gets quieter and pans as the player walks away, confirmed by ear on Linux.
+
+Implemented December 22, 2026 (automated checks and smoke runs only). The hands-on item above stays open. Volumes exist on `AudioOutput` and get their settings menu in milestone 22. See `docs/VERIFICATION.md`.
 
 ## 22. Settings, gamepad and packaging
 

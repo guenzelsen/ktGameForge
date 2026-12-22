@@ -31,6 +31,7 @@ val lwjglNatives =
 extra["lwjglVersion"] = lwjglVersion
 extra["jomlVersion"] = jomlVersion
 extra["imguiVersion"] = imguiVersion
+extra["lwjglNatives"] = lwjglNatives
 
 // Shared by every engine module: Kotlin/JVM, JUnit 5 tests, and the version constants below.
 subprojects {
@@ -77,6 +78,7 @@ dependencies {
     implementation("org.lwjgl", "lwjgl-glfw") // Window management
     implementation("org.lwjgl", "lwjgl-opengl") // The Graphics API
     implementation("org.lwjgl", "lwjgl-vulkan") // Experimental Vulkan backend
+    implementation("org.lwjgl", "lwjgl-openal") // Audio output
     implementation("org.lwjgl", "lwjgl-stb")
     implementation("org.lwjgl", "lwjgl-assimp")
     implementation("org.lwjgl", "lwjgl-shaderc") // Runtime GLSL compilation for Vulkan shader reload
@@ -85,6 +87,7 @@ dependencies {
     runtimeOnly("org.lwjgl", "lwjgl", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-glfw", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = lwjglNatives)
+    runtimeOnly("org.lwjgl", "lwjgl-openal", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-assimp", classifier = lwjglNatives)
     runtimeOnly("org.lwjgl", "lwjgl-shaderc", classifier = lwjglNatives)

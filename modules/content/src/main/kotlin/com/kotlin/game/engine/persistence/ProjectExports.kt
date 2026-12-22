@@ -5,6 +5,7 @@ import com.kotlin.game.engine.assets.Project
 import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.document.ComponentReferences
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.io.AudioFiles
 import com.kotlin.game.engine.scene.ObjectFile
 import com.kotlin.game.engine.scene.SceneFile
 import java.nio.file.Files
@@ -69,12 +70,21 @@ object ProjectExports {
                                 }
                             }
                         }.onFailure { issues += "Model ${entry.name}: ${it.message}" }
+                ProjectFiles.AUDIO ->
+                    runCatching { AudioFiles.inspect(path) }.onFailure { issues += "Sound ${entry.name}: ${it.message}" }
                 ProjectFiles.PREFAB ->
                     runCatching { SceneFiles.read(path) }.onSuccess(::scene).onFailure {
                         issues +=
                             "Prefab ${entry.name}: ${it.message}"
                     }
             }
+        }
+
+        /** A sound reference must name an audio asset; bundled sounds ship with the game. */
+        private fun sound(reference: String) {
+            asset(reference)
+            val entry = project.assets.firstOrNull { project.reference(it) == reference } ?: return
+            if (entry.type != ProjectFiles.AUDIO) issues += "Sound ${entry.name} is a ${entry.type}, not audio"
         }
 
         private fun objectRefs(obj: ObjectFile) {
@@ -84,6 +94,7 @@ object ProjectExports {
                 .orEmpty()
                 .flatMap { listOfNotNull(it.texture, it.normalTexture) }
                 .forEach(::asset)
+            obj.components.mapNotNull { it.sound }.forEach(::sound)
             obj.prefabLink?.let { link ->
                 if (link.asset.startsWith(REFERENCE_PREFIX)) {
                     asset(link.asset)
@@ -111,6 +122,7 @@ object ProjectExports {
         fun scene(file: SceneFile) {
             issues += ComponentReferences.missing(file)
             file.skybox.orEmpty().forEach(::asset)
+            file.settings?.music?.let(::sound)
             file.objects.forEach(::objectRefs)
             val ids = mutableSetOf<String>()
 

@@ -27,6 +27,7 @@ object Components {
             ComponentTypes.LIGHT -> Light(file)
             ComponentTypes.INTERACTABLE -> Interactable(file)
             ComponentTypes.ANIMATOR -> Animator(file)
+            ComponentTypes.SOUND_SOURCE -> SoundSource(file)
             ComponentTypes.BEHAVIOR -> behaviors[file.behavior]?.invoke(file) ?: error("Unknown behavior '${file.behavior}'")
             else -> error("Unknown component '${file.type}'")
         }

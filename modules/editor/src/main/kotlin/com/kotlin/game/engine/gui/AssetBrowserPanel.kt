@@ -5,7 +5,11 @@ import com.kotlin.game.engine.assets.AssetWatcher
 import com.kotlin.game.engine.assets.ModelDependencies
 import com.kotlin.game.engine.assets.ModelImportOptions
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.audio.api.AudioOutput
+import com.kotlin.game.engine.audio.api.PlayResult
+import com.kotlin.game.engine.audio.api.SoundRequest
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.io.AudioFiles
 import com.kotlin.game.engine.io.ImportSettings
 import com.kotlin.game.engine.io.UpAxis
 import com.kotlin.game.engine.kernel.RunMode
@@ -24,6 +28,7 @@ class AssetBrowserPanel(
     private val session: EditorSession,
     private val gui: GuiSystem,
     private val report: (String?) -> Unit,
+    private val audio: AudioOutput?,
     private val warn: (String) -> Unit = report,
 ) {
     private val importPathInput = ImString(512)
@@ -38,6 +43,7 @@ class AssetBrowserPanel(
     private val importSkipColliders = ImString(512)
     private val autoReimport = ImBoolean(false)
     private val watcher = AssetWatcher()
+    private val soundSummary = SoundSummary()
     private var nextPollNanos = 0L
 
     /**
@@ -71,7 +77,7 @@ class AssetBrowserPanel(
                 return
             }
         if (ImGui.collapsingHeader("Import asset")) {
-            ImGui.inputText("Model or texture path", importPathInput)
+            ImGui.inputText("Model, texture or sound path", importPathInput)
             val gltf = ModelDependencies.isGltf(importPathInput.get().trim())
             if (gltf) {
                 ImGui.inputFloat("Scale", importScale)
@@ -106,6 +112,8 @@ class AssetBrowserPanel(
                                 )
                             warnings = imported.warnings
                             imported.asset
+                        } else if (AudioFiles.isAudio(name)) {
+                            project.importAudio(source)
                         } else {
                             project.importTexture(source)
                         }
@@ -119,7 +127,7 @@ class AssetBrowserPanel(
         ImGui.setNextItemWidth(-1f)
         ImGui.inputTextWithHint("##asset-search", "Search assets", assetSearch)
         if (ImGui.beginCombo("Type", assetTypeFilter)) {
-            for (type in listOf("All", ProjectFiles.MODEL, ProjectFiles.TEXTURE, ProjectFiles.PREFAB)) {
+            for (type in listOf("All", ProjectFiles.MODEL, ProjectFiles.TEXTURE, ProjectFiles.PREFAB, ProjectFiles.AUDIO)) {
                 if (ImGui.selectable(type)) {
                     assetTypeFilter =
                         type
@@ -134,7 +142,7 @@ class AssetBrowserPanel(
             }
         if (visible.isEmpty()) {
             ImGui.textDisabled(
-                if (project.assets.isEmpty()) "No project assets yet. Import an OBJ or texture to begin." else "No assets match this search.",
+                if (project.assets.isEmpty()) "No project assets yet. Import a model, texture or sound to begin." else "No assets match this search.",
             )
         }
         for ((type, entries) in visible.groupBy { it.type }) {
@@ -143,12 +151,13 @@ class AssetBrowserPanel(
                     ProjectFiles.MODEL -> "Models"
                     ProjectFiles.TEXTURE -> "Textures"
                     ProjectFiles.PREFAB -> "Prefabs"
+                    ProjectFiles.AUDIO -> "Sounds"
                     else -> "Other assets"
                 }
             if (ImGui.treeNode(group)) {
-                for (asset in entries) {
-                    if (ImGui.selectable("${asset.name}##${asset.id}", selectedAssetId == asset.id)) selectedAssetId = asset.id
-                    EditorControls.tooltip(asset.path)
+                for ((id, name, _, path) in entries) {
+                    if (ImGui.selectable("$name##$id", selectedAssetId == id)) selectedAssetId = id
+                    EditorControls.tooltip(path)
                 }
                 ImGui.treePop()
             }
@@ -230,6 +239,8 @@ class AssetBrowserPanel(
                     report(error.message)
                 }
             }
+        } else if (selected.type == ProjectFiles.AUDIO) {
+            drawSound(project.resolve(selected.path), reference)
         } else if (selected.type == ProjectFiles.PREFAB && ImGui.button("Instantiate linked")) {
             try {
                 val file = SceneFiles.read(project.resolve(selected.path))
@@ -239,6 +250,25 @@ class AssetBrowserPanel(
                 report(error.message ?: "Prefab instantiation failed")
             }
         }
+    }
+
+    /** Format details and playback controls for a sound asset. */
+    private fun drawSound(
+        file: Path,
+        reference: String,
+    ) {
+        ImGui.textWrapped(soundSummary.describe(file))
+        val output = audio ?: return
+        if (ImGui.button("Play sound")) {
+            output.stopEffects()
+            when (val result = output.play(SoundRequest(reference))) {
+                is PlayResult.Started -> report(null)
+                is PlayResult.Failed -> report(result.reason)
+                PlayResult.Busy -> report("Too many sounds are playing")
+            }
+        }
+        ImGui.sameLine()
+        if (ImGui.button("Stop sound")) output.stopEffects()
     }
 
     private companion object {

@@ -490,7 +490,8 @@
           "type": "behavior",
           "settings": {
             "behavior": "door",
-            "travel": 3.8
+            "travel": 3.8,
+            "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
           }
         }
       ]
@@ -777,7 +778,7 @@
       ]
     },
     {
-      "id": "c5881b8d-6e7a-4f5e-b342-06b1d321440b",
+      "id": "1fa08ae0-2002-4b95-8142-02c8a7d55d68",
       "name": "Room 3 pillar left",
       "position": [
         -7.0,
@@ -803,7 +804,7 @@
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
       "children": [
         {
-          "id": "5acf6660-dcfe-4de2-9e5c-47cc8ac51ffb",
+          "id": "1ebc3852-e1e3-4e62-875d-76b596d3d246",
           "name": "Base",
           "position": [
             0.0,
@@ -865,7 +866,7 @@
           "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
         },
         {
-          "id": "da603b21-73e7-4ad6-b727-afcbdb0c2524",
+          "id": "7373b393-c9b3-4cb0-bb48-4067257daa74",
           "name": "Shaft",
           "position": [
             0.0,
@@ -927,7 +928,7 @@
           "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
         },
         {
-          "id": "30d1b08b-bf0e-486a-8a07-3d61488fbd68",
+          "id": "a952a9a1-4224-4700-96b3-d5c6d4e8a16e",
           "name": "Capital",
           "position": [
             0.0,
@@ -1274,7 +1275,7 @@
       }
     },
     {
-      "id": "0008d30c-e291-4da2-b3ab-4d9bcca5e8b7",
+      "id": "ca53e96e-6c36-436f-b63d-42a7faae7e1a",
       "name": "Room 3 pillar right",
       "position": [
         7.0,
@@ -1300,7 +1301,7 @@
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
       "children": [
         {
-          "id": "7f82e05b-b321-46ee-96c0-ad11b04e6396",
+          "id": "6a6071cb-26cc-4226-8f3b-ce4c94805dec",
           "name": "Base",
           "position": [
             0.0,
@@ -1362,7 +1363,7 @@
           "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
         },
         {
-          "id": "829def71-ec13-4cda-ac89-862705941e82",
+          "id": "99f8f818-c4da-4cb7-8c68-0000efb981d5",
           "name": "Shaft",
           "position": [
             0.0,
@@ -1424,7 +1425,7 @@
           "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
         },
         {
-          "id": "9bf52f01-14b3-49b0-a71a-663092b66e08",
+          "id": "60254f34-b4cd-4bd9-8918-351fd164186f",
           "name": "Capital",
           "position": [
             0.0,
@@ -1771,7 +1772,7 @@
       }
     },
     {
-      "id": "6ce72115-7d31-4e29-a78b-02d9f641cbb5",
+      "id": "3a4114da-0be9-497c-8815-e88248c42592",
       "name": "Room 3 lamp",
       "position": [
         -7.0,
@@ -1797,7 +1798,7 @@
       "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
       "children": [
         {
-          "id": "363e1054-bb6f-463e-929f-23f338ad6abe",
+          "id": "5bfc5939-35ba-4a51-a5fd-d4d3771d13c6",
           "name": "Post",
           "position": [
             0.0,
@@ -1859,7 +1860,7 @@
           "prefabSourceId": "76ed29a0-7485-3086-9e60-8260f903dcb6"
         },
         {
-          "id": "657b6157-e1b4-447e-bac9-6c5438445521",
+          "id": "f54fb21a-859b-469e-8da6-19cd5a071fde",
           "name": "Head",
           "position": [
             0.0,
@@ -2722,7 +2723,7 @@
       ]
     },
     {
-      "id": "ca0afe9a-2126-4173-b937-e3d99e76d908",
+      "id": "9814f30f-b7ce-4545-a3e0-078a49f06274",
       "name": "Room 4 pillar left",
       "position": [
         -7.0,
@@ -2748,7 +2749,7 @@
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
       "children": [
         {
-          "id": "7c076e61-e8eb-42d7-9d53-9ebe4bb6b3c3",
+          "id": "a036e9fc-2606-409e-a4eb-0f723d410c1a",
           "name": "Base",
           "position": [
             0.0,
@@ -2810,7 +2811,7 @@
           "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
         },
         {
-          "id": "e6279550-b6f2-4ce3-9381-e5c62afa243b",
+          "id": "1c033c16-bba8-4b68-a6be-2fbaa648073d",
           "name": "Shaft",
           "position": [
             0.0,
@@ -2872,7 +2873,7 @@
           "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
         },
         {
-          "id": "04634ac9-eb3d-430e-9eea-1984c3e68a45",
+          "id": "6aba12ab-9215-4919-8fee-3cb04f917e29",
           "name": "Capital",
           "position": [
             0.0,
@@ -3219,7 +3220,7 @@
       }
     },
     {
-      "id": "fa8804bb-35d7-4208-a1c0-859b6dabd9f1",
+      "id": "6060f8e3-9ebe-4324-a83c-bd6050f01934",
       "name": "Room 4 pillar right",
       "position": [
         7.0,
@@ -3245,7 +3246,7 @@
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
       "children": [
         {
-          "id": "1dbc26f5-053e-4c14-8ed8-afedb45c2c8e",
+          "id": "9d0b43e9-0a13-4e83-8112-f7e66d7be342",
           "name": "Base",
           "position": [
             0.0,
@@ -3307,7 +3308,7 @@
           "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
         },
         {
-          "id": "b0181f51-edfb-4bae-8ad5-c6b19365194b",
+          "id": "2bf8fee1-c3b5-4207-8b6f-4e0ce6f472c9",
           "name": "Shaft",
           "position": [
             0.0,
@@ -3369,7 +3370,7 @@
           "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
         },
         {
-          "id": "7b9c8b43-81fc-4f38-b430-6365f2685e8e",
+          "id": "d5b03634-fdb5-4c30-8951-e4465040a93a",
           "name": "Capital",
           "position": [
             0.0,
@@ -3716,7 +3717,7 @@
       }
     },
     {
-      "id": "ac8666d2-d900-48ce-a1bd-98d8fdb2a6c2",
+      "id": "59af5d9b-89b9-482c-aade-2c4d688cc1f9",
       "name": "Room 4 crate pile",
       "position": [
         -6.0,
@@ -3742,7 +3743,7 @@
       "texture": "asset:1e4c985f-269d-4fb1-a579-875aeb3dca34",
       "children": [
         {
-          "id": "76da8c37-74fd-4c69-814b-35b6ae5cc241",
+          "id": "4f176843-2532-48e6-b75f-660044934cf2",
           "name": "Bottom left",
           "position": [
             -0.55,
@@ -3804,7 +3805,7 @@
           "prefabSourceId": "208540bc-d60d-3f7b-b8c9-5d3e572e1bc0"
         },
         {
-          "id": "d1d06541-0d0a-4aee-ad28-ffabaa959a30",
+          "id": "ca10daa6-d936-45b0-a52e-042e39f7070d",
           "name": "Bottom right",
           "position": [
             0.55,
@@ -3866,7 +3867,7 @@
           "prefabSourceId": "22148f42-6a9f-3a51-962e-c1aaebf244ea"
         },
         {
-          "id": "4902f886-8444-40d0-95a3-99b5dc77d4c8",
+          "id": "c90c8346-8b21-4e31-95bb-b4dfc88b98cf",
           "name": "Top",
           "position": [
             0.0,
@@ -4834,11 +4835,20 @@
             "behavior": "exit",
             "travel": 3.0
           }
+        },
+        {
+          "type": "soundSource",
+          "settings": {
+            "sound": "asset:f31756d1-a27d-40c1-a49b-d81becf16258",
+            "volume": 0.6,
+            "range": 14.0,
+            "loop": true
+          }
         }
       ]
     },
     {
-      "id": "69dc8f19-a171-49e0-a6fc-a5495ffed717",
+      "id": "a1c2873c-963b-4072-ae9b-4af3c9fe1569",
       "name": "Room 5 pillar",
       "position": [
         7.0,
@@ -4864,7 +4874,7 @@
       "texture": "asset:06a34aeb-301f-4c58-806e-ca1cad2bd5b7",
       "children": [
         {
-          "id": "21c118c8-9528-47c8-816b-0ed45b72b9c1",
+          "id": "85cfb353-de91-4c09-8903-84428c9fa60a",
           "name": "Base",
           "position": [
             0.0,
@@ -4926,7 +4936,7 @@
           "prefabSourceId": "03524ca5-e21b-3551-b846-4bd359fd39c0"
         },
         {
-          "id": "b4a64364-4c4f-4ad7-ad23-232ce9aa1e6d",
+          "id": "a2d6f78a-5c8a-4613-b507-13e805d9070e",
           "name": "Shaft",
           "position": [
             0.0,
@@ -4988,7 +4998,7 @@
           "prefabSourceId": "ec32d60d-c330-3770-8171-290c525f05d3"
         },
         {
-          "id": "60ff8db7-e905-4462-a3ca-675959ddaa1a",
+          "id": "748c2fec-4be9-4d36-824b-7d6ddf89074b",
           "name": "Capital",
           "position": [
             0.0,
@@ -5335,7 +5345,7 @@
       }
     },
     {
-      "id": "42149224-f24c-4024-9f15-21b51bf0cef4",
+      "id": "7cb601a9-b814-409f-83dc-a65729d3bdb4",
       "name": "Room 5 lamp",
       "position": [
         2.0,
@@ -5361,7 +5371,7 @@
       "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
       "children": [
         {
-          "id": "9ed155f5-7e8d-4733-bfa2-8a41e9b21c3d",
+          "id": "4d0f64ae-f4db-4da5-a368-83219fe08086",
           "name": "Post",
           "position": [
             0.0,
@@ -5423,7 +5433,7 @@
           "prefabSourceId": "76ed29a0-7485-3086-9e60-8260f903dcb6"
         },
         {
-          "id": "6a26fec2-bd37-46ea-a746-71cc1ff417c1",
+          "id": "4782b299-97f2-4034-82b7-828fc9d1ee68",
           "name": "Head",
           "position": [
             0.0,
@@ -5782,6 +5792,7 @@
       "coyoteSeconds": 0.1,
       "pushSpeed": 4.0
     },
+    "music": "asset:5d179302-e8ba-48ee-bd32-949e1786b574",
     "fogEnabled": true,
     "fogColor": [
       0.1,

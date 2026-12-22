@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.core
 
 import com.kotlin.game.engine.assets.AssetManager
+import com.kotlin.game.engine.audio.api.AudioOutput
 import com.kotlin.game.engine.graphics.port.GraphicsPort
 import com.kotlin.game.engine.gui.EditorPreferences
 import com.kotlin.game.engine.gui.EditorUi
@@ -25,8 +26,9 @@ class EditorFrontend(
     onSceneReplaced: () -> Unit,
     requestWindowClose: () -> Unit,
     private val resetPlayer: () -> Unit,
+    audio: AudioOutput,
 ) : Frontend {
-    private val ui = EditorUi(scene, assets, scenePath, onSceneReplaced, input, preferences, requestWindowClose, gui)
+    private val ui = EditorUi(scene, assets, scenePath, onSceneReplaced, input, preferences, requestWindowClose, gui, audio)
     override val session = ui.session
 
     /** The viewport that the editor draws the scene into. */

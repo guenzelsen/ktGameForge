@@ -3,7 +3,7 @@ package com.kotlin.game.engine.core
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.Project
 import com.kotlin.game.engine.assets.ProjectFiles
-import com.kotlin.game.engine.audio.WavAudioPlayer
+import com.kotlin.game.engine.audio.OpenAlAudioOutput
 import com.kotlin.game.engine.audio.api.AudioOutput
 import com.kotlin.game.engine.audio.api.SoundRequested
 import com.kotlin.game.engine.controls.CameraController
@@ -49,12 +49,13 @@ class EngineApplication(
         const val SAMPLE_SCENE = "scenes/sample.scene.json"
     }
 
-    private val audio: AudioOutput = WavAudioPlayer()
     private val preferences = EditorPreferences()
     private val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     private val scene = Scene()
     private val simulation = Simulation(scene)
     private val assets = AssetManager(graphics)
+    private val audio: AudioOutput = OpenAlAudioOutput(assets::file)
+    private val sceneAudio = SceneAudio(scene, audio)
     private val cameraController = CameraController(camera, input)
     private val playerController = PlayerController(camera, input, scene, InputActions(settings.inputPath))
     private val playerControl = PlayerControlSystem(playerController, input).also(simulation::install)
@@ -93,7 +94,7 @@ class EngineApplication(
 
     private fun initialize() {
         smoke.validate(settings.gameMode)
-        scene.events.subscribe<SoundRequested> { audio.play(it.path) }
+        scene.events.subscribe<SoundRequested> { audio.play(it.sound) }
         if (smoke.enabled) {
             gui.disableIniPersistence()
         } else if (!settings.gameMode) {
@@ -137,6 +138,7 @@ class EngineApplication(
                     ::resetPlayer,
                     window::requestClose,
                     ::resetPlayer,
+                    audio,
                 )
             }
         frontend.start()
@@ -181,6 +183,7 @@ class EngineApplication(
         gui.update(Time.deltaTime) { smoke.queueInput() }
         frontend.drawUi(Time.deltaTime)
         updateSimulation()
+        updateSound()
         renderFrame()
         val finished = smoke.endFrame(Time.deltaTime)
         input.update()
@@ -199,7 +202,8 @@ class EngineApplication(
         val session = frontend.session
         val mode = session.mode
         if (mode != previousMode) {
-            if (mode != RunMode.PLAY) audio.stop()
+            // A paused editor scene falls silent apart from its music, and Play starts without previewed sounds.
+            audio.stopEffects()
             fixedStepClock.reset()
             previousMode = mode
         }
@@ -214,6 +218,17 @@ class EngineApplication(
             playerControl.enabled = false
             simulation.step(FixedStepClock.STEP_SECONDS.toFloat())
         }
+    }
+
+    /** Music, sound sources and the listener, after the world has moved. */
+    private fun updateSound() {
+        val mode = frontend.session.mode
+        sceneAudio.update(
+            editing = mode == RunMode.EDIT,
+            running = mode == RunMode.PLAY && (!settings.gameMode || flow.running),
+            camera = camera,
+            ringOut = flow.screen == GameScreen.LEVEL_COMPLETE || flow.screen == GameScreen.COMPLETE,
+        )
     }
 
     /** Runs a level change or restart requested from a menu during the previous frame. */
@@ -232,11 +247,9 @@ class EngineApplication(
 
     private fun levelCompleted() = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
 
-    /** Keeps the cursor and audio in step with the current screen. */
+    /** Keeps the cursor in step with the current screen. */
     private fun followScreen() {
         input.setCursorMode(flow.running)
-        // The world is frozen behind a menu, so sounds already playing must not carry on.
-        if (!flow.running) audio.stop()
     }
 
     private fun renderFrame() {
@@ -300,6 +313,6 @@ class EngineApplication(
         camera.rotation.zero()
         playerController.resetSceneState()
         playerController.teleport(Vector3f(spawn[0], spawn[1], spawn[2]))
-        audio.stop()
+        audio.stopEffects()
     }
 }

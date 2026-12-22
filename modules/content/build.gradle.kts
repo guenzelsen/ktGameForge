@@ -9,4 +9,5 @@ dependencies {
     implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
     implementation("org.lwjgl:lwjgl")
     implementation("org.lwjgl:lwjgl-assimp")
+    implementation("org.lwjgl:lwjgl-stb")
 }

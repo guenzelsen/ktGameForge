@@ -5,6 +5,7 @@ import com.kotlin.game.engine.animation.ClipNames
 import com.kotlin.game.engine.animation.Keyframe
 import com.kotlin.game.engine.animation.LoopMode
 import com.kotlin.game.engine.animation.Track
+import com.kotlin.game.engine.audio.api.SoundRequest
 import com.kotlin.game.engine.audio.api.SoundRequested
 import com.kotlin.game.engine.scene.AnimationSystem
 import com.kotlin.game.engine.scene.Animator
@@ -13,6 +14,7 @@ import com.kotlin.game.engine.scene.ComponentTypes
 import com.kotlin.game.engine.scene.GameObject
 import com.kotlin.game.engine.scene.KotlinBehavior
 import com.kotlin.game.engine.scene.Scene
+import org.joml.Vector3f
 
 /**
  * Plays its open clip forward when activated and backward when released. An [Animator] on the same object with a clip
@@ -24,7 +26,7 @@ class Door(
     private companion object {
         const val OPEN_CLIP = ClipNames.OPEN
         const val MOVE_SPEED = 3f
-        const val OPEN_SOUND = "audio/door.wav"
+        const val DEFAULT_SOUND = "audio/door.wav"
     }
 
     var open = false
@@ -61,7 +63,10 @@ class Door(
             driven = open
             animator?.drive(open)
         }
-        if (open && !sounded) scene.events.publish(SoundRequested(OPEN_SOUND))
+        if (open && !sounded) {
+            val position = owner.transform.getWorldMatrix().getTranslation(Vector3f())
+            scene.events.publish(SoundRequested(SoundRequest(config.sound ?: DEFAULT_SOUND, position)))
+        }
         sounded = open
     }
 

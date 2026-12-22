@@ -1,6 +1,6 @@
 package com.kotlin.game.engine.audio.api
 
-/** Published on a scene's event bus when gameplay wants the bundled sound at [path] played. */
+/** Published on a scene's event bus when gameplay wants a sound played. */
 data class SoundRequested(
-    val path: String,
+    val sound: SoundRequest,
 )

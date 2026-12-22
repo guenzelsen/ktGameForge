@@ -2,6 +2,7 @@ package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.audio.api.AudioOutput
 import com.kotlin.game.engine.document.SceneFiles
 import com.kotlin.game.engine.input.api.InputState
 import com.kotlin.game.engine.io.AtomicFiles
@@ -36,6 +37,7 @@ class EditorUi(
     private val preferences: EditorPreferences? = null,
     private val onExit: () -> Unit = {},
     private val gui: GuiSystem,
+    audio: AudioOutput? = null,
 ) {
     private enum class NoticeKind { SUCCESS, WARNING, ERROR }
 
@@ -62,7 +64,8 @@ class EditorUi(
         return ScenePersistence.captureObject(obj)
     }
 
-    private val assetPanel = AssetBrowserPanel(assets, session, gui, { errorMessage = it }, { notice(it, NoticeKind.WARNING) })
+    private val assetPanel = AssetBrowserPanel(assets, session, gui, { errorMessage = it }, audio, { notice(it, NoticeKind.WARNING) })
+    private val sounds = SoundChoices(assets)
     private val renameInput = ImString(256)
     private var renameObject: GameObject? = null
     private val catalog =
@@ -171,6 +174,7 @@ class EditorUi(
         if (showSceneSettings) {
             ImGui.begin("Scene Settings")
             ImGui.beginDisabled(session.mode != RunMode.EDIT)
+            drawMusic()
             drawObjectives()
             ImGui.endDisabled()
             if (ImGui.button("Close##scene-settings")) showSceneSettings = false
@@ -505,6 +509,14 @@ class EditorUi(
 
     private fun switchProject(create: Boolean) {
         if (dirty) pendingProject = create else projectAction(create)
+    }
+
+    private fun drawMusic() {
+        val music = sounds.combo("Level music", scene.settings.music, "None")
+        if (music != scene.settings.music) {
+            scene.settings = scene.settings.copy(music = music)
+            session.commit()
+        }
     }
 
     private fun drawObjectives() {

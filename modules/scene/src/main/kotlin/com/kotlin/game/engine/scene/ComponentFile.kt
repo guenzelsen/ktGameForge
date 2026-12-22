@@ -31,6 +31,11 @@ data class ComponentFile(
     val loopMode: LoopMode = LoopMode.LOOP,
     val speed: Float = 1f,
     val autoPlay: Boolean = true,
+    /** Sound reference of a sound source, or the sound of a door or exit; null selects the behavior's default. */
+    val sound: String? = null,
+    val volume: Float = 1f,
+    /** Whether a sound source repeats. */
+    val loop: Boolean = true,
 )
 
 /** Hooks run only during simulation. Removal/replacement pairs every creation with destruction. */

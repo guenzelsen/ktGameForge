@@ -2,6 +2,7 @@ package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.scene.BehaviorTypes
 import com.kotlin.game.engine.scene.BodyTypes
 import com.kotlin.game.engine.scene.ColliderShapes
 import com.kotlin.game.engine.scene.ComponentFile
@@ -34,6 +35,8 @@ class ComponentInspector(
                     .map { "asset:${it.id}" }
             )
 
+    private val sounds = SoundChoices(assets)
+
     /** Keyframe editor state; its preview is cleared through [AnimationInspector.restore]. */
     val animation = AnimationInspector()
     var error: String? = null
@@ -54,6 +57,7 @@ class ComponentInspector(
                 ComponentTypes.INTERACTABLE,
                 ComponentTypes.BEHAVIOR,
                 ComponentTypes.ANIMATOR,
+                ComponentTypes.SOUND_SOURCE,
             )) {
                 if (obj.components.none { it.config.type == type } && ImGui.selectable(type)) {
                     obj.components.add(Components.create(ComponentFile(type = type)))
@@ -166,6 +170,15 @@ class ComponentInspector(
                     }
                     ComponentTypes.ANIMATOR -> c = animation.render(obj, c)
                     ComponentTypes.INTERACTABLE -> c = c.copy(distance = number("Pickup distance", c.distance, 0.1f, 20f))
+                    ComponentTypes.SOUND_SOURCE -> {
+                        c =
+                            c.copy(
+                                sound = sounds.combo("Sound", c.sound, "None"),
+                                volume = number("Volume", c.volume, 0f, 1f),
+                                range = number("Range", c.range, 1f, 1000f),
+                            )
+                        if (ImGui.checkbox("Loop", c.loop)) c = c.copy(loop = !c.loop)
+                    }
                     ComponentTypes.BEHAVIOR -> {
                         if (ImGui.beginCombo("Behavior", c.behavior)) {
                             for (name in Components.behaviorNames()) if (ImGui.selectable(name)) c = c.copy(behavior = name)
@@ -186,6 +199,9 @@ class ComponentInspector(
                             ImGui.endCombo()
                         }
                         c = c.copy(travel = number("Door travel", c.travel, 0f, 30f))
+                        if (c.behavior == BehaviorTypes.DOOR || c.behavior == BehaviorTypes.EXIT) {
+                            c = c.copy(sound = sounds.combo("Sound", c.sound, "Default"))
+                        }
                     }
                 }
             }

@@ -13,6 +13,7 @@ import com.kotlin.game.engine.scene.GeometryFile
 import com.kotlin.game.engine.scene.GeometryTypes
 import com.kotlin.game.engine.scene.MeshRenderer
 import com.kotlin.game.engine.scene.Scene
+import java.nio.file.Path
 
 /** Owns all GPU resources referenced by scene objects. Close after the final scene is discarded. */
 class AssetManager(
@@ -56,6 +57,9 @@ class AssetManager(
         require(index in parts.indices) { "Model '$path' has no mesh '${meshName ?: mesh}'" }
         return parts[index]
     }
+
+    /** The file behind a bundled path or project asset reference, for data this manager does not upload. */
+    fun file(reference: String): Path = source.file(reference)
 
     /** Returns stable mesh names in source order after loading a model. */
     fun modelNames(path: String): List<String> {

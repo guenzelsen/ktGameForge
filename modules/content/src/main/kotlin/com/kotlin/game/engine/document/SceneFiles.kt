@@ -153,6 +153,7 @@ object SceneFiles {
             require(it.fogStart.isFinite() && it.fogEnd.isFinite() && it.fogStart >= 0f && it.fogEnd > it.fogStart) {
                 "Fog end must be beyond fog start"
             }
+            it.music?.let(::assetPath)
             validatePlayer(it.player)
         }
         ComponentProperties.validateSchema()
@@ -230,6 +231,8 @@ object SceneFiles {
                     c.target?.let { UUID.fromString(it) }
                     c.texture?.let(::assetPath)
                     c.normalTexture?.let(::assetPath)
+                    c.sound?.let(::assetPath)
+                    require(c.volume.isFinite() && c.volume in 0f..1f) { "Sound volume must be between 0 and 1" }
                 }
             }
             objectFile.children.forEach(::check)

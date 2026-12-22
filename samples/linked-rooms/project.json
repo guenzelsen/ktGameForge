@@ -212,6 +212,42 @@
       "source": "assets/abcb0954-4c0d-4257-91c8-73173c0eb5ac/crate-pile.prefab.json",
       "settings": {},
       "meshNames": []
+    },
+    {
+      "id": "c854b90b-b4fa-411a-bbdd-d750beb75494",
+      "name": "stone-door.wav",
+      "type": "audio",
+      "path": "assets/c854b90b-b4fa-411a-bbdd-d750beb75494/stone-door.wav",
+      "source": "assets/c854b90b-b4fa-411a-bbdd-d750beb75494/stone-door.wav",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "f31756d1-a27d-40c1-a49b-d81becf16258",
+      "name": "exit-hum.wav",
+      "type": "audio",
+      "path": "assets/f31756d1-a27d-40c1-a49b-d81becf16258/exit-hum.wav",
+      "source": "assets/f31756d1-a27d-40c1-a49b-d81becf16258/exit-hum.wav",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "5dc1db5d-aa91-49ea-beb6-cd84975998a6",
+      "name": "first-rooms.wav",
+      "type": "audio",
+      "path": "assets/5dc1db5d-aa91-49ea-beb6-cd84975998a6/first-rooms.wav",
+      "source": "assets/5dc1db5d-aa91-49ea-beb6-cd84975998a6/first-rooms.wav",
+      "settings": {},
+      "meshNames": []
+    },
+    {
+      "id": "5d179302-e8ba-48ee-bd32-949e1786b574",
+      "name": "later-rooms.wav",
+      "type": "audio",
+      "path": "assets/5d179302-e8ba-48ee-bd32-949e1786b574/later-rooms.wav",
+      "source": "assets/5d179302-e8ba-48ee-bd32-949e1786b574/later-rooms.wav",
+      "settings": {},
+      "meshNames": []
     }
   ],
   "id": "cb6f2b49-713e-4755-9d82-4d7d728a7676",

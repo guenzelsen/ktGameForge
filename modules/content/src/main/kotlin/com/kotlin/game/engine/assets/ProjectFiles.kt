@@ -16,6 +16,7 @@ object ProjectFiles {
     const val MODEL = "model"
     const val TEXTURE = "texture"
     const val PREFAB = "prefab"
+    const val AUDIO = "audio"
     private const val FIRST_LEVEL = "$SCENES_DIRECTORY/main.scene.json"
     private val gson = GsonBuilder().setPrettyPrinting().create()
 
@@ -70,7 +71,7 @@ object ProjectFiles {
         file.assets.forEach { asset ->
             UUID.fromString(asset.id)
             require(ids.add(asset.id)) { "Duplicate asset ID ${asset.id}" }
-            require(asset.type == MODEL || asset.type == TEXTURE || asset.type == PREFAB) { "Unknown asset type '${asset.type}'" }
+            require(asset.type in setOf(MODEL, TEXTURE, PREFAB, AUDIO)) { "Unknown asset type '${asset.type}'" }
             require(asset.name.isNotBlank()) { "Asset name is empty" }
             require(asset.path.startsWith("$ASSETS_DIRECTORY/")) { "Asset must be inside assets/" }
             SceneFiles.assetPath(asset.path)

@@ -3,7 +3,9 @@ package com.kotlin.game.engine.gui
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ModelImportOptions
 import com.kotlin.game.engine.assets.ProjectAsset
+import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.io.AudioFiles
 import com.kotlin.game.engine.persistence.Prefabs
 
 /** Reimports a project asset and updates linked prefab instances in the open scene as one undoable edit. */
@@ -19,6 +21,11 @@ object AssetReimporter {
         asset: ProjectAsset,
     ): List<String> {
         val project = requireNotNull(assets.project) { "Open a project to reimport assets" }
+        if (asset.type == ProjectFiles.AUDIO) {
+            // Nothing is cached here: the audio output decodes a changed file again when it next plays.
+            AudioFiles.inspect(project.resolve(asset.path))
+            return emptyList()
+        }
         val warnings = assets.reimport(project.reference(asset), session.scene)
         val prefab = project.asset(asset.id).settings[ModelImportOptions.PREFAB]?.let(project::asset)
         if (prefab == null) {

@@ -539,7 +539,8 @@
               "type": "behavior",
               "settings": {
                 "behavior": "door",
-                "travel": 3.5
+                "travel": 3.5,
+                "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
               }
             }
           ],
@@ -1081,7 +1082,8 @@
                   "type": "behavior",
                   "settings": {
                     "behavior": "door",
-                    "travel": 3.5
+                    "travel": 3.5,
+                    "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
                   }
                 }
               ]
@@ -1629,7 +1631,8 @@
               "type": "behavior",
               "settings": {
                 "behavior": "door",
-                "travel": 3.5
+                "travel": 3.5,
+                "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
               }
             }
           ],
@@ -2171,7 +2174,8 @@
                   "type": "behavior",
                   "settings": {
                     "behavior": "door",
-                    "travel": 3.5
+                    "travel": 3.5,
+                    "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
                   }
                 }
               ]
@@ -3095,6 +3099,15 @@
             "behavior": "exit",
             "travel": 3.0
           }
+        },
+        {
+          "type": "soundSource",
+          "settings": {
+            "sound": "asset:f31756d1-a27d-40c1-a49b-d81becf16258",
+            "volume": 0.6,
+            "range": 14.0,
+            "loop": true
+          }
         }
       ]
     }
@@ -3134,6 +3147,7 @@
       "coyoteSeconds": 0.1,
       "pushSpeed": 4.0
     },
+    "music": "asset:5dc1db5d-aa91-49ea-beb6-cd84975998a6",
     "fogEnabled": true,
     "fogColor": [
       0.1,

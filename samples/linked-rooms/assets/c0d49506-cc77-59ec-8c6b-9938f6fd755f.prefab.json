@@ -532,7 +532,8 @@
               "type": "behavior",
               "settings": {
                 "behavior": "door",
-                "travel": 3.5
+                "travel": 3.5,
+                "sound": "asset:c854b90b-b4fa-411a-bbdd-d750beb75494"
               }
             }
           ]

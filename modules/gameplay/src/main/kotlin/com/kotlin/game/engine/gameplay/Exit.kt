@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.gameplay
 
+import com.kotlin.game.engine.audio.api.SoundRequest
 import com.kotlin.game.engine.audio.api.SoundRequested
 import com.kotlin.game.engine.physics.api.PlayerBody
 import com.kotlin.game.engine.scene.ComponentFile
@@ -12,7 +13,7 @@ class Exit(
     config: ComponentFile,
 ) : KotlinBehavior(config) {
     private companion object {
-        const val SUCCESS_SOUND = "audio/success.wav"
+        const val DEFAULT_SOUND = "audio/success.wav"
     }
 
     override fun onUpdate(
@@ -26,7 +27,7 @@ class Exit(
             owner.colliderBounds()?.intersects(scene.services.require<PlayerBody>().bounds()) == true
         ) {
             puzzle.complete()
-            scene.events.publish(SoundRequested(SUCCESS_SOUND))
+            scene.events.publish(SoundRequested(SoundRequest(config.sound ?: DEFAULT_SOUND)))
         }
     }
 }

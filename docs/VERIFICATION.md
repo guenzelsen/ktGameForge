@@ -261,3 +261,13 @@ Linux only (Wayland, AMD Radeon RX 9070 XT, RADV/radeonsi). Khronos validation w
 **Screenshots** (1280×720, reviewed): [Vulkan room 3](screenshots/milestone-19/vulkan-room-3-fence.png) and [OpenGL room 3](screenshots/milestone-19/opengl-room-3-fence.png) show the brick wall and plank crate normal maps with matching lighting; [Vulkan room 5](screenshots/milestone-19/vulkan-room-5-ramp.png); [Vulkan fog](screenshots/milestone-19/vulkan-fog.png) and [OpenGL fog](screenshots/milestone-19/opengl-fog.png) are visually identical. The checked-in scene enables fog; the sky is the dark clear colour, so the default fog colour matches it.
 
 **Not done.** Windows and macOS (MoltenVK) runs on hardware, running exported archives on those platforms, and the playtest by someone other than the author were not performed. CI only builds and tests on all three systems and publishes nothing. Hands-on play of the title, pause and completion screens, and audible output, are unverified. The exported-project launch for the larger sample was not rerun from `/tmp`.
+
+## Milestone 21: audio (December 22, 2026)
+
+Linux only (Wayland, PipeWire).
+
+**Automated.** `SoundDecoderTest` covers WAV, Ogg Vorbis, the stereo downmix and damaged or four-channel files. `OpenAlAudioOutputTest` runs the adapter against OpenAL Soft's silent `null` backend: looping, stopping, unloadable files, clearing of errors, running out of sources, freeing of buffers, the state after a lost device, and volume scaling. `SceneAudioTest` covers the listener, moving sources, range, waiting for a voice, pause, level-complete and restart rules with `FakeAudioOutput`. `ProjectAudioTest` covers import, export of music and source sounds, and validation failures. `SoundSummaryTest` covers the Assets panel inspecting a sound only when its file changes. The existing suite and `ktlintCheck` pass.
+
+**Smoke.** Under Vulkan and `--legacy`: `--smoke-test --gameplay-smoke-test --game`, `--editor-smoke-test` and `--smoke-test` on the bundled scene, and `--smoke-test --game` on an export of `samples/linked-rooms`. OpenAL Soft's log showed a device on the sound card with the PipeWire backend.
+
+**Not done.** Nothing was checked by ear: music, attenuation, panning and the exit hum are unconfirmed. The editor's sound import, preview and pickers were not used by hand. No real device was unplugged; the tests trigger the disconnect directly. Windows and macOS were not run.

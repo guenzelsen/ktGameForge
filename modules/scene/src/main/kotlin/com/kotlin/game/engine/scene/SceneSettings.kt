@@ -11,6 +11,8 @@ data class SceneSettings(
     val exitText: String = "Reach the blue exit.",
     val completionText: String = "Level complete!",
     val player: PlayerSettings = PlayerSettings(),
+    /** Sound reference looped while this scene plays, or null for silence. */
+    val music: String? = null,
     /** Whether distance fog blends distant surfaces towards [fogColor]. */
     val fogEnabled: Boolean = false,
     /** sRGB fog colour; match it to the skybox horizon or, without a skybox, the clear colour. */

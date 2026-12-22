@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.assets
 
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.io.AudioFiles
 import com.kotlin.game.engine.io.ModelLoader
 import com.kotlin.game.engine.io.ModelScene
 import java.nio.file.Files
@@ -243,6 +244,19 @@ class Project(
     ) {
         val file = ModelPrefab.build(model.id, scene, options) { texture -> referenceForPath(texturePath(model.path, texture)) }
         SceneFiles.write(resolve(path), file)
+    }
+
+    /** Copies a WAV or Ogg Vorbis sound into the catalog after checking that it can be read. */
+    fun importAudio(source: Path): ProjectAsset {
+        require(AudioFiles.isAudio(source.fileName.toString())) { "Choose a WAV or Ogg Vorbis file" }
+        require(Files.isRegularFile(source)) { "Missing sound '$source'" }
+        AudioFiles.inspect(source)
+        val id = UUID.randomUUID().toString()
+        val path = "${ProjectFiles.ASSETS_DIRECTORY}/$id/${source.fileName}"
+        val target = resolve(path)
+        Files.createDirectories(target.parent)
+        Files.copy(source, target)
+        return ProjectAsset(id, source.fileName.toString(), ProjectFiles.AUDIO, path).also { add(listOf(it)) }
     }
 
     /** Copies an image into the catalog. */

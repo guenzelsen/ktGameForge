@@ -40,7 +40,7 @@ class SimulationEventsTest {
     fun `an opening door asks for a sound that an audio adapter can play`() {
         val scene = Scene()
         val audio = FakeAudioOutput()
-        scene.events.subscribe<SoundRequested> { audio.play(it.path) }
+        scene.events.subscribe<SoundRequested> { audio.play(it.sound) }
         val plate =
             body("trigger").also {
                 it.setComponents(
