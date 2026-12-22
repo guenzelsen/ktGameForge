@@ -2,9 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated November 24, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated December 22, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
+
+The next planned work is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestone 19 stays open.
 
 Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
@@ -344,6 +346,64 @@ Use milestones 15–18 in a finished, shareable game and set a visual target for
 **Done when:** a player without the source checkout can download the release, launch it on at least two desktop platforms, finish every room, restart from checkpoints, and quit cleanly. Screenshots, measurements, and remaining limits are recorded.
 
 Implemented November 24, 2026 (automated checks and Linux smoke runs only). Normal maps and distance fog render in both backends; `./gradlew generateSample` adds three glTF-prop rooms to `samples/linked-rooms` (throw over a fence, crate stack to a ledge, ramp and moving platform); objectives can be solved by checkpoints; the game has title, pause and completion screens; `RoomsPlaythroughTest` and a 20,000-frame soak cover the larger project. The two items above stay open on purpose: archives on Windows and macOS hardware, and a playtest by someone else, were not done, so the "Done when" condition is not met. See `docs/VERIFICATION.md`.
+
+## Cycle after milestone 19: player-ready features
+
+Planned December 22, 2026. Milestones run in this order: the settings menu (22) needs the audio volumes from 21, and the packaged runtime must include 21's native libraries. Not part of this cycle: the physics step slowdown (`--physics-benchmark` measured 32 ms with 20 moving bodies on December 22, against 1.58 ms recorded in milestone 15), a game-module entry point for code outside the engine, and milestone 19's two open checks.
+
+Every milestone follows the same rules. New serialized fields have defaults, so existing projects and scenes load unchanged, with codec, `ComponentProperties` and inspector support where they apply. It ends with automated tests, smoke runs under Vulkan and `--legacy`, an updated `docs/ARCHITECTURE.md` and README, and a passing `ktlintCheck`. Hands-on checks stay open until someone has done them.
+
+## 20. Multiple levels and saved progress
+
+A project has one `startupScene`, and checkpoint progress is lost on quit.
+
+- [ ] Add an ordered level list to `ProjectFile`, falling back to `startupScene` when empty. Add a stable project ID and a title; the title replaces the hardcoded "Linked Rooms" in `GameMenus`. Assign the ID once and write it to `project.json` (on creation, and on the next editor save or export for older projects). Never generate it at load. Without an ID, the game runs without saves.
+- [ ] Edit the level list in the editor (add, remove, reorder).
+- [ ] Change level from `EngineApplication` at a frame boundary, never inside `Exit.onUpdate`. Replace the `EditorSession` Play snapshot too, so Restart reloads the current level. Show a level-complete screen between levels and the completion screen after the last.
+- [ ] Make `ProjectExports` validate and copy every level. Fix `PLAY.txt`, which names `bin/kotlin-graphic-engine` although the launcher is `bin/kotlin-game-engine`.
+- [ ] Save the current level and checkpoint ID on each checkpoint and level change, atomically, under `~/.kotlin-graphic-engine`, keyed by project ID.
+- [ ] Add Continue and New game to the title screen. Continue restores through `restoreCheckpoint`. That call also needs a spawn position, so share the calculation now inline in `PuzzleSystem.resolve`.
+- [ ] Replace "Restart game" with separate "Restart level" and "New game" actions. New game asks before replacing a save.
+- [ ] Handle a corrupt save (report it and offer New game) and a missing level or checkpoint (start that level, or the first). Smoke runs and editor Play never read or write saves.
+- [ ] Test level transitions, restart after a transition, save/reload, both failure cases, and export of a multi-level project. Split the sample into at least two levels, updating `SampleGenerator` (it rewrites generated rooms in the startup scene) and the playthrough tests.
+
+Decision: saves record the level and checkpoint only. Crate positions and other object state are rebuilt from the scene, as checkpoint restart does today.
+
+**Done when:** a player finishes level 1, quits in level 2 after a checkpoint, and Continue puts them back there, from an exported project.
+
+## 21. Audio
+
+`WavAudioPlayer` loads bundled classpath WAV files and can only play and stop.
+
+- [ ] Replace it with an OpenAL adapter (LWJGL), decoding WAV and, through the existing STB library, Ogg Vorbis. Keep running without an audio device and report why.
+- [ ] Extend `AudioOutput` with volume (master, effects, music), looping, a source position and a listener pose. `:audio` depends only on `:platform-api`, so `core` passes in the asset resolver.
+- [ ] Add audio as a project catalog type with import, preview, validation and export. `ProjectExports` must follow sound references, or exported games lose their sounds.
+- [ ] Make door and exit sounds configurable (today `audio/door.wav` and `audio/success.wav` are hardcoded). Add a sound-source component and per-level music.
+- [ ] Separate music from effects: pause and checkpoint restart stop effects but not the level's music.
+- [ ] Test with a fake output: requests, volume and pause rules, export. Downmix or reject stereo files used as positional sources.
+
+**Done when:** an exported project plays its own music and a door sound that gets quieter and pans as the player walks away, confirmed by ear on Linux.
+
+## 22. Settings, gamepad and packaging
+
+- [ ] Persist user settings (volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing once 23 lands, key bindings). Bindings can be changed in the menu, with conflicts reported. Precedence: command line, then saved settings, then defaults.
+- [ ] Make the Vulkan present mode follow the V-sync setting (the swapchain always uses FIFO today), with FIFO as the fallback.
+- [ ] Add a settings menu reachable from title and pause; Escape returns to the previous screen.
+- [ ] Add fullscreen to `WindowPort` for both backends, and make `Camera.sensitivity` configurable.
+- [ ] Add GLFW gamepad input: analog move and look with dead zones, jump, interact, throw, pause and menu navigation. Check that imgui-java 1.90.0 supports gamepad navigation before designing the menus around it.
+- [ ] Clamp the walk vector while adding analog movement. `PlayerController.update` adds forward and sideways without a limit, so diagonal walking is about 1.4 times faster by reading the code. Rerun the playthrough tests.
+- [ ] Add a `jpackage` app image task that bundles the runtime and the game project, keeping `-XstartOnFirstThread` on macOS. Build each platform's image on that platform; publish nothing from CI.
+
+**Done when:** on a machine without a JDK, the Linux package starts, plays with a gamepad or keyboard, and keeps its settings after restart. Windows and macOS packages are listed as unverified until run.
+
+## 23. Mipmaps, anti-aliasing and transparency
+
+- [ ] Mipmaps, both backends. OpenGL generates them but samples with `GL_NEAREST`, so they are unused; Vulkan creates one level. Cover sRGB color textures and linear normal maps, check Vulkan blit support, and decide per texture whether close-up filtering stays pixelated.
+- [ ] MSAA with a setting (off, 2x, 4x), limited to what the device supports. In Vulkan every scene-pass pipeline (meshes, skybox, outline) uses the same sample count and resolves into the sampled image. In OpenGL handle both the window and the editor framebuffer.
+- [ ] Transparency with opaque, mask and blend modes, set on materials and imported from glTF `alphaMode`. Draw blended objects back to front without depth writes, and define their shadows (mask casts cut-out shadows, blend casts none). Keep the offscreen target's alpha at 1, because Vulkan game mode draws that image through ImGui.
+- [ ] Recompile the packaged SPIR-V, compare screenshots and GPU time across backends, and update the feature matrix.
+
+**Done when:** distant floors no longer shimmer, edges are smooth at 4x, and a fence with cut-out texture and a glass pane render the same way under both backends.
 
 ## Later candidates
 
