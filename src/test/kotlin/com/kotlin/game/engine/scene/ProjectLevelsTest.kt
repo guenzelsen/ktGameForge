@@ -6,12 +6,12 @@ import com.kotlin.game.engine.persistence.ProjectExports
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ProjectLevelsTest {
     @TempDir lateinit var temporary: Path
@@ -30,14 +30,14 @@ class ProjectLevelsTest {
     }
 
     @Test fun `a project without levels is rejected`() {
-        val root = document("""{"version":1,"id":"${UUID.randomUUID()}","assets":[]}""")
+        val root = document("""{"version":1,"id":"${Uuid.random()}","assets":[]}""")
         val error = assertFailsWith<IllegalArgumentException> { ProjectFiles.open(root) }
         assertEquals("Project needs at least one level", error.message)
     }
 
     @Test fun `adding a level keeps the first and every level is exported`() {
         val project = ProjectFiles.create(temporary.resolve("new"))
-        UUID.fromString(project.id)
+        val _ = Uuid.parse(project.id)
         SceneFiles.write(project.root.resolve("scenes/two.scene.json"), SceneFile())
         project.reorderLevels(project.levels + "scenes/two.scene.json")
         project.retitle("Two Rooms")
@@ -52,7 +52,7 @@ class ProjectLevelsTest {
     }
 
     @Test fun `null fields are rejected when opening`() {
-        val id = UUID.randomUUID()
+        val id = Uuid.random()
         val level = "scenes/main.scene.json"
         listOf(
             """{"version":1,"id":"$id","title":null,"levels":["$level"],"assets":[]}""",

@@ -12,6 +12,7 @@ import com.kotlin.game.engine.testing.simulation
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
 import kotlin.test.*
+import kotlin.uuid.Uuid
 
 class ComponentPersistenceTest {
     @Test fun `component edits survive undo redo and play isolation`() {
@@ -77,9 +78,7 @@ class ComponentPersistenceTest {
     @Test fun `invalid component values and unknown behavior fail before scene replacement`() {
         val obj =
             ObjectFile(
-                java.util.UUID
-                    .randomUUID()
-                    .toString(),
+                Uuid.random().toString(),
                 "Bad",
                 components = listOf(ComponentFile(range = -1f)),
             )
@@ -94,9 +93,7 @@ class ComponentPersistenceTest {
 
     @Test fun `minimal object documents get safe transform defaults`() {
         val id =
-            java.util.UUID
-                .randomUUID()
-                .toString()
+            Uuid.random().toString()
         val file = SceneFiles.decode("""{"version":${SceneFile.CURRENT_VERSION},"objects":[{"id":"$id","name":"Empty"}]}""")
         assertEquals(listOf(1f, 1f, 1f), file.objects.single().scale)
         assertTrue(
@@ -123,7 +120,7 @@ class ComponentPersistenceTest {
         val older = SceneFile.CURRENT_VERSION - 1
         assertFailsWith<IllegalArgumentException> { SceneFiles.decode("""{"version":$older,"objects":[]}""") }
         val flat =
-            """{"version":${SceneFile.CURRENT_VERSION},"objects":[{"id":"${java.util.UUID.randomUUID()}",""" +
+            """{"version":${SceneFile.CURRENT_VERSION},"objects":[{"id":"${Uuid.random()}",""" +
                 """"components":[{"type":"collider"}]}]}"""
         assertFailsWith<IllegalArgumentException> { SceneFiles.decode(flat) }
     }

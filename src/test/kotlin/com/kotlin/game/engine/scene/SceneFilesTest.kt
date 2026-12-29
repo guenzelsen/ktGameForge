@@ -8,11 +8,11 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 class SceneFilesTest {
-    private val parentId = UUID.randomUUID().toString()
-    private val childId = UUID.randomUUID().toString()
+    private val parentId = Uuid.random().toString()
+    private val childId = Uuid.random().toString()
 
     @Test
     fun `round trip keeps hierarchy transforms and references`() {

@@ -6,7 +6,7 @@ import com.kotlin.game.engine.io.ModelLoader
 import com.kotlin.game.engine.io.ModelScene
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Mutable project catalog; IDs stay stable when display names change. */
 class Project(
@@ -105,7 +105,7 @@ class Project(
         val existing = assets.firstOrNull { it.path == relative }
         require(existing == null || existing.type == ProjectFiles.PREFAB) { "Path belongs to a different asset type" }
         return existing ?: ProjectAsset(
-            UUID.randomUUID().toString(),
+            Uuid.random().toString(),
             path.fileName.toString(),
             ProjectFiles.PREFAB,
             relative,
@@ -132,7 +132,7 @@ class Project(
         require(gltf || fileName.endsWith(".obj", true)) { "Choose an OBJ, glTF or GLB file" }
         val original = source.toAbsolutePath().normalize()
         val files = ModelDependencies.collect(source)
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         val folder = "${ProjectFiles.ASSETS_DIRECTORY}/$id"
         var commonRoot = original.parent
         for (dependency in files) {
@@ -166,13 +166,13 @@ class Project(
                     .distinct()
                     .filter(::isImage)
                     .map { target ->
-                        ProjectAsset(UUID.randomUUID().toString(), Path.of(target).fileName.toString(), ProjectFiles.TEXTURE, target)
+                        ProjectAsset(Uuid.random().toString(), Path.of(target).fileName.toString(), ProjectFiles.TEXTURE, target)
                     }
             add(listOf(model) + textures)
             if (gltf && scene.hierarchical) {
                 val prefab =
                     ProjectAsset(
-                        UUID.randomUUID().toString(),
+                        Uuid.random().toString(),
                         "$modelName.prefab.json",
                         ProjectFiles.PREFAB,
                         "${Path.of(modelPath).parent.toString().replace('\\', '/')}/$modelName.prefab.json",
@@ -205,7 +205,7 @@ class Project(
         if (missing.isNotEmpty()) {
             add(
                 missing.map {
-                    ProjectAsset(UUID.randomUUID().toString(), Path.of(it).fileName.toString(), ProjectFiles.TEXTURE, it)
+                    ProjectAsset(Uuid.random().toString(), Path.of(it).fileName.toString(), ProjectFiles.TEXTURE, it)
                 },
             )
         }
@@ -256,7 +256,7 @@ class Project(
         require(AudioFiles.isAudio(source.fileName.toString())) { "Choose a WAV or Ogg Vorbis file" }
         require(Files.isRegularFile(source)) { "Missing sound '$source'" }
         AudioFiles.inspect(source)
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         val path = "${ProjectFiles.ASSETS_DIRECTORY}/$id/${source.fileName}"
         val target = resolve(path)
         Files.createDirectories(target.parent)
@@ -272,7 +272,7 @@ class Project(
             },
         ) { "Choose a PNG or JPEG file" }
         require(Files.isRegularFile(source)) { "Missing texture '$source'" }
-        val id = UUID.randomUUID().toString()
+        val id = Uuid.random().toString()
         val path = "${ProjectFiles.ASSETS_DIRECTORY}/$id/${source.fileName}"
         val target = resolve(path)
         Files.createDirectories(target.parent)

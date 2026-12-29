@@ -11,11 +11,11 @@ import com.kotlin.game.engine.persistence.ScenePersistence
 import com.kotlin.game.engine.testing.UnusedGraphicsResources
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
-import java.util.UUID
 import kotlin.test.*
+import kotlin.uuid.Uuid
 
 class PrefabsTest {
-    private fun id() = UUID.randomUUID().toString()
+    private fun id() = Uuid.random().toString()
 
     private fun source(): SceneFile {
         val doorId = id()

@@ -6,7 +6,7 @@ import com.kotlin.game.engine.io.AtomicFiles
 import com.kotlin.game.engine.scene.SceneFile
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Reads and writes a project catalog without depending on its absolute location. */
 object ProjectFiles {
@@ -26,7 +26,7 @@ object ProjectFiles {
         require(!Files.exists(location.resolve(FILE_NAME))) { "Project already exists at $location" }
         Files.createDirectories(location.resolve(ASSETS_DIRECTORY))
         Files.createDirectories(location.resolve(SCENES_DIRECTORY))
-        val project = Project(location, ProjectFile(id = UUID.randomUUID().toString(), levels = listOf(FIRST_LEVEL)))
+        val project = Project(location, ProjectFile(id = Uuid.random().toString(), levels = listOf(FIRST_LEVEL)))
         project.save()
         SceneFiles.write(project.startupScene, SceneFile())
         return project
@@ -56,7 +56,7 @@ object ProjectFiles {
     /** Validates IDs and paths before project data is used or written. */
     fun validate(file: ProjectFile) {
         require(file.version == ProjectFile.CURRENT_VERSION) { "Unsupported project version ${file.version}" }
-        require(runCatching { UUID.fromString(file.id) }.isSuccess) { "Project needs a valid id" }
+        require(runCatching { Uuid.parse(file.id) }.isSuccess) { "Project needs a valid id" }
         // Gson stores an explicit null despite the declared type.
         @Suppress("USELESS_CAST")
         requireNotNull(file.title as String?) { "Project title is null" }
@@ -69,7 +69,7 @@ object ProjectFiles {
         val ids = HashSet<String>()
         val paths = HashSet<String>()
         file.assets.forEach { asset ->
-            UUID.fromString(asset.id)
+            val _ = Uuid.parse(asset.id)
             require(ids.add(asset.id)) { "Duplicate asset ID ${asset.id}" }
             require(asset.type in setOf(MODEL, TEXTURE, PREFAB, AUDIO)) { "Unknown asset type '${asset.type}'" }
             require(asset.name.isNotBlank()) { "Asset name is empty" }

@@ -14,7 +14,7 @@ import com.kotlin.game.engine.scene.ObjectFile
 import com.kotlin.game.engine.scene.PlayerSettings
 import com.kotlin.game.engine.scene.SceneFile
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Reads, writes, and validates scene documents. */
 object SceneFiles {
@@ -141,7 +141,7 @@ object SceneFiles {
             require(
                 it.objectives.all { objective ->
                     objective.text.isNotBlank() &&
-                        listOfNotNull(objective.doorId, objective.checkpointId).all { id -> runCatching { UUID.fromString(id) }.isSuccess }
+                        listOfNotNull(objective.doorId, objective.checkpointId).all { id -> runCatching { Uuid.parse(id) }.isSuccess }
                 },
             ) { "Invalid objective" }
             require(it.exitText.isNotBlank() && it.completionText.isNotBlank()) { "Objective status text is empty" }
@@ -157,12 +157,12 @@ object SceneFiles {
             validatePlayer(it.player)
         }
         ComponentProperties.validateSchema()
-        val ids = HashSet<UUID>()
+        val ids = HashSet<Uuid>()
 
         fun check(objectFile: ObjectFile) {
             val id =
                 try {
-                    UUID.fromString(objectFile.id)
+                    Uuid.parse(objectFile.id)
                 } catch (
                     error: Exception,
                 ) {
@@ -193,7 +193,7 @@ object SceneFiles {
                 }
             }
             objectFile.texture?.let(::assetPath)
-            objectFile.prefabSourceId?.let { UUID.fromString(it) }
+            objectFile.prefabSourceId?.let { val _ = Uuid.parse(it) }
             objectFile.prefabLink?.let { link ->
                 if (!java.nio.file.Path
                         .of(link.asset)
@@ -229,7 +229,7 @@ object SceneFiles {
                     }
                     if (c.type == ComponentTypes.ANIMATOR) validateAnimator(c)
                     validateAlpha(c)
-                    c.target?.let { UUID.fromString(it) }
+                    c.target?.let { val _ = Uuid.parse(it) }
                     c.texture?.let(::assetPath)
                     c.normalTexture?.let(::assetPath)
                     c.sound?.let(::assetPath)
@@ -272,7 +272,7 @@ object SceneFiles {
     fun assetPath(path: String): String {
         if (path.startsWith("asset:")) {
             try {
-                UUID.fromString(path.removePrefix("asset:"))
+                val _ = Uuid.parse(path.removePrefix("asset:"))
             } catch (
                 error: IllegalArgumentException,
             ) {

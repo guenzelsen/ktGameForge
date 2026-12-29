@@ -4,7 +4,7 @@ import com.google.gson.Gson
 import com.kotlin.game.engine.io.AtomicFiles
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** One save file per project ID inside [directory]. */
 class GameSaves(
@@ -41,5 +41,5 @@ class GameSaves(
     }
 
     /** The ID becomes a file name, so only a UUID is accepted. */
-    private fun path(projectId: String) = directory.resolve("${UUID.fromString(projectId)}.json")
+    private fun path(projectId: String) = directory.resolve("${Uuid.parse(projectId)}.json")
 }

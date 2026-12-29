@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ClipEditingTest {
     private val empty = AnimationClip("c", 1f)
@@ -68,8 +69,8 @@ class ClipEditingTest {
                     listOf(
                         ObjectFile(
                             id =
-                                java.util.UUID
-                                    .randomUUID()
+                                Uuid
+                                    .random()
                                     .toString(),
                             name = "A",
                             components = listOf(animator),

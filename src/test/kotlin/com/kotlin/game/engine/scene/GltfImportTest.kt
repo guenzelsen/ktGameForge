@@ -80,7 +80,7 @@ class GltfImportTest {
         assertNotNull(wall.collider())
         val texture = project.assets.single { it.type == ProjectFiles.TEXTURE }
         assertEquals(project.reference(texture), wall.texture)
-        val tint = wall.components.first { it.type == ComponentTypes.MESH_RENDERER }.color!!
+        val tint = wall.components.first { it.type == ComponentTypes.MESH_RENDERER }.color
         assertEquals(0.7354f, tint[0], 1e-3f)
         assertEquals(0.5370f, tint[1], 1e-3f)
     }

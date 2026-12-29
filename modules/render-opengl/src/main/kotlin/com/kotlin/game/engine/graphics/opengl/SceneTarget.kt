@@ -79,7 +79,9 @@ internal class SceneTarget : AutoCloseable {
         } catch (error: IllegalStateException) {
             release()
             // Running out of memory also sets the error flag, which is handled by throwing.
-            while (glGetError() != GL_NO_ERROR) Unit
+            while (glGetError() != GL_NO_ERROR) {
+                // Drain the flag.
+            }
             throw error
         }
         width = w

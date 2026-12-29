@@ -19,12 +19,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ProjectFilesTest {
     @TempDir lateinit var directory: Path
@@ -224,7 +224,7 @@ class ProjectFilesTest {
                 objects =
                     listOf(
                         ObjectFile(
-                            id = UUID.randomUUID().toString(),
+                            id = Uuid.random().toString(),
                             name = "Bundled",
                             geometry = GeometryFile(GeometryTypes.MODEL, "models/cactus_tall.obj", 0),
                         ),

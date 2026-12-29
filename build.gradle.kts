@@ -1,7 +1,7 @@
 plugins {
-    kotlin("jvm") version "2.3.0"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.ktlint)
     application
-    id("org.jlleitschuh.gradle.ktlint") version "13.1.0"
 }
 
 group = "org.example"
@@ -15,9 +15,6 @@ repositories {
     mavenCentral()
 }
 
-val lwjglVersion = "3.4.0"
-val jomlVersion = "1.10.8"
-val imguiVersion = "1.90.0"
 val lwjglNatives =
     when {
         System.getProperty("os.name").startsWith("Linux") ->
@@ -28,12 +25,9 @@ val lwjglNatives =
         else -> error("Unsupported operating system: ${System.getProperty("os.name")}")
     }
 
-extra["lwjglVersion"] = lwjglVersion
-extra["jomlVersion"] = jomlVersion
-extra["imguiVersion"] = imguiVersion
 extra["lwjglNatives"] = lwjglNatives
 
-// Shared by every engine module: Kotlin/JVM, JUnit 5 tests, and the version constants below.
+// Shared by every engine module: Kotlin/JVM, JUnit tests and ktlint.
 subprojects {
     apply(plugin = "org.jetbrains.kotlin.jvm")
     apply(plugin = "java-library")
@@ -42,10 +36,13 @@ subprojects {
     extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> { jvmToolchain(25) }
     dependencies {
         add("testImplementation", kotlin("test"))
-        add("testImplementation", "org.junit.jupiter:junit-jupiter:5.13.4")
-        add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher")
+        add("testImplementation", rootProject.libs.junit.jupiter)
+        add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
     }
-    tasks.withType<Test> { useJUnitPlatform() }
+    tasks.withType<Test> {
+        useJUnitPlatform()
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+    }
 }
 
 dependencies {
@@ -72,50 +69,54 @@ dependencies {
     testImplementation(project(":test-support"))
 
     // The Core LWJGL Platform
-    implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
+    implementation(platform(libs.lwjgl.bom))
 
     // The Modules
-    implementation("org.lwjgl", "lwjgl")
-    implementation("org.lwjgl", "lwjgl-glfw") // Window management
-    implementation("org.lwjgl", "lwjgl-opengl") // The Graphics API
-    implementation("org.lwjgl", "lwjgl-vulkan") // Experimental Vulkan backend
-    implementation("org.lwjgl", "lwjgl-openal") // Audio output
-    implementation("org.lwjgl", "lwjgl-stb")
-    implementation("org.lwjgl", "lwjgl-assimp")
-    implementation("org.lwjgl", "lwjgl-shaderc") // Runtime GLSL compilation for Vulkan shader reload
+    implementation(libs.lwjgl.core)
+    implementation(libs.lwjgl.glfw) // Window management
+    implementation(libs.lwjgl.opengl) // The Graphics API
+    implementation(libs.lwjgl.vulkan) // Experimental Vulkan backend
+    implementation(libs.lwjgl.openal) // Audio output
+    implementation(libs.lwjgl.stb)
+    implementation(libs.lwjgl.assimp)
+    implementation(libs.lwjgl.shaderc) // Runtime GLSL compilation for Vulkan shader reload
 
     // Native Binaries
-    runtimeOnly("org.lwjgl", "lwjgl", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-glfw", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-opengl", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-openal", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-stb", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-assimp", classifier = lwjglNatives)
-    runtimeOnly("org.lwjgl", "lwjgl-shaderc", classifier = lwjglNatives)
+    runtimeOnly(variantOf(libs.lwjgl.core) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.glfw) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.opengl) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.openal) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.stb) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.assimp) { classifier(lwjglNatives) })
+    runtimeOnly(variantOf(libs.lwjgl.shaderc) { classifier(lwjglNatives) })
 
     // Math Library
-    implementation("org.joml:joml:$jomlVersion")
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation(libs.joml)
+    implementation(libs.gson)
 
     // Gui Framework
-    implementation("io.github.spair:imgui-java-binding:$imguiVersion")
-    implementation("io.github.spair:imgui-java-lwjgl3:$imguiVersion")
-    implementation("io.github.spair:imgui-java-app:$imguiVersion")
+    implementation(libs.imgui.binding)
+    implementation(libs.imgui.lwjgl3)
+    implementation(libs.imgui.app)
 
     testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 application {
     mainClass.set("com.kotlin.game.engine.core.MainKt")
-    if (System.getProperty("os.name").startsWith("Mac")) {
-        applicationDefaultJvmArgs = listOf("-XstartOnFirstThread")
-    }
+    // LWJGL and imgui load native libraries, which a later JDK blocks without this flag.
+    applicationDefaultJvmArgs =
+        listOfNotNull(
+            "--enable-native-access=ALL-UNNAMED",
+            "-XstartOnFirstThread".takeIf { System.getProperty("os.name").startsWith("Mac") },
+        )
 }
 
 // Opt in to a locally installed validation-layer manifest for Vulkan desktop checks.
@@ -262,9 +263,7 @@ tasks.register<Exec>("packageApp") {
             }
     val input = packageDirectory.map { it.dir("input") }
     val mainJar = tasks.jar.flatMap { it.archiveFileName }
-    val javaOptions =
-        application.applicationDefaultJvmArgs +
-            listOf("--enable-native-access=ALL-UNNAMED", "-Dkge.packagedProject=\$APPDIR/game")
+    val javaOptions = application.applicationDefaultJvmArgs + "-Dkge.packagedProject=\$APPDIR/game"
     val mainClassName = application.mainClass
     // Replaced with the toolchain's jpackage just before running.
     executable = "jpackage"

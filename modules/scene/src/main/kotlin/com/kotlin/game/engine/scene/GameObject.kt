@@ -6,14 +6,14 @@ import com.kotlin.game.engine.math.AABB
 import com.kotlin.game.engine.math.Bounds
 import com.kotlin.game.engine.math.Transform
 import org.joml.Vector3f
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** A scene node with mesh, components, and children. */
 class GameObject(
     var mesh: MeshResource?,
     var texture: TextureResource? = null,
     var name: String = "GameObject",
-    val id: UUID = UUID.randomUUID(),
+    val id: Uuid = Uuid.random(),
 ) {
     var geometryRef: GeometryFile? = null
     var textureRef: String? = null

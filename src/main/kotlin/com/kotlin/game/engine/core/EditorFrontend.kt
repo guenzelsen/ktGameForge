@@ -62,7 +62,8 @@ class EditorFrontend(
     override fun showSettingsNotice(message: String) = ui.warn(message)
 
     override fun saveState() {
-        if (persistState) runCatching { preferences.save(viewport.camera.position, viewport.camera.rotation) }
+        if (!persistState) return
+        val _ = runCatching { preferences.save(viewport.camera.position, viewport.camera.rotation) }
     }
 
     override fun close() = viewport.close()

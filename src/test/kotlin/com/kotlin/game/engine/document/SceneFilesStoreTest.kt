@@ -7,6 +7,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.uuid.Uuid
 
 class SceneFilesStoreTest {
     private val path = Path.of("memory.scene.json")
@@ -19,8 +20,8 @@ class SceneFilesStoreTest {
                 objects =
                     listOf(
                         ObjectFile(
-                            java.util.UUID
-                                .randomUUID()
+                            Uuid
+                                .random()
                                 .toString(),
                             "Crate",
                         ),

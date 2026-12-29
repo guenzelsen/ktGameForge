@@ -15,7 +15,7 @@ import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneFile
 import com.kotlin.game.engine.scene.SceneSettings
 import org.joml.Vector3f
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Converts between runtime scenes and scene documents. */
 object ScenePersistence {
@@ -77,7 +77,7 @@ object ScenePersistence {
         geometry: GeometryFile,
         assets: AssetManager,
     ): GameObject {
-        val obj = buildObject(ObjectFile(id = UUID.randomUUID().toString(), name = name, geometry = geometry), assets)
+        val obj = buildObject(ObjectFile(id = Uuid.random().toString(), name = name, geometry = geometry), assets)
         val mesh = requireNotNull(obj.mesh) { "Unknown primitive '${geometry.type}'" }
         val half = Vector3f(mesh.max).sub(mesh.min).mul(BOUNDS_HALF)
         val center = Vector3f(mesh.max).add(mesh.min).mul(BOUNDS_HALF)
@@ -109,7 +109,7 @@ object ScenePersistence {
                 GeometryTypes.FLOOR -> assets.floor(geometry.size!!)
                 else -> null
             }
-        val obj = GameObject(mesh, name = file.name, id = UUID.fromString(file.id))
+        val obj = GameObject(mesh, name = file.name, id = Uuid.parse(file.id))
         obj.geometryRef = geometry
         obj.textureRef = file.texture
         obj.prefabSourceId = file.prefabSourceId

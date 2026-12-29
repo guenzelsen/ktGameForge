@@ -12,11 +12,11 @@ import com.kotlin.game.engine.scene.SceneSettings
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 class ProjectAudioTest {
     @TempDir
@@ -35,7 +35,7 @@ class ProjectAudioTest {
         objects =
             listOf(
                 ObjectFile(
-                    id = UUID.randomUUID().toString(),
+                    id = Uuid.random().toString(),
                     name = "Speaker",
                     components = listOf(ComponentFile(type = ComponentTypes.SOUND_SOURCE, sound = sound, volume = 0.5f)),
                 ),

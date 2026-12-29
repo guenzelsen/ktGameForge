@@ -18,6 +18,7 @@ import org.joml.Matrix4f
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import kotlin.test.*
+import kotlin.uuid.Uuid
 
 class EditorSessionTest {
     private fun withSession(test: (Scene, EditorSession) -> Unit) {
@@ -398,12 +399,12 @@ class EditorSessionTest {
     @Test fun `duplicated linked child becomes a local addition`() =
         withSession { scene, editor ->
             val rootId =
-                java.util.UUID
-                    .randomUUID()
+                Uuid
+                    .random()
                     .toString()
             val childId =
-                java.util.UUID
-                    .randomUUID()
+                Uuid
+                    .random()
                     .toString()
             val source = SceneFile(objects = listOf(ObjectFile(id = rootId, children = listOf(ObjectFile(id = childId)))))
             val linked = Prefabs.instantiate(source, "assets/room.prefab.json")

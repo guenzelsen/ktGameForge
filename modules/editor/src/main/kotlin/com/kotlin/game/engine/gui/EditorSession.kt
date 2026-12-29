@@ -12,8 +12,8 @@ import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.scene.SceneFile
 import org.joml.Matrix4f
 import org.joml.Vector3f
-import java.util.UUID
 import kotlin.math.abs
+import kotlin.uuid.Uuid
 
 /** Scene snapshots contain asset references, never GPU ownership. */
 class EditorSession(
@@ -23,13 +23,13 @@ class EditorSession(
     /** Run mode and step requests; the application loop reads the same instance. */
     val runState = RunState()
     val mode: RunMode get() = runState.mode
-    var selectedId: UUID? = null
+    var selectedId: Uuid? = null
         set(value) {
             field = value
             selectedIds.clear()
             if (value != null) selectedIds.add(value)
         }
-    val selectedIds = linkedSetOf<UUID>()
+    val selectedIds = linkedSetOf<Uuid>()
     val selected: GameObject? get() = objects().firstOrNull { it.id == selectedId }
     val selection: List<GameObject> get() = objects().filter { it.id in selectedIds }
 

@@ -43,7 +43,7 @@ class GameDirectorTest {
     /** A file where the saves folder belongs makes every write fail until it is deleted. */
     private fun blockSaves(): Path = Files.writeString(temporary.resolve("saves"), "")
 
-    private fun saved() = (saves.load(project.id!!) as? SaveLoad.Found)?.save
+    private fun saved() = (saves.load(project.id) as? SaveLoad.Found)?.save
 
     /** One launch of the game: a fresh scene showing the first level behind the title screen. */
     private inner class Launch(
@@ -168,11 +168,11 @@ class GameDirectorTest {
             standAt("Room 4 checkpoint")
             standAt("Final exit")
             assertEquals(GameScreen.COMPLETE, director.flow.screen)
-            assertEquals(SaveLoad.Missing, saves.load(project.id!!))
+            assertEquals(SaveLoad.Missing, saves.load(project.id))
         }
 
     @Test fun `a new game asks before replacing a save`() {
-        saves.write(project.id!!, SaveGame(project.levels[1]))
+        saves.write(project.id, SaveGame(project.levels[1]))
         launch {
             director.newGame()
             assertEquals(GameScreen.CONFIRM_NEW_GAME, director.flow.screen)
@@ -202,7 +202,7 @@ class GameDirectorTest {
     }
 
     @Test fun `a missing level starts the game from the first one`() {
-        saves.write(project.id!!, SaveGame("scenes/removed.scene.json", "gone"))
+        saves.write(project.id, SaveGame("scenes/removed.scene.json", "gone"))
         launch {
             director.continueGame()
             frame()
@@ -213,7 +213,7 @@ class GameDirectorTest {
     }
 
     @Test fun `a missing checkpoint starts the saved level from its beginning`() {
-        saves.write(project.id!!, SaveGame(project.levels[1], "00000000-0000-0000-0000-000000000000"))
+        saves.write(project.id, SaveGame(project.levels[1], "00000000-0000-0000-0000-000000000000"))
         launch {
             director.continueGame()
             frame()

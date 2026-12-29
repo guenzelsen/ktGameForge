@@ -11,7 +11,7 @@ import com.kotlin.game.engine.scene.PrefabLink
 import com.kotlin.game.engine.scene.SceneFile
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Instantiation and three-way synchronization for single-root prefabs. */
 object Prefabs {
@@ -84,7 +84,7 @@ object Prefabs {
     ): ObjectFile {
         val link = requireNotNull(root.prefabLink)
         val live = index(root)
-        val ids = sourceIds(link.base).associateWith { live[it]?.id ?: UUID.randomUUID().toString() }
+        val ids = sourceIds(link.base).associateWith { live[it]?.id ?: Uuid.random().toString() }
 
         fun reset(obj: ObjectFile): ObjectFile =
             obj.copy(
@@ -100,11 +100,11 @@ object Prefabs {
     /** Converts one linked instance into a new source revision with source IDs. */
     fun asSource(root: ObjectFile): ObjectFile {
         requireNotNull(root.prefabLink) { "Object is not a linked prefab root" }
-        val ids = flatten(root).associate { obj -> obj.id to (obj.prefabSourceId ?: UUID.randomUUID().toString()) }
+        val ids = flatten(root).associate { obj -> obj.id to (obj.prefabSourceId ?: Uuid.random().toString()) }
 
         fun convert(obj: ObjectFile): ObjectFile =
             obj.copy(
-                id = ids[obj.id] ?: UUID.randomUUID().toString(),
+                id = ids[obj.id] ?: Uuid.random().toString(),
                 prefabSourceId = null,
                 prefabLink = null,
                 components = obj.components.map { ComponentReferences.remap(it, ids) },
@@ -226,7 +226,7 @@ object Prefabs {
         require(source.id == link.base.id) { "Prefab root ID changed; source identity is lost" }
         val old = flatten(link.base).associateBy { it.id }
         val live = index(root)
-        val ids = sourceIds(source).associateWith { live[it]?.id ?: UUID.randomUUID().toString() }
+        val ids = sourceIds(source).associateWith { live[it]?.id ?: Uuid.random().toString() }
 
         fun merge(next: ObjectFile): ObjectFile {
             val before = old[next.id]
@@ -298,7 +298,7 @@ object Prefabs {
             children = obj.children.map(::clean),
         )
 
-    private fun ids(root: ObjectFile): Map<String, String> = sourceIds(root).associateWith { UUID.randomUUID().toString() }
+    private fun ids(root: ObjectFile): Map<String, String> = sourceIds(root).associateWith { Uuid.random().toString() }
 
     private fun sourceIds(root: ObjectFile): List<String> = flatten(root).map { it.id }
 

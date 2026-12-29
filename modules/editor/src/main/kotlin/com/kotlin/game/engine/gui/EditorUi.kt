@@ -25,7 +25,7 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
 import org.lwjgl.glfw.GLFW.*
 import java.nio.file.Path
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /** Draws the scene hierarchy, inspector, and editor controls. */
 class EditorUi(
@@ -155,7 +155,7 @@ class EditorUi(
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload("SCENE_OBJECT", String::class.java)?.let { id ->
                 try {
-                    session.selectedId = UUID.fromString(id)
+                    session.selectedId = Uuid.parse(id)
                     session.reparent(null, preserveWorld)
                     errorMessage = null
                 } catch (
@@ -658,7 +658,7 @@ class EditorUi(
             val payload = ImGui.acceptDragDropPayload("SCENE_OBJECT", String::class.java)
             if (payload != null) {
                 try {
-                    val id = UUID.fromString(payload)
+                    val id = Uuid.parse(payload)
                     session.selectedId = id
                     session.reparent(obj, preserveWorld)
                     errorMessage = null

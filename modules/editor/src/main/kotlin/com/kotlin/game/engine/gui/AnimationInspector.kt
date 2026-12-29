@@ -188,9 +188,7 @@ class AnimationInspector {
     ) {
         clip.tracks.forEach { track ->
             val node = Animator.resolve(obj, track.target) ?: return@forEach
-            rest.getOrPut(
-                node,
-            ) { Rest(Vector3f(node.transform.position), Vector3f(node.transform.rotation), Vector3f(node.transform.scale)) }
+            if (node !in rest) rest[node] = Rest(Vector3f(node.transform.position), Vector3f(node.transform.rotation), Vector3f(node.transform.scale))
         }
         obj.component<Animator>()?.apply(obj, clip, seconds)
     }

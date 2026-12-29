@@ -584,7 +584,7 @@ internal class VulkanPrototypeImGui(
         if (descriptorPool != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorPool(device, descriptorPool, null)
         if (descriptorLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(device, descriptorLayout, null)
         fontTexture?.close()
-        runCatching { platform.shutdown() }
+        val _ = runCatching { platform.shutdown() }
         if (ownsContext) ImGui.destroyContext()
     }
 
