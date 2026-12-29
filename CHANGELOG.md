@@ -1,0 +1,36 @@
+# Changelog
+
+Implemented features, newest first. All dates are in 2026.
+
+## December
+
+- Mipmaps, MSAA (2x, 4x), and opaque, mask and blend transparency
+- Settings menu, rebindable keys, gamepad, fullscreen, V-sync, and a `jpackage` app image
+- OpenAL audio: WAV and Ogg Vorbis, positional sound, volumes, level music
+- Multiple levels, saved progress, Continue and New game
+
+## November
+
+- Vulkan renderer, default for the editor and game; OpenGL through `--legacy`
+- Physics rework: swept movement, stacking, pushing, kinematic movers
+- Capsule character controller with slopes, steps and moving platforms
+- Multi-module architecture built from separate systems
+- glTF import with hierarchy, textures and reimport on file change
+- Animation clips, `Animator` and a keyframe editor
+- Puzzle sample with title, pause and completion screens, normal maps and fog
+- ktlint
+
+## September and October
+
+- Scene saving and loading
+- Level editor: docked viewport, gizmos, undo/redo, Play mode, multi-selection
+- Components, behaviors, trigger volumes, prefabs with instance overrides
+- Materials, point and directional lights, shadows, shader reload
+- Project folders, asset import, game export
+- Editor workspace redesign
+
+## January
+
+- Window, input, camera, textured meshes, skybox, Phong lighting
+- Model loading, object hierarchy, collisions, raycasts, gravity, pickup and throwing
+- First ImGui editor UI

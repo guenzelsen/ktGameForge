@@ -113,7 +113,7 @@ Create an Empty and add Light for a point or directional light. Up to eight ligh
 
 Reload shaders reads `vertex.vert` and `fragment.frag` from the Shader directory field. The default is `src/main/resources/shaders` when launched from the checkout; use an absolute directory in a distribution. Compile/link/uniform errors appear in the viewport settings and retain the last working program.
 
-The viewport reports frame interval, scene physics time, actual scene draw calls/triangles (including shadows and selection), and culled meshes. Culling can be toggled for comparison. See [verification and measurements](docs/VERIFICATION.md) for the measured scene, target machine, review fixes, and limitations.
+The viewport reports frame interval, scene physics time, actual scene draw calls/triangles (including shadows and selection), and culled meshes. Culling can be toggled for comparison. See [verification](docs/VERIFICATION.md) for the latest test results, feature matrix, and known limits.
 
 ## Distributions
 
