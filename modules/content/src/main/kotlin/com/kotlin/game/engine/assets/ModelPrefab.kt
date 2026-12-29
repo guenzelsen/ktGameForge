@@ -2,6 +2,7 @@ package com.kotlin.game.engine.assets
 
 import com.kotlin.game.engine.animation.ClipNames
 import com.kotlin.game.engine.animation.LoopMode
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.io.ModelNode
 import com.kotlin.game.engine.io.ModelScene
@@ -42,6 +43,7 @@ object ModelPrefab {
             val mesh = scene.meshes[index]
             val texture = mesh.importedTexture?.let(textureRef)
             val normal = mesh.material?.normalTexture?.let(textureRef)
+            val alpha = mesh.material?.alpha ?: MaterialAlpha()
             val components =
                 buildList {
                     add(
@@ -50,6 +52,9 @@ object ModelPrefab {
                             texture = texture,
                             normalTexture = normal,
                             color = listOf(mesh.color.x, mesh.color.y, mesh.color.z),
+                            alphaMode = alpha.mode,
+                            alphaCutoff = alpha.cutoff,
+                            opacity = alpha.opacity,
                         ),
                     )
                     if (options.generateColliders && nodePath !in options.skipColliders) add(collider(mesh))

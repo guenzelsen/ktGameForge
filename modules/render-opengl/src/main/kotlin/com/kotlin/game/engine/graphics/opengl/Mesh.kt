@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.graphics.opengl
 
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import org.joml.Vector3f
 import org.lwjgl.opengl.GL11
@@ -16,6 +17,7 @@ class Mesh(
     override val color: Vector3f = Vector3f(1.0f, 1.0f, 1.0f),
     override val importedTexture: String? = null,
     override val importedNormalTexture: String? = null,
+    override val importedAlpha: MaterialAlpha = MaterialAlpha(),
 ) : MeshResource {
     private val vaoId: Int
     private val posVboId: Int

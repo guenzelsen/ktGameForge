@@ -59,6 +59,8 @@ class EditorFrontend(
 
     override fun handleCursorCapture() = Unit
 
+    override fun showSettingsNotice(message: String) = ui.warn(message)
+
     override fun saveState() {
         if (persistState) runCatching { preferences.save(viewport.camera.position, viewport.camera.rotation) }
     }

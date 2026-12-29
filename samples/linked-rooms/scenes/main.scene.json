@@ -52,7 +52,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -115,7 +118,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -178,7 +184,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -241,7 +250,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -304,7 +316,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -367,7 +382,10 @@
                   0.18
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -436,7 +454,10 @@
                   0.28
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -507,7 +528,10 @@
                   0.17
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -602,7 +626,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -664,7 +691,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -726,7 +756,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -788,7 +821,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -850,7 +886,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -912,7 +951,10 @@
                       0.18
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -980,7 +1022,10 @@
                       0.28
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1050,7 +1095,10 @@
                       0.17
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1144,7 +1192,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1207,7 +1258,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1270,7 +1324,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1333,7 +1390,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1396,7 +1456,10 @@
                   0.52
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1459,7 +1522,10 @@
                   0.18
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1528,7 +1594,10 @@
                   0.28
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1599,7 +1668,10 @@
                   0.17
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -1694,7 +1766,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1756,7 +1831,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1818,7 +1896,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1880,7 +1961,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -1942,7 +2026,10 @@
                       0.52
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -2004,7 +2091,10 @@
                       0.18
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -2072,7 +2162,10 @@
                       0.28
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -2142,7 +2235,10 @@
                       0.17
                     ],
                     "specular": 0.3,
-                    "shininess": 32.0
+                    "shininess": 32.0,
+                    "alphaMode": "OPAQUE",
+                    "alphaCutoff": 0.5,
+                    "opacity": 1.0
                   }
                 },
                 {
@@ -2217,7 +2313,10 @@
               0.52
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2279,7 +2378,10 @@
               0.52
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2341,7 +2443,10 @@
               0.52
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2403,7 +2508,10 @@
               0.18
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2474,7 +2582,10 @@
               1.0
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         }
       ]
@@ -2513,7 +2624,10 @@
               1.0
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         }
       ]
@@ -2552,7 +2666,10 @@
               1.0
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         }
       ]
@@ -2624,7 +2741,10 @@
               0.52
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2686,7 +2806,10 @@
               0.3
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2748,7 +2871,10 @@
               0.55
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2810,7 +2936,10 @@
               0.55
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2872,7 +3001,10 @@
               0.55
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -2934,7 +3066,10 @@
               0.85
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -3003,7 +3138,10 @@
               0.52
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -3065,7 +3203,10 @@
               0.85
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {

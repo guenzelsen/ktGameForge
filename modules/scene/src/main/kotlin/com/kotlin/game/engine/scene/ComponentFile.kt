@@ -2,6 +2,8 @@ package com.kotlin.game.engine.scene
 
 import com.kotlin.game.engine.animation.AnimationClip
 import com.kotlin.game.engine.animation.LoopMode
+import com.kotlin.game.engine.graphics.resource.AlphaMode
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 
 /** Stores serializable settings for a runtime component. */
 data class ComponentFile(
@@ -26,6 +28,11 @@ data class ComponentFile(
     val normalTexture: String? = null,
     val specular: Float = 0.3f,
     val shininess: Float = 32f,
+    val alphaMode: AlphaMode = AlphaMode.OPAQUE,
+    /** Alpha below which a masked surface is cut away. */
+    val alphaCutoff: Float = MaterialAlpha.DEFAULT_CUTOFF,
+    /** Scales the texture's alpha of a masked or blended surface. */
+    val opacity: Float = 1f,
     val clips: List<AnimationClip> = emptyList(),
     val clip: String = "",
     val loopMode: LoopMode = LoopMode.LOOP,

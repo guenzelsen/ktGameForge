@@ -228,6 +228,7 @@ object SceneFiles {
                         require(Components.knownBehavior(c.behavior)) { "Unknown behavior '${c.behavior}'" }
                     }
                     if (c.type == ComponentTypes.ANIMATOR) validateAnimator(c)
+                    validateAlpha(c)
                     c.target?.let { UUID.fromString(it) }
                     c.texture?.let(::assetPath)
                     c.normalTexture?.let(::assetPath)
@@ -258,6 +259,13 @@ object SceneFiles {
             require(paths.size == SKYBOX_FACES) { "Skybox needs six image paths" }
             paths.forEach(::assetPath)
         }
+    }
+
+    private fun validateAlpha(c: ComponentFile) {
+        // Gson leaves an unknown enum name as null despite the declared type.
+        @Suppress("SENSELESS_COMPARISON")
+        require(c.alphaMode != null) { "Unknown alpha mode" }
+        require(c.alphaCutoff in 0f..1f && c.opacity in 0f..1f) { "Alpha cutoff and opacity must be between 0 and 1" }
     }
 
     /** Checks that a classpath asset path stays within the asset catalog. */

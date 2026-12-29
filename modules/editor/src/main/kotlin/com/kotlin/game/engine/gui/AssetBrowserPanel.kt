@@ -5,10 +5,13 @@ import com.kotlin.game.engine.assets.AssetWatcher
 import com.kotlin.game.engine.assets.ModelDependencies
 import com.kotlin.game.engine.assets.ModelImportOptions
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.assets.TextureImportOptions
 import com.kotlin.game.engine.audio.api.AudioOutput
 import com.kotlin.game.engine.audio.api.PlayResult
 import com.kotlin.game.engine.audio.api.SoundRequest
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.graphics.resource.AlphaMode
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.io.AudioFiles
 import com.kotlin.game.engine.io.ImportSettings
 import com.kotlin.game.engine.io.UpAxis
@@ -220,6 +223,17 @@ class AssetBrowserPanel(
                 }
             }
         } else if (selected.type == ProjectFiles.TEXTURE) {
+            // Reimporting frees the old texture, so it must happen before the preview puts it in the draw list.
+            val smooth = TextureImportOptions.filter(selected.settings) == TextureFilter.SMOOTH
+            if (ImGui.checkbox("Smooth filtering", smooth)) {
+                try {
+                    val filter = if (smooth) TextureFilter.PIXELATED else TextureFilter.SMOOTH
+                    notify(AssetReimporter.changeFilter(assets, session, selected, filter))
+                } catch (error: Exception) {
+                    report(error.message)
+                }
+            }
+            EditorControls.tooltip("Blend texels when seen close up instead of showing sharp pixels")
             try {
                 val scale = ImGui.getFontSize() / 16f
                 val previewSize = ImGui.getContentRegionAvailX().coerceIn(64f * scale, 140f * scale)
@@ -230,9 +244,11 @@ class AssetBrowserPanel(
             if (ImGui.button("Assign to selected object")) {
                 try {
                     val obj = requireNotNull(session.selected) { "Select an object first" }
-                    obj.texture = assets.texture(reference)
+                    val renderer = obj.component<MeshRenderer>()
+                    // Loading comes first: if it fails, the object keeps its texture.
+                    obj.texture = assets.texture(reference, renderer?.config?.alphaMode ?: AlphaMode.OPAQUE)
                     obj.textureRef = reference
-                    obj.component<MeshRenderer>()?.let { it.config = it.config.copy(texture = reference) }
+                    renderer?.let { it.config = it.config.copy(texture = reference) }
                     session.commit()
                     report(null)
                 } catch (error: Exception) {

@@ -12,5 +12,21 @@ interface GraphicsResourceFactory {
      */
     fun createNormalMap(filePath: String): TextureResource = createTexture(filePath)
 
+    /**
+     * [createTexture] with a magnification filter; backends that sample textures override it. [usesAlpha] says whether
+     * materials read the texture's alpha: if not, texels count for their colour whatever their alpha is.
+     */
+    fun createTexture(
+        filePath: String,
+        filter: TextureFilter,
+        usesAlpha: Boolean,
+    ): TextureResource = createTexture(filePath)
+
+    /** [createNormalMap] with a magnification filter; backends that sample textures override it. */
+    fun createNormalMap(
+        filePath: String,
+        filter: TextureFilter,
+    ): TextureResource = createNormalMap(filePath)
+
     fun createSkybox(filePaths: List<String>): SkyboxResource
 }

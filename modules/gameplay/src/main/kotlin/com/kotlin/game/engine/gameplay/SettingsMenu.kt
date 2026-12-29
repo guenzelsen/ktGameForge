@@ -23,6 +23,7 @@ object SettingsMenu {
         slider("Mouse sensitivity", state.mouseSensitivity, range.start, range.endInclusive, "%.2f", actions.setMouseSensitivity)
         if (ImGui.checkbox("Fullscreen", state.fullscreen)) actions.setFullscreen(!state.fullscreen)
         if (ImGui.checkbox("V-sync", state.vsync)) actions.setVsync(!state.vsync)
+        antiAliasing(state, actions)
         ImGui.separator()
         state.bindings.forEach { row -> binding(row, state.capturing, actions) }
         if (ImGui.button("Reset key bindings")) actions.resetBindings()
@@ -33,6 +34,19 @@ object SettingsMenu {
         state.notice?.let {
             ImGui.separator()
             ImGui.text(it)
+        }
+    }
+
+    private fun antiAliasing(
+        state: SettingsMenuState,
+        actions: SettingsMenuActions,
+    ) {
+        ImGui.alignTextToFramePadding()
+        ImGui.text("Anti-aliasing")
+        for (samples in state.sampleCounts) {
+            ImGui.sameLine()
+            val label = if (samples == 1) "Off" else "${samples}x"
+            if (ImGui.radioButton(label, samples == state.antiAliasing)) actions.setAntiAliasing(samples)
         }
     }
 

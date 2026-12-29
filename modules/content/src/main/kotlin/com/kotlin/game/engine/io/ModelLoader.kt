@@ -4,6 +4,8 @@ import com.kotlin.game.engine.animation.AnimationClip
 import com.kotlin.game.engine.animation.Interpolation
 import com.kotlin.game.engine.animation.Keyframe
 import com.kotlin.game.engine.animation.Track
+import com.kotlin.game.engine.graphics.resource.AlphaMode
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MaterialData
 import com.kotlin.game.engine.graphics.resource.MeshData
 import org.joml.Matrix4f
@@ -19,12 +21,15 @@ import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AITexture
 import org.lwjgl.assimp.Assimp
+import org.lwjgl.system.MemoryStack
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
 /** Imports model meshes and node hierarchies using Assimp. */
 object ModelLoader {
+    private const val GLTF_ALPHA_MODE = "\$mat.gltf.alphaMode"
+    private const val GLTF_ALPHA_CUTOFF = "\$mat.gltf.alphaCutoff"
     private const val DIFFUSE_TEXTURE_INDEX = 0
     private const val PRIMARY_UV_CHANNEL = 0
     private const val DEFAULT_COLOR_CHANNEL = 1f
@@ -372,9 +377,16 @@ object ModelLoader {
             val emissiveFactor =
                 color(material, Assimp.AI_MATKEY_COLOR_EMISSIVE)
                     ?.takeIf { it.x > 0f || it.y > 0f || it.z > 0f }
+            val alpha = if (linearColors) gltfAlpha(material) else MaterialAlpha()
             val maps =
-                MaterialData(normal, metallicRoughness, emissive, emissiveFactor)
-                    .takeIf { normal != null || metallicRoughness != null || emissive != null || emissiveFactor != null }
+                MaterialData(normal, metallicRoughness, emissive, emissiveFactor, alpha)
+                    .takeIf {
+                        normal != null ||
+                            metallicRoughness != null ||
+                            emissive != null ||
+                            emissiveFactor != null ||
+                            alpha != MaterialAlpha()
+                    }
             val label = materialName(material, i)
             if (metallicRoughness !=
                 null
@@ -428,6 +440,41 @@ object ModelLoader {
             null
         }
     }
+
+    /** Reads glTF `alphaMode`, `alphaCutoff` and the alpha of the base colour factor, which only blend and mask use. */
+    private fun gltfAlpha(material: AIMaterial): MaterialAlpha {
+        val name = AIString.calloc()
+        val mode =
+            try {
+                val found = Assimp.aiGetMaterialString(material, GLTF_ALPHA_MODE, 0, 0, name) == Assimp.aiReturn_SUCCESS
+                AlphaMode.entries.firstOrNull { found && it.name == name.dataString() } ?: AlphaMode.OPAQUE
+            } finally {
+                name.free()
+            }
+        if (mode == AlphaMode.OPAQUE) return MaterialAlpha()
+        val cutoff = float(material, GLTF_ALPHA_CUTOFF) ?: MaterialAlpha.DEFAULT_CUTOFF
+        val color = AIColor4D.create()
+        val opacity =
+            if (Assimp.aiGetMaterialColor(material, Assimp.AI_MATKEY_COLOR_DIFFUSE, Assimp.aiTextureType_NONE, 0, color) ==
+                Assimp.aiReturn_SUCCESS
+            ) {
+                color.a()
+            } else {
+                1f
+            }
+        return MaterialAlpha(mode, cutoff.coerceIn(0f, 1f), opacity.coerceIn(0f, 1f))
+    }
+
+    private fun float(
+        material: AIMaterial,
+        key: String,
+    ): Float? =
+        MemoryStack.stackPush().use { stack ->
+            val value = stack.mallocFloat(1)
+            val count = stack.ints(1)
+            val result = Assimp.aiGetMaterialFloatArray(material, key, Assimp.aiTextureType_NONE, 0, value, count)
+            if (result == Assimp.aiReturn_SUCCESS) value[0] else null
+        }
 
     /** Reads a material texture path, extracting embedded images next to the model so they can be cataloged. */
     private fun texture(

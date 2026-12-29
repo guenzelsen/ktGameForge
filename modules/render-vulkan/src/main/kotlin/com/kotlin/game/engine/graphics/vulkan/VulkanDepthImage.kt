@@ -21,6 +21,7 @@ internal class VulkanDepthImage(
     val width: Int,
     val height: Int,
     sampled: Boolean = false,
+    samples: Int = VK10.VK_SAMPLE_COUNT_1_BIT,
 ) : AutoCloseable {
     companion object {
         /** True when [format] carries a stencil aspect. */
@@ -68,7 +69,7 @@ internal class VulkanDepthImage(
                         .format(format)
                         .mipLevels(1)
                         .arrayLayers(1)
-                        .samples(VK10.VK_SAMPLE_COUNT_1_BIT)
+                        .samples(samples)
                         .tiling(VK10.VK_IMAGE_TILING_OPTIMAL)
                         .usage(usage)
                         .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)

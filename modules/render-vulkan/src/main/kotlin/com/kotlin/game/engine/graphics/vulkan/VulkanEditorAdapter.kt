@@ -11,6 +11,7 @@ import com.kotlin.game.engine.graphics.port.ViewportSurface
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.graphics.resource.TextureResource
 import com.kotlin.game.engine.math.Camera
 import imgui.ImGui
@@ -102,6 +103,10 @@ class VulkanEditorAdapter(
     private val viewport = EditorSurface()
 
     override var culling = true
+    override val supportedSampleCounts: List<Int> get() = checkNotNull(pipeline).supportedSampleCounts
+    override var sampleCount: Int
+        get() = checkNotNull(pipeline).sampleCount
+        set(value) = applySampleCount(value)
     override val culledObjects: Int get() = culledCount
     override val shaderError: String? get() = reloadError
     override val drawCalls: Int get() = drawCount
@@ -215,7 +220,7 @@ class VulkanEditorAdapter(
         val view = camera.getViewMatrix()
         val viewProjection = Matrix4f(projection).mul(view)
         val skyViewProjection = Matrix4f(projection).mul(Matrix4f().set3x3(view))
-        val collected = VulkanSceneDraws.collect(scene, viewProjection, culling)
+        val collected = VulkanSceneDraws.collect(scene, viewProjection, culling, camera.position)
         val lighting = SceneLighting.collect(scene, zZeroToOne = true)
         val skybox = scene.skybox?.let { it as? VulkanSkybox ?: error("Skybox belongs to another graphics backend.") }
         val sceneFrame =
@@ -280,21 +285,36 @@ class VulkanEditorAdapter(
 
     override fun createTexture(filePath: String): TextureResource = createSampledTexture(filePath, srgb = true)
 
+    override fun createTexture(
+        filePath: String,
+        filter: TextureFilter,
+        usesAlpha: Boolean,
+    ): TextureResource = createSampledTexture(filePath, srgb = true, filter, usesAlpha)
+
     override fun createNormalMap(filePath: String): TextureResource = createSampledTexture(filePath, srgb = false)
+
+    override fun createNormalMap(
+        filePath: String,
+        filter: TextureFilter,
+    ): TextureResource = createSampledTexture(filePath, srgb = false, filter)
 
     private fun createSampledTexture(
         filePath: String,
         srgb: Boolean,
+        filter: TextureFilter = TextureFilter.PIXELATED,
+        usesAlpha: Boolean = false,
     ): TextureResource =
-        VulkanPrototypeTexture.fromFile(context.device, context.physicalDevice, context.queue, context.queueFamily, filePath, srgb).also { texture ->
-            texture.beforeClose = {
-                imageRegistrations.remove(texture)?.let { registration ->
-                    result(VK10.vkDeviceWaitIdle(context.device), "wait before retiring a preview image")
-                    guiRenderer?.releaseImage(registration.descriptor)
+        VulkanPrototypeTexture
+            .fromFile(context.device, context.physicalDevice, context.queue, context.queueFamily, filePath, srgb, filter, usesAlpha)
+            .also { texture ->
+                texture.beforeClose = {
+                    imageRegistrations.remove(texture)?.let { registration ->
+                        result(VK10.vkDeviceWaitIdle(context.device), "wait before retiring a preview image")
+                        guiRenderer?.releaseImage(registration.descriptor)
+                    }
+                    pipeline?.retireTexture(texture)
                 }
-                pipeline?.retireTexture(texture)
             }
-        }
 
     override fun createSkybox(filePaths: List<String>): SkyboxResource =
         VulkanSkybox(context.device, context.physicalDevice, context.queue, context.queueFamily, filePaths).also { skybox ->
@@ -325,7 +345,7 @@ class VulkanEditorAdapter(
                 )
             val target = checkNotNull(pipeline)
             val previous = target.replaceSceneShaders(vertexSpirv, fragmentSpirv)
-            releases.retire(checkNotNull(frames).recordingSerial) { target.destroyPipeline(previous) }
+            releases.retire(checkNotNull(frames).recordingSerial) { previous.forEach(target::destroyPipeline) }
             reloadError = null
             true
         } catch (error: Exception) {
@@ -411,6 +431,32 @@ class VulkanEditorAdapter(
         println("Vulkan editor swapchain recreated: ${replacement.width}x${replacement.height}")
     }
 
+    /** Switches to the closest supported sample count. */
+    private fun applySampleCount(requested: Int) {
+        val target = checkNotNull(pipeline)
+        val count = target.supportedSampleCounts.last { it <= maxOf(requested, 1) }
+        if (count != target.sampleCount) rebuildScenePass { target.setSampleCount(count) }
+    }
+
+    /**
+     * Runs [rebuild] on the idle device and re-registers the viewport image, which must not be in this frame's draw
+     * lists yet.
+     */
+    private fun rebuildScenePass(rebuild: () -> Unit) {
+        val target = checkNotNull(pipeline)
+        result(VK10.vkDeviceWaitIdle(context.device), "wait before changing anti-aliasing")
+        releases.flush()
+        rebuild()
+        // Drawn with the previous target, which no longer exists.
+        frame = null
+        val renderer = guiRenderer ?: return
+        if (viewportImageId != renderer.previewImageId) renderer.releaseImage(viewportImageId)
+        viewportImageId =
+            checkNotNull(registerImage(target.previewImageView, target.previewSampler)) {
+                "No GUI image registration is available for the editor viewport."
+            }
+    }
+
     /** Swaps in a new offscreen target; the old target and its GUI image are released once in-flight frames finish. */
     private fun ensureViewport(
         width: Int,
@@ -418,7 +464,13 @@ class VulkanEditorAdapter(
     ) {
         if (width == viewportWidth && height == viewportHeight) return
         val target = checkNotNull(pipeline)
-        val previous = target.resizeViewport(width, height)
+        val previous =
+            try {
+                target.resizeViewport(width, height)
+            } catch (error: IllegalStateException) {
+                recreateViewport(width, height, error)
+                return
+            }
         viewportWidth = width
         viewportHeight = height
         val renderer = guiRenderer
@@ -433,6 +485,29 @@ class VulkanEditorAdapter(
             if (renderer != null && retiredImage != renderer.previewImageId) renderer.releaseImage(retiredImage)
             previous.close()
         }
+    }
+
+    /**
+     * Resizes the viewport after freeing the old one, with the largest sample count up to the current one that fits in
+     * memory; throws [cause] if none does.
+     */
+    private fun recreateViewport(
+        width: Int,
+        height: Int,
+        cause: IllegalStateException,
+    ) {
+        val target = checkNotNull(pipeline)
+        for (count in target.supportedSampleCounts.filter { it <= target.sampleCount }.reversed()) {
+            try {
+                rebuildScenePass { target.recreateScenePass(count, width, height) }
+                viewportWidth = width
+                viewportHeight = height
+                return
+            } catch (error: IllegalStateException) {
+                cause.addSuppressed(error)
+            }
+        }
+        throw cause
     }
 
     /** Registers an ImGui image, reclaiming previews not drawn this frame when the pool is full; null if none can be freed. */

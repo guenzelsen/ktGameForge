@@ -5,9 +5,11 @@ import com.kotlin.game.engine.graphics.port.GraphicsPort
 import com.kotlin.game.engine.graphics.port.RenderScene
 import com.kotlin.game.engine.graphics.port.Renderable
 import com.kotlin.game.engine.graphics.port.ViewportSurface
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.graphics.resource.TextureResource
 import com.kotlin.game.engine.math.Camera
 import org.lwjgl.opengl.GL11
@@ -25,6 +27,12 @@ class OpenGlGraphicsAdapter : GraphicsPort {
         get() = renderer.culling
         set(value) {
             renderer.culling = value
+        }
+    override val supportedSampleCounts: List<Int> get() = renderer.supportedSampleCounts
+    override var sampleCount: Int
+        get() = renderer.sampleCount
+        set(value) {
+            renderer.sampleCount = value
         }
     override val culledObjects: Int get() = renderer.culledObjects
     override val shaderError: String? get() = renderer.shaderError
@@ -71,9 +79,23 @@ class OpenGlGraphicsAdapter : GraphicsPort {
             data.color,
             data.importedTexture,
             data.material?.normalTexture,
+            data.material?.alpha ?: MaterialAlpha(),
         )
 
     override fun createTexture(filePath: String): TextureResource = Texture(filePath)
+
+    override fun createTexture(
+        filePath: String,
+        filter: TextureFilter,
+        usesAlpha: Boolean,
+    ): TextureResource = Texture(filePath, filter, usesAlpha = usesAlpha)
+
+    override fun createNormalMap(filePath: String): TextureResource = Texture(filePath, srgb = false)
+
+    override fun createNormalMap(
+        filePath: String,
+        filter: TextureFilter,
+    ): TextureResource = Texture(filePath, filter, srgb = false)
 
     override fun createSkybox(filePaths: List<String>): SkyboxResource = Skybox(filePaths)
 

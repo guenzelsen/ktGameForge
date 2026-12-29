@@ -1,5 +1,8 @@
 package com.kotlin.game.engine.graphics.vulkan
 
+import com.kotlin.game.engine.graphics.resource.MipChain
+import com.kotlin.game.engine.graphics.resource.MipLevel
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.graphics.resource.TextureResource
 import org.lwjgl.stb.STBImage
 import org.lwjgl.system.MemoryStack
@@ -35,14 +38,20 @@ internal class VulkanPrototypeTexture(
     private val filter: Int = VK10.VK_FILTER_NEAREST,
     /** False stores the bytes unchanged, which normal maps need. */
     private val srgb: Boolean = true,
+    /** A full mip chain, starting with the [width]×[height] level; empty uploads [sourcePixels] alone. */
+    private val mips: List<MipLevel> = emptyList(),
+    /** Builds the other levels from [sourcePixels] on the GPU; see [VulkanMipBlit] for what that requires. */
+    private val blitMips: Boolean = false,
 ) : TextureResource {
-    private val imageFormat get() = if (srgb) VK10.VK_FORMAT_R8G8B8A8_SRGB else VK10.VK_FORMAT_R8G8B8A8_UNORM
+    private val imageFormat get() = format(srgb)
 
     companion object {
         const val CHECKER_WIDTH = 2
         const val CHECKER_HEIGHT = 2
         const val CHANNELS = 4
         private const val OPAQUE_WHITE = 0xff.toByte()
+
+        private fun format(srgb: Boolean) = if (srgb) VK10.VK_FORMAT_R8G8B8A8_SRGB else VK10.VK_FORMAT_R8G8B8A8_UNORM
 
         /** A 1×1 opaque white image, bound for untextured meshes as OpenGL binds its white texture. */
         fun white(
@@ -60,7 +69,10 @@ internal class VulkanPrototypeTexture(
             }
         }
 
-        /** Decodes an asset texture and uploads it with the engine's scene UV orientation. */
+        /**
+         * Decodes an asset texture and uploads it with the engine's scene UV orientation. [usesAlpha] prepares colour
+         * for materials that read the alpha.
+         */
         fun fromFile(
             device: VkDevice,
             physicalDevice: VkPhysicalDevice,
@@ -68,6 +80,8 @@ internal class VulkanPrototypeTexture(
             queueFamily: Int,
             filePath: String,
             srgb: Boolean = true,
+            filter: TextureFilter = TextureFilter.PIXELATED,
+            usesAlpha: Boolean = false,
         ): VulkanPrototypeTexture =
             MemoryStack.stackPush().use { stack ->
                 val width = stack.mallocInt(1)
@@ -79,6 +93,11 @@ internal class VulkanPrototypeTexture(
                         STBImage.stbi_load(filePath, width, height, channels, CHANNELS)
                             ?: error("Could not decode texture '$filePath': ${STBImage.stbi_failure_reason()}")
                     try {
+                        // Blits average plain values: fine for normal maps, which the shader renormalizes, and for
+                        // colour whose alpha is ignored or opaque. Transparency needs the alpha-weighted CPU chain.
+                        val blit =
+                            VulkanMipBlit.isSupported(physicalDevice, format(srgb)) &&
+                                (!srgb || !usesAlpha || VulkanMipBlit.isOpaque(pixels))
                         VulkanPrototypeTexture(
                             device,
                             physicalDevice,
@@ -86,8 +105,11 @@ internal class VulkanPrototypeTexture(
                             queueFamily,
                             width[0],
                             height[0],
-                            pixels,
+                            filter = if (filter == TextureFilter.SMOOTH) VK10.VK_FILTER_LINEAR else VK10.VK_FILTER_NEAREST,
                             srgb = srgb,
+                            sourcePixels = pixels.takeIf { blit },
+                            mips = if (blit) emptyList() else MipChain.build(pixels, width[0], height[0], srgb, usesAlpha),
+                            blitMips = blit,
                         )
                     } finally {
                         STBImage.stbi_image_free(pixels)
@@ -98,7 +120,13 @@ internal class VulkanPrototypeTexture(
             }
     }
 
-    private val pixelBytes = Math.multiplyExact(Math.multiplyExact(width, height), CHANNELS)
+    private val levels = if (blitMips) VulkanMipBlit.levelCount(width, height) else maxOf(mips.size, 1)
+    private val pixelBytes =
+        if (mips.isEmpty()) {
+            Math.multiplyExact(Math.multiplyExact(width, height), CHANNELS)
+        } else {
+            mips.sumOf { it.pixels.size }
+        }
 
     var image = VK10.VK_NULL_HANDLE
         private set
@@ -164,7 +192,9 @@ internal class VulkanPrototypeTexture(
             result(VK10.vkMapMemory(device, stagingMemory, 0, pixelBytes.toLong(), 0, mapped), "map texture staging memory")
             try {
                 val pixels = MemoryUtil.memByteBuffer(mapped[0], pixelBytes)
-                if (sourcePixels != null) {
+                if (mips.isNotEmpty()) {
+                    mips.forEach { pixels.put(it.pixels) }
+                } else if (sourcePixels != null) {
                     require(sourcePixels.remaining() == pixelBytes) { "Texture pixel count does not match its dimensions." }
                     pixels.put(sourcePixels.duplicate())
                 } else {
@@ -208,12 +238,16 @@ internal class VulkanPrototypeTexture(
                 .sType(VK10.VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO)
                 .imageType(VK10.VK_IMAGE_TYPE_2D)
                 .format(imageFormat)
-                .mipLevels(1)
+                .mipLevels(levels)
                 .arrayLayers(1)
                 .samples(VK10.VK_SAMPLE_COUNT_1_BIT)
                 .tiling(VK10.VK_IMAGE_TILING_OPTIMAL)
-                .usage(VK10.VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK10.VK_IMAGE_USAGE_SAMPLED_BIT)
-                .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
+                .usage(
+                    VK10.VK_IMAGE_USAGE_TRANSFER_DST_BIT or
+                        VK10.VK_IMAGE_USAGE_SAMPLED_BIT or
+                        // Each blit reads the level above.
+                        if (blitMips) VK10.VK_IMAGE_USAGE_TRANSFER_SRC_BIT else 0,
+                ).sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
                 .initialLayout(VK10.VK_IMAGE_LAYOUT_UNDEFINED)
         info.extent().set(width, height, 1)
         val output = stack.mallocLong(1)
@@ -276,7 +310,7 @@ internal class VulkanPrototypeTexture(
                 .subresourceRange()
                 .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
                 .baseMipLevel(0)
-                .levelCount(1)
+                .levelCount(levels)
                 .baseArrayLayer(0)
                 .layerCount(1)
             VK10.vkCmdPipelineBarrier(
@@ -288,31 +322,42 @@ internal class VulkanPrototypeTexture(
                 null,
                 barrier,
             )
-            val copy = VkBufferImageCopy.calloc(1, stack)
-            copy[0].bufferOffset(0).bufferRowLength(0).bufferImageHeight(0)
-            copy[0]
-                .imageSubresource()
-                .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
-                .mipLevel(0)
-                .baseArrayLayer(0)
-                .layerCount(1)
-            copy[0].imageOffset().set(0, 0, 0)
-            copy[0].imageExtent().set(width, height, 1)
+            val uploaded = maxOf(mips.size, 1)
+            val copy = VkBufferImageCopy.calloc(uploaded, stack)
+            var offset = 0L
+            for (level in 0 until uploaded) {
+                val levelWidth = if (mips.isEmpty()) width else mips[level].width
+                val levelHeight = if (mips.isEmpty()) height else mips[level].height
+                copy[level].bufferOffset(offset).bufferRowLength(0).bufferImageHeight(0)
+                copy[level]
+                    .imageSubresource()
+                    .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                    .mipLevel(level)
+                    .baseArrayLayer(0)
+                    .layerCount(1)
+                copy[level].imageOffset().set(0, 0, 0)
+                copy[level].imageExtent().set(levelWidth, levelHeight, 1)
+                offset += levelWidth.toLong() * levelHeight * CHANNELS
+            }
             VK10.vkCmdCopyBufferToImage(commandBuffer, stagingBuffer, image, VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, copy)
-            barrier[0]
-                .oldLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
-                .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
-                .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
-                .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
-            VK10.vkCmdPipelineBarrier(
-                commandBuffer,
-                VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
-                VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                0,
-                null,
-                null,
-                barrier,
-            )
+            if (blitMips) {
+                VulkanMipBlit.record(commandBuffer, image, width, height, levels, stack)
+            } else {
+                barrier[0]
+                    .oldLayout(VK10.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+                    .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                    .srcAccessMask(VK10.VK_ACCESS_TRANSFER_WRITE_BIT)
+                    .dstAccessMask(VK10.VK_ACCESS_SHADER_READ_BIT)
+                VK10.vkCmdPipelineBarrier(
+                    commandBuffer,
+                    VK10.VK_PIPELINE_STAGE_TRANSFER_BIT,
+                    VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                    0,
+                    null,
+                    null,
+                    barrier,
+                )
+            }
             result(VK10.vkEndCommandBuffer(commandBuffer), "end texture upload")
             val submit =
                 org.lwjgl.vulkan.VkSubmitInfo
@@ -338,7 +383,7 @@ internal class VulkanPrototypeTexture(
             .subresourceRange()
             .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
             .baseMipLevel(0)
-            .levelCount(1)
+            .levelCount(levels)
             .baseArrayLayer(0)
             .layerCount(1)
         val output = stack.mallocLong(1)
@@ -352,12 +397,13 @@ internal class VulkanPrototypeTexture(
                 .calloc(stack)
                 .sType(VK10.VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO)
                 .magFilter(filter)
-                .minFilter(filter)
-                .mipmapMode(VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST)
+                // Distant surfaces blend mip levels; only close-up filtering differs between textures.
+                .minFilter(if (levels > 1) VK10.VK_FILTER_LINEAR else filter)
+                .mipmapMode(VK10.VK_SAMPLER_MIPMAP_MODE_LINEAR)
                 .addressModeU(VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT)
                 .addressModeV(VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT)
                 .addressModeW(VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT)
-                .maxLod(0f)
+                .maxLod((levels - 1).toFloat())
         val output = stack.mallocLong(1)
         result(VK10.vkCreateSampler(device, info, null, output), "create sampled image sampler")
         sampler = output[0]

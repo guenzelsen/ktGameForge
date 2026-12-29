@@ -7,10 +7,12 @@ import java.nio.file.Path
 /** Rendering operations used by the application and editor, independent of a graphics API. */
 interface GraphicsPort :
     GraphicsResourceFactory,
+    AntiAliasing,
     AutoCloseable {
     /** Reports supported rendering controls and scene effects. */
     val capabilities: GraphicsCapabilities
     var culling: Boolean
+
     val culledObjects: Int
     val shaderError: String?
     val drawCalls: Int

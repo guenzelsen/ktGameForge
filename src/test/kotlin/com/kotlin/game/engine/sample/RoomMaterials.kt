@@ -6,4 +6,5 @@ class RoomMaterials(
     val stoneNormal: String,
     val crate: String,
     val crateNormal: String,
+    val fence: String,
 )

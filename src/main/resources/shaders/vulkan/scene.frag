@@ -26,8 +26,9 @@ layout(set = 2, binding = 0) uniform sampler2D normalTexture;
 layout(push_constant) uniform Draw {
     mat4 model;
     vec4 tint;
-    vec4 material;        // x: specular, y: shininess, z: 1 when a normal map is bound
-} draw;
+    vec4 material;        // x: specular, y: shininess, z: 1 when a normal map is bound,
+                          // w: alpha cutoff of a masked surface, negative for a blended one, else 0
+} draw;                   // tint.a: opacity
 
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 
@@ -56,12 +57,16 @@ vec3 applyNormalMap(vec3 n) {
     vec3 dp1perp = cross(n, dp1);
     vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
     vec3 b = dp2perp * duv1.y + dp1perp * duv2.y;
-    float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+    // The frame comes out negated when screen y runs against the surface, as with Vulkan's downward y.
+    float handedness = dot(dp1, dp2perp) < 0.0 ? -1.0 : 1.0;
+    float scale = handedness * inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
     return normalize(mat3(t * scale, b * scale, n) * mapped);
 }
 
 void main() {
-    vec3 albedo = texture(diffuseTexture, inUv).rgb * toLinear(draw.tint.rgb);
+    vec4 texel = texture(diffuseTexture, inUv);
+    float alpha = texel.a * draw.tint.a;
+    vec3 albedo = texel.rgb * toLinear(draw.tint.rgb);
     vec3 normal = normalize(inNormal);
     if (draw.material.z > 0.5) normal = applyNormalMap(normal);
     vec3 viewDir = normalize(frame.viewPosition.xyz - inWorldPosition);
@@ -84,5 +89,7 @@ void main() {
             / max(frame.fogRange.y - frame.fogRange.x, 0.0001), 0.0, 1.0);
         result = mix(result, toLinear(frame.fogColor.rgb), fogFactor);
     }
-    outColor = vec4(clamp(result, 0.0, 1.0), 1.0);
+    // Discarding after all sampling keeps the screen-space derivatives of neighbouring pixels valid.
+    if (draw.material.w > 0.0 && alpha < draw.material.w) discard;
+    outColor = vec4(clamp(result, 0.0, 1.0), draw.material.w < 0.0 ? alpha : 1.0);
 }

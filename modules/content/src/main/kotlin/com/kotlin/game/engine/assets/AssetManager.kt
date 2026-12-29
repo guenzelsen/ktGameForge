@@ -1,10 +1,13 @@
 package com.kotlin.game.engine.assets
 
 import com.kotlin.game.engine.data.Data
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.graphics.resource.TextureResource
 import com.kotlin.game.engine.scene.ComponentFile
 import com.kotlin.game.engine.scene.ComponentTypes
@@ -23,7 +26,7 @@ class AssetManager(
     private val meshNames = HashMap<String, List<String>>()
     private val previews = HashMap<String, List<MeshData>>()
     private val floors = HashMap<Float, MeshResource>()
-    private val textures = HashMap<String, TextureResource>()
+    private val textures = HashMap<TextureKey, TextureResource>()
     private val normalMaps = HashMap<String, TextureResource>()
     private val skyboxes = HashMap<List<String>, SkyboxResource>()
     private val retiredMeshes = HashSet<MeshResource>()
@@ -34,6 +37,12 @@ class AssetManager(
         set(value) {
             source.project = value
         }
+
+    /** A colour texture has separate copies for materials that read its alpha and for those that ignore it. */
+    private data class TextureKey(
+        val asset: String,
+        val usesAlpha: Boolean,
+    )
 
     private fun key(reference: String): String = source.key(reference)
 
@@ -99,7 +108,7 @@ class AssetManager(
                             )
                         val texturePath = importedTexture(path, mesh)
                         it.textureRef = texturePath
-                        it.texture = texturePath?.let(::texture)
+                        it.texture = texturePath?.let { path -> texture(path, mesh.importedAlpha.mode) }
                         val normalPath = importedNormalTexture(path, mesh)
                         val center =
                             org.joml
@@ -118,6 +127,9 @@ class AssetManager(
                                     texture = texturePath,
                                     normalTexture = normalPath,
                                     color = listOf(mesh.color.x, mesh.color.y, mesh.color.z),
+                                    alphaMode = mesh.importedAlpha.mode,
+                                    alphaCutoff = mesh.importedAlpha.cutoff,
+                                    opacity = mesh.importedAlpha.opacity,
                                 ),
                                 ComponentFile(
                                     type = ComponentTypes.COLLIDER,
@@ -154,11 +166,34 @@ class AssetManager(
     /** Returns a cached floor mesh of the requested size. */
     fun floor(size: Float): MeshResource = floors.getOrPut(size) { graphics.createMesh(Data.generateFloorMesh(size)) }
 
-    /** Loads and caches a texture asset. */
-    fun texture(path: String): TextureResource = textures.getOrPut(key(path)) { graphics.createTexture(source.file(path).toString()) }
+    /** Loads and caches a texture asset for materials with [alphaMode]. */
+    fun texture(
+        path: String,
+        alphaMode: AlphaMode = AlphaMode.OPAQUE,
+    ): TextureResource = textures.getOrPut(TextureKey(key(path), alphaMode.usesAlpha)) { createTexture(path, alphaMode.usesAlpha) }
+
+    /** Gives [obj] the copy of its texture that suits its material; call after its texture or alpha mode changed. */
+    fun refreshTexture(obj: GameObject) {
+        obj.textureRef?.let { obj.texture = texture(it, alphaMode(obj)) }
+    }
+
+    private fun alphaMode(obj: GameObject): AlphaMode = obj.component<MeshRenderer>()?.config?.alphaMode ?: AlphaMode.OPAQUE
 
     /** Loads and caches a tangent-space normal map, which backends keep out of sRGB decoding. */
-    fun normalTexture(path: String): TextureResource = normalMaps.getOrPut(key(path)) { graphics.createNormalMap(source.file(path).toString()) }
+    fun normalTexture(path: String): TextureResource = normalMaps.getOrPut(key(path)) { createNormalMap(path) }
+
+    private fun createTexture(
+        reference: String,
+        usesAlpha: Boolean,
+    ) = graphics.createTexture(source.file(reference).toString(), filter(reference), usesAlpha)
+
+    private fun createNormalMap(reference: String) = graphics.createNormalMap(source.file(reference).toString(), filter(reference))
+
+    /** The magnification filter set on a project texture; bundled textures are pixelated. */
+    private fun filter(reference: String): TextureFilter {
+        val id = reference.removePrefix("asset:").takeIf { reference.startsWith("asset:") } ?: return TextureFilter.PIXELATED
+        return TextureImportOptions.filter(requireNotNull(project).asset(id).settings)
+    }
 
     /** Loads and caches the six faces of a skybox. */
     fun skybox(paths: List<String>): SkyboxResource = skyboxes.getOrPut(paths.map(::key)) { graphics.createSkybox(paths.map { source.file(it).toString() }) }
@@ -189,28 +224,33 @@ class AssetManager(
         val cacheKey = key(reference)
         if (asset.type == ProjectFiles.TEXTURE) {
             val usedAsNormalMap = normalMaps.containsKey(cacheKey)
-            // A texture that is only a normal map has no sRGB copy to replace; uploading one would leak it.
-            if (textures.containsKey(cacheKey) || !usedAsNormalMap) {
-                val replacement = graphics.createTexture(source.file(reference).toString())
-                val previous = textures.put(cacheKey, replacement)
+            // A texture that is only a normal map has no colour copy to replace; uploading one would leak it.
+            val copies =
+                textures.keys
+                    .filter { it.asset == cacheKey }
+                    .ifEmpty { if (usedAsNormalMap) emptyList() else listOf(TextureKey(cacheKey, usesAlpha = false)) }
+            val replacements = HashMap<TextureKey, TextureResource>()
+            val normalReplacement =
+                try {
+                    copies.forEach { replacements[it] = createTexture(reference, it.usesAlpha) }
+                    if (usedAsNormalMap) createNormalMap(reference) else null
+                } catch (error: Throwable) {
+                    replacements.values.forEach { it.close() }
+                    throw error
+                }
+            replacements.forEach { (copy, replacement) -> textures.put(copy, replacement)?.let(retiredTextures::add) }
+            if (replacements.isNotEmpty()) {
                 scene
                     .objects()
-                    .filter {
-                        it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference
-                    }.forEach {
-                        it.texture =
-                            replacement
-                    }
-                if (previous != null) retiredTextures.add(previous)
+                    .filter { it.textureRef == reference || it.component<MeshRenderer>()?.config?.texture == reference }
+                    .forEach { it.texture = texture(reference, alphaMode(it)) }
             }
-            if (usedAsNormalMap) {
-                val normalReplacement = graphics.createNormalMap(source.file(reference).toString())
-                val previousNormal = normalMaps.put(cacheKey, normalReplacement)
-                scene.objects().filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }.forEach {
-                    it.normalTexture =
-                        normalReplacement
-                }
-                if (previousNormal != null) retiredTextures.add(previousNormal)
+            if (normalReplacement != null) {
+                normalMaps.put(cacheKey, normalReplacement)?.let(retiredTextures::add)
+                scene
+                    .objects()
+                    .filter { it.component<MeshRenderer>()?.config?.normalTexture == reference }
+                    .forEach { it.normalTexture = normalReplacement }
             }
             collectUnused(scene)
             return emptyList()
@@ -241,27 +281,23 @@ class AssetManager(
                     val newNormal = data[index].material?.normalTexture?.let { source.importedTexture(reference, it) }
                     newNormal?.let { source.file(it) }
                     val oldNormal = obj.mesh?.importedNormalTexture?.let { source.importedTexture(reference, it) }
+                    val newAlpha = data[index].material?.alpha ?: MaterialAlpha()
                     MaterialUpdate(
                         obj,
                         oldTexture to newTexture,
                         oldColor to listOf(data[index].color.x, data[index].color.y, data[index].color.z),
                         oldNormal to newNormal,
+                        obj.mesh?.importedAlpha to newAlpha,
                     )
                 }
             val preparedNormals =
                 materialUpdates
-                    .mapNotNull { (_, _, _, normals) ->
+                    .mapNotNull { (_, _, _, normals, _) ->
                         val (old, new) = normals
                         if (new != null && new != old) new else null
                     }.distinct()
                     .associateWith(::normalTexture)
-            val preparedTextures =
-                materialUpdates
-                    .mapNotNull { (_, textures, _, _) ->
-                        val (old, new) = textures
-                        if (new != null && new != old) new else null
-                    }.distinct()
-                    .associateWith(::texture)
+            val preparedTextures = materialUpdates.map(::updatedTexture)
             val replacement = uploadMeshes(data)
             val previous = models.put(cacheKey, replacement)
             meshNames[cacheKey] = names
@@ -271,21 +307,24 @@ class AssetManager(
                 val index = geometry.meshName?.let(names::indexOf) ?: geometry.mesh!!
                 obj.mesh = replacement[index]
             }
-            materialUpdates.forEach { (obj, textures, colors, normals) ->
+            materialUpdates.forEachIndexed { index, (obj, textures, colors, normals, alphas) ->
                 val (old, new) = textures
                 val (oldNormal, newNormal) = normals
                 if (oldNormal != newNormal && obj.component<MeshRenderer>()?.config?.normalTexture == oldNormal) {
                     obj.normalTexture = newNormal?.let { preparedNormals[it] ?: normalTexture(it) }
                 }
-                if (old != new && obj.textureRef == old) {
-                    obj.textureRef = new
-                    obj.texture = new?.let { preparedTextures[it] ?: texture(it) }
-                }
+                if (old != new && obj.textureRef == old) obj.textureRef = new
+                obj.texture = preparedTextures[index]
                 obj.component<MeshRenderer>()?.let { renderer ->
                     var config = renderer.config
                     if (old != new && config.texture == old) config = config.copy(texture = new)
                     if (oldNormal != newNormal && config.normalTexture == oldNormal) config = config.copy(normalTexture = newNormal)
                     if (config.color == colors.first) config = config.copy(color = colors.second)
+                    // Like the colour, settings changed by hand are kept.
+                    if (importedAlphaKept(config, alphas.first)) {
+                        val (mode, cutoff, opacity) = alphas.second
+                        config = config.copy(alphaMode = mode, alphaCutoff = cutoff, opacity = opacity)
+                    }
                     renderer.config = config
                 }
             }
@@ -297,12 +336,30 @@ class AssetManager(
         }
     }
 
-    /** What a model reimport changes on one object: its texture, tint colour and normal map, each as old to new. */
+    /** The texture an object gets from a model reimport, loaded if needed. */
+    private fun updatedTexture(update: MaterialUpdate): TextureResource? {
+        val (obj, textures, _, _, alphas) = update
+        val (old, new) = textures
+        val config = obj.component<MeshRenderer>()?.config
+        val reference = if (old != new && obj.textureRef == old) new else obj.textureRef
+        val mode = if (config != null && importedAlphaKept(config, alphas.first)) alphas.second.mode else alphaMode(obj)
+        if (reference == obj.textureRef && mode == alphaMode(obj)) return obj.texture
+        return reference?.let { texture(it, mode) }
+    }
+
+    /** Whether the transparency settings are still those imported with the model. */
+    private fun importedAlphaKept(
+        config: ComponentFile,
+        imported: MaterialAlpha?,
+    ): Boolean = MaterialAlpha(config.alphaMode, config.alphaCutoff, config.opacity) == imported
+
+    /** What a model reimport changes on one object: texture, tint colour, normal map and transparency, old to new. */
     private data class MaterialUpdate(
         val obj: GameObject,
         val textures: Pair<String?, String?>,
         val colors: Pair<List<Float>?, List<Float>>,
         val normals: Pair<String?, String?>,
+        val alphas: Pair<MaterialAlpha?, MaterialAlpha>,
     )
 
     /** Releases replaced resources after the last active scene reference disappears. */
@@ -337,7 +394,7 @@ class AssetManager(
             meshNames.remove(key)
             previews.remove(key)
         }
-        textures.keys.filter { it.startsWith(prefix) }.forEach { key ->
+        textures.keys.filter { it.asset.startsWith(prefix) }.forEach { key ->
             textures.remove(key)?.let(retiredTextures::add)
         }
         normalMaps.keys.filter { it.startsWith(prefix) }.forEach { key ->

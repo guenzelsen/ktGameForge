@@ -7,6 +7,7 @@ import com.kotlin.game.engine.controls.InputActions
 import com.kotlin.game.engine.gameplay.BindingRow
 import com.kotlin.game.engine.gameplay.SettingsMenuActions
 import com.kotlin.game.engine.gameplay.SettingsMenuState
+import com.kotlin.game.engine.graphics.port.AntiAliasing
 import com.kotlin.game.engine.input.api.InputState
 import com.kotlin.game.engine.math.Camera
 import com.kotlin.game.engine.persistence.UserSettings
@@ -26,6 +27,7 @@ class SettingsController(
     private val audio: AudioOutput,
     private val window: WindowPort,
     private val camera: Camera,
+    private val antiAliasing: AntiAliasing,
     private val fullscreenAllowed: Boolean,
 ) {
     private companion object {
@@ -46,10 +48,16 @@ class SettingsController(
     private var locked = false
     private var rejected: String? = null
 
-    val notice: String? get() = session.notice
+    private var antiAliasingProblem: String? = null
+
+    /** The sample count in force after the last [apply]; a different one later means the renderer had to lower it. */
+    private var activeSamples: Int? = null
+
+    val notice: String? get() = listOfNotNull(antiAliasingProblem, session.notice).joinToString("\n").ifEmpty { null }
 
     /** Hands changed settings to the window, audio, camera and bindings. */
     fun apply() {
+        adoptLoweredAntiAliasing()
         val settings = session.current
         if (settings == applied) return
         audio.setVolume(VolumeGroup.MASTER, settings.masterVolume)
@@ -58,8 +66,30 @@ class SettingsController(
         camera.sensitivity = settings.mouseSensitivity
         actions.apply(settings.bindings)
         window.setVsync(settings.vsync)
+        applyAntiAliasing(settings.antiAliasing)
         if (fullscreenAllowed) window.setFullscreen(settings.fullscreen)
-        applied = settings
+        applied = session.current
+    }
+
+    /** Takes over a count the renderer lowered, so the menu, the setting and the renderer agree. */
+    private fun adoptLoweredAntiAliasing() {
+        val requested = applied?.antiAliasing ?: return
+        val samples = antiAliasing.sampleCount
+        if (samples == activeSamples) return
+        activeSamples = samples
+        antiAliasingProblem = "Anti-aliasing was lowered because the graphics memory is full at this window size."
+        session.fallBack({ it.antiAliasing == requested }) { it.copy(antiAliasing = samples) }
+    }
+
+    /** A count the device cannot provide is replaced by the one still in use, so it is not tried again on every start. */
+    private fun applyAntiAliasing(samples: Int) {
+        try {
+            antiAliasing.sampleCount = samples
+        } catch (error: Exception) {
+            antiAliasingProblem = "Anti-aliasing could not be changed: ${error.message}"
+            session.fallBack({ it.antiAliasing == samples }) { it.copy(antiAliasing = antiAliasing.sampleCount) }
+        }
+        activeSamples = antiAliasing.sampleCount
     }
 
     /**
@@ -105,10 +135,12 @@ class SettingsController(
             sensitivityRange = UserSettings.MIN_MOUSE_SENSITIVITY..UserSettings.MAX_MOUSE_SENSITIVITY,
             fullscreen = settings.fullscreen,
             vsync = settings.vsync,
+            antiAliasing = antiAliasing.sampleCount,
+            sampleCounts = antiAliasing.supportedSampleCounts,
             bindings = ACTION_NAMES.map { (action, name) -> row(action, name) },
             capturing = capturing,
             locked = locked,
-            notice = listOfNotNull(rejected, session.notice).joinToString("\n").ifEmpty { null },
+            notice = listOfNotNull(rejected, notice).joinToString("\n").ifEmpty { null },
         )
     }
 
@@ -120,6 +152,10 @@ class SettingsController(
             setMouseSensitivity = { value -> session.change { it.copy(mouseSensitivity = value) } },
             setFullscreen = { value -> session.change { it.copy(fullscreen = value) } },
             setVsync = { value -> session.change { it.copy(vsync = value) } },
+            setAntiAliasing = { value ->
+                antiAliasingProblem = null
+                session.change { it.copy(antiAliasing = value) }
+            },
             rebind = {
                 capturing = it
                 rejected = null

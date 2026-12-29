@@ -2,6 +2,7 @@ package com.kotlin.game.engine.graphics.vulkan
 
 import com.kotlin.game.engine.data.Data
 import com.kotlin.game.engine.graphics.SceneLighting
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.graphics.resource.MeshData
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.vulkan.KHRSwapchain
@@ -83,6 +84,11 @@ internal class VulkanScenePipeline(
         const val SCENE_VERTEX_SHADER = "/shaders/vulkan/scene.vert.spv"
         const val SCENE_FRAGMENT_SHADER = "/shaders/vulkan/scene.frag.spv"
         private const val SHADOW_VERTEX_SHADER = "/shaders/vulkan/shadow.vert.spv"
+        private const val MASK_SHADOW_VERTEX_SHADER = "/shaders/vulkan/shadow_mask.vert.spv"
+        private const val MASK_SHADOW_FRAGMENT_SHADER = "/shaders/vulkan/shadow_mask.frag.spv"
+
+        /** Sample counts the engine offers; a count's value equals its Vulkan flag bit. */
+        private val OFFERED_SAMPLE_COUNTS = listOf(2, 4)
         private const val SKYBOX_VERTEX_SHADER = "/shaders/vulkan/skybox.vert.spv"
         private const val SKYBOX_FRAGMENT_SHADER = "/shaders/vulkan/skybox.frag.spv"
         private const val OUTLINE_VERTEX_SHADER = "/shaders/vulkan/outline.vert.spv"
@@ -93,6 +99,9 @@ internal class VulkanScenePipeline(
         private const val PUSH_CONSTANT_BYTES = 24 * Float.SIZE_BYTES
         private const val MATRIX_FLOATS = 16
         private const val FLOATS_PER_VERTEX = 8
+        private const val POSITION_ONLY = 1
+        private const val POSITION_AND_UV = 2
+        private const val ALL_ATTRIBUTES = 3
         private const val UV_OFFSET_FLOATS = 3
         private const val NORMAL_OFFSET_FLOATS = 5
 
@@ -131,13 +140,16 @@ internal class VulkanScenePipeline(
         val vertexShader: ByteBuffer,
         val fragmentShader: ByteBuffer?,
         val renderPass: Long,
-        val fullVertex: Boolean = true,
+        /** Vertex attributes the shader reads, in the order position, UV, normal. */
+        val attributes: Int = ALL_ATTRIBUTES,
         val depthTest: Boolean = true,
         val depthWrite: Boolean = true,
         val depthCompare: Int = VK10.VK_COMPARE_OP_LESS,
         val stencilCompare: Int? = null,
         val stencilWrite: Boolean = false,
         val colorWrite: Boolean = true,
+        val blend: Boolean = false,
+        val samples: Int = VK10.VK_SAMPLE_COUNT_1_BIT,
     )
 
     private var renderPass = VK10.VK_NULL_HANDLE
@@ -145,7 +157,9 @@ internal class VulkanScenePipeline(
     private var shadowRenderPass = VK10.VK_NULL_HANDLE
     private var pipelineLayout = VK10.VK_NULL_HANDLE
     private var scenePipeline = VK10.VK_NULL_HANDLE
+    private var blendPipeline = VK10.VK_NULL_HANDLE
     private var shadowPipeline = VK10.VK_NULL_HANDLE
+    private var maskShadowPipeline = VK10.VK_NULL_HANDLE
     private var skyboxPipeline = VK10.VK_NULL_HANDLE
     private var outlineMaskPipeline = VK10.VK_NULL_HANDLE
     private var outlinePipeline = VK10.VK_NULL_HANDLE
@@ -167,6 +181,25 @@ internal class VulkanScenePipeline(
     private var timestampPool = VK10.VK_NULL_HANDLE
     private var timestampPeriod = 0f
     private val timestampsWritten = BooleanArray(frameSlots)
+
+    /** The scene shaders in use, kept to rebuild their pipelines when the sample count changes. */
+    private var sceneShaders = packaged(SCENE_VERTEX_SHADER) to packaged(SCENE_FRAGMENT_SHADER)
+
+    /** Samples per pixel of the scene pass. */
+    var sampleCount = 1
+        private set
+
+    /** Sample counts usable for both the colour and depth-stencil attachments. */
+    val supportedSampleCounts: List<Int> =
+        MemoryStack.stackPush().use { stack ->
+            val properties = VkPhysicalDeviceProperties.calloc(stack)
+            VK10.vkGetPhysicalDeviceProperties(physicalDevice, properties)
+            val limits = properties.limits()
+            val supported =
+                limits.framebufferColorSampleCounts() and limits.framebufferDepthSampleCounts() and
+                    limits.framebufferStencilSampleCounts()
+            listOf(1) + OFFERED_SAMPLE_COUNTS.filter { supported and it != 0 }
+        }
 
     private data class TextureDescriptor(
         val pool: Long,
@@ -200,7 +233,7 @@ internal class VulkanScenePipeline(
                 renderPass = createRenderPass(stack, PassKind.SWAPCHAIN)
                 offscreenRenderPass = createRenderPass(stack, PassKind.SCENE)
                 shadowRenderPass = createRenderPass(stack, PassKind.SHADOW)
-                target = VulkanViewportTarget(device, physicalDevice, offscreenRenderPass, sceneFormat, depthFormat, width, height)
+                target = createTarget(width, height)
                 shadowMap = VulkanShadowMap(device, physicalDevice, shadowRenderPass, PLACEHOLDER_SHADOW_RESOLUTION)
                 createSwapchainTargets(swapchain, stack)
                 frameUniforms = VulkanFrameUniforms(device, physicalDevice, frameSlots)
@@ -224,7 +257,7 @@ internal class VulkanScenePipeline(
         width: Int,
         height: Int,
     ): VulkanViewportTarget {
-        val replacement = VulkanViewportTarget(device, physicalDevice, offscreenRenderPass, sceneFormat, depthFormat, width, height)
+        val replacement = createTarget(width, height)
         val previous = checkNotNull(target)
         target = replacement
         return previous
@@ -256,23 +289,143 @@ internal class VulkanScenePipeline(
     }
 
     /**
-     * Builds a scene pipeline from SPIR-V and installs it, returning the previous pipeline handle.
+     * Rebuilds the scene pass, its pipelines, and the offscreen target for [count] samples, one of
+     * [supportedSampleCounts]. The caller must have waited for the device to idle and released retired targets.
+     * The previous target's image view is destroyed. On failure the previous sample count stays in use.
+     */
+    fun setSampleCount(count: Int) {
+        require(count in supportedSampleCounts) { "Unsupported sample count $count." }
+        if (count == sampleCount) return
+        val width = viewportWidth
+        val height = viewportHeight
+        val previous = detachScenePass()
+        try {
+            createScenePass(count, width, height)
+        } catch (error: Throwable) {
+            sampleCount = previous.sampleCount
+            offscreenRenderPass = previous.renderPass
+            target = previous.target
+            scenePipeline = previous.scene
+            blendPipeline = previous.blend
+            skyboxPipeline = previous.skybox
+            outlineMaskPipeline = previous.outlineMask
+            outlinePipeline = previous.outline
+            throw error
+        }
+        destroyScenePass(previous)
+    }
+
+    /**
+     * Like [setSampleCount], but frees the previous pass first, for when memory cannot hold two targets. After a failure
+     * there is no scene pass until another call succeeds.
+     */
+    fun recreateScenePass(
+        count: Int,
+        width: Int,
+        height: Int,
+    ) {
+        require(count in supportedSampleCounts) { "Unsupported sample count $count." }
+        destroyScenePass(detachScenePass())
+        createScenePass(count, width, height)
+    }
+
+    /** Creates the detached scene pass anew; on failure nothing of it remains. */
+    private fun createScenePass(
+        count: Int,
+        width: Int,
+        height: Int,
+    ) {
+        try {
+            sampleCount = count
+            MemoryStack.stackPush().use { stack -> offscreenRenderPass = createRenderPass(stack, PassKind.SCENE) }
+            target = createTarget(width, height)
+            createScenePipelines()
+        } catch (error: Throwable) {
+            destroyScenePass(detachScenePass())
+            throw error
+        }
+    }
+
+    /** Everything that depends on the sample count. */
+    private class ScenePass(
+        val sampleCount: Int,
+        val renderPass: Long,
+        val target: VulkanViewportTarget?,
+        val scene: Long,
+        val blend: Long,
+        val skybox: Long,
+        val outlineMask: Long,
+        val outline: Long,
+    )
+
+    /** Takes the current scene pass out of use without destroying it. */
+    private fun detachScenePass(): ScenePass {
+        val pass =
+            ScenePass(
+                sampleCount,
+                offscreenRenderPass,
+                target,
+                scenePipeline,
+                blendPipeline,
+                skyboxPipeline,
+                outlineMaskPipeline,
+                outlinePipeline,
+            )
+        offscreenRenderPass = VK10.VK_NULL_HANDLE
+        target = null
+        scenePipeline = VK10.VK_NULL_HANDLE
+        blendPipeline = VK10.VK_NULL_HANDLE
+        skyboxPipeline = VK10.VK_NULL_HANDLE
+        outlineMaskPipeline = VK10.VK_NULL_HANDLE
+        outlinePipeline = VK10.VK_NULL_HANDLE
+        return pass
+    }
+
+    private fun destroyScenePass(pass: ScenePass) {
+        listOf(pass.scene, pass.blend, pass.skybox, pass.outlineMask, pass.outline)
+            .filter { it != VK10.VK_NULL_HANDLE }
+            .forEach { VK10.vkDestroyPipeline(device, it, null) }
+        pass.target?.close()
+        if (pass.renderPass != VK10.VK_NULL_HANDLE) VK10.vkDestroyRenderPass(device, pass.renderPass, null)
+    }
+
+    /**
+     * Builds the scene pipelines from SPIR-V and installs them, returning the previous pipeline handles.
      *
      * The shaders must declare the `Frame` block, shadow sampler, material sampler, and push constants of
-     * `scene.vert`/`scene.frag`. The caller destroys the returned handle after frames using it complete.
+     * `scene.vert`/`scene.frag`. The caller destroys the returned handles after frames using them complete.
      */
     fun replaceSceneShaders(
         vertex: ByteBuffer,
         fragment: ByteBuffer,
-    ): Long {
-        val replacement = createPipeline(PipelineSpec(vertex, fragment, offscreenRenderPass))
-        val previous = scenePipeline
-        scenePipeline = replacement
+    ): List<Long> {
+        val solid = createPipeline(sceneSpec(vertex, fragment))
+        val blended =
+            try {
+                createPipeline(sceneSpec(vertex, fragment).copy(depthWrite = false, blend = true))
+            } catch (error: Throwable) {
+                VK10.vkDestroyPipeline(device, solid, null)
+                throw error
+            }
+        val previous = listOf(scenePipeline, blendPipeline)
+        scenePipeline = solid
+        blendPipeline = blended
+        sceneShaders = vertex to fragment
         return previous
     }
 
     /** Destroys a pipeline returned by [replaceSceneShaders]. */
     fun destroyPipeline(pipeline: Long) = VK10.vkDestroyPipeline(device, pipeline, null)
+
+    private fun createTarget(
+        width: Int,
+        height: Int,
+    ) = VulkanViewportTarget(device, physicalDevice, offscreenRenderPass, sceneFormat, depthFormat, width, height, sampleCount)
+
+    private fun sceneSpec(
+        vertex: ByteBuffer,
+        fragment: ByteBuffer,
+    ) = PipelineSpec(vertex, fragment, offscreenRenderPass, samples = sampleCount)
 
     /** Records the shadow and scene passes into the offscreen target, then the swapchain pass for [drawOverlay]. */
     fun record(
@@ -372,10 +525,17 @@ internal class VulkanScenePipeline(
                 stack.longs(frameSet),
                 null,
             )
+            var boundPipeline = shadowPipeline
             for (draw in frame.shadowDraws) {
+                val masked = draw.alpha.mode == AlphaMode.MASK
+                val wanted = if (masked) maskShadowPipeline else shadowPipeline
+                if (wanted != boundPipeline) {
+                    VK10.vkCmdBindPipeline(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, wanted)
+                    boundPipeline = wanted
+                }
+                if (masked) bindTexture(commandBuffer, draw, stack)
                 bindMesh(commandBuffer, draw.mesh, stack)
-                push.clear()
-                draw.model.get(0, push)
+                writeDraw(push, draw)
                 pushConstants(commandBuffer, push)
                 VK10.vkCmdDraw(commandBuffer, draw.mesh.vertexCount, 1, 0, 0)
             }
@@ -391,7 +551,7 @@ internal class VulkanScenePipeline(
         push: ByteBuffer,
         stack: MemoryStack,
     ) {
-        val clear = VkClearValue.calloc(2, stack)
+        val clear = VkClearValue.calloc(if (sampleCount > 1) 3 else 2, stack)
         clear[0]
             .color()
             .float32(0, CLEAR_COLOR)
@@ -419,12 +579,14 @@ internal class VulkanScenePipeline(
             VK10.vkCmdDraw(commandBuffer, cube.vertexCount, 1, 0, 0)
         }
         VK10.vkCmdBindPipeline(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, scenePipeline)
+        var boundPipeline = scenePipeline
         for (draw in frame.draws) {
-            bindMaterial(
-                commandBuffer,
-                draw.texture?.let { textureDescriptors[it]?.set ?: registerTexture(it, stack) } ?: fallbackSet,
-                stack,
-            )
+            // Blended draws come last, so the pipeline changes at most once.
+            if (draw.alpha.mode == AlphaMode.BLEND && boundPipeline != blendPipeline) {
+                VK10.vkCmdBindPipeline(commandBuffer, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, blendPipeline)
+                boundPipeline = blendPipeline
+            }
+            bindTexture(commandBuffer, draw, stack)
             VK10.vkCmdBindDescriptorSets(
                 commandBuffer,
                 VK10.VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -434,24 +596,44 @@ internal class VulkanScenePipeline(
                 null,
             ) // unused when the draw's material.z is 0
             bindMesh(commandBuffer, draw.mesh, stack)
-            push.clear()
-            draw.model.get(0, push)
-            val values = push.asFloatBuffer()
-            values.position(MATRIX_FLOATS)
-            values
-                .put(draw.tint.x)
-                .put(draw.tint.y)
-                .put(draw.tint.z)
-                .put(1f)
-                .put(draw.specular)
-                .put(draw.shininess)
-                .put(if (draw.normalTexture != null) 1f else 0f)
-                .put(0f)
+            writeDraw(push, draw)
             pushConstants(commandBuffer, push)
             VK10.vkCmdDraw(commandBuffer, draw.mesh.vertexCount, 1, 0, 0)
         }
         if (frame.outline.isNotEmpty()) recordOutline(commandBuffer, frame.outline, viewportTarget, push, stack)
         VK10.vkCmdEndRenderPass(commandBuffer)
+    }
+
+    private fun bindTexture(
+        commandBuffer: VkCommandBuffer,
+        draw: VulkanMeshDraw,
+        stack: MemoryStack,
+    ) {
+        bindMaterial(
+            commandBuffer,
+            draw.texture?.let { textureDescriptors[it]?.set ?: registerTexture(it, stack) } ?: fallbackSet,
+            stack,
+        )
+    }
+
+    /** Fills [push] with the model matrix, tint and opacity, and material values of [draw]. */
+    private fun writeDraw(
+        push: ByteBuffer,
+        draw: VulkanMeshDraw,
+    ) {
+        push.clear()
+        draw.model.get(0, push)
+        val values = push.asFloatBuffer()
+        values.position(MATRIX_FLOATS)
+        values
+            .put(draw.tint.x)
+            .put(draw.tint.y)
+            .put(draw.tint.z)
+            .put(draw.alpha.opacity)
+            .put(draw.specular)
+            .put(draw.shininess)
+            .put(if (draw.normalTexture != null) 1f else 0f)
+            .put(draw.alphaPush)
     }
 
     /** Writes the selection silhouette into stencil, then draws eight offset copies outside it. */
@@ -796,11 +978,19 @@ internal class VulkanScenePipeline(
                     .dstAccessMask(VK10.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT)
             }
             PassKind.SCENE -> {
-                attachments = VkAttachmentDescription.calloc(2, stack)
-                colorAttachment(attachments[0], sceneFormat, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                val multisampled = sampleCount > 1
+                attachments = VkAttachmentDescription.calloc(if (multisampled) 3 else 2, stack)
+                if (multisampled) {
+                    colorAttachment(attachments[0], sceneFormat, VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+                    attachments[0].samples(sampleCount).storeOp(VK10.VK_ATTACHMENT_STORE_OP_DONT_CARE)
+                    colorAttachment(attachments[2], sceneFormat, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                    attachments[2].loadOp(VK10.VK_ATTACHMENT_LOAD_OP_DONT_CARE)
+                } else {
+                    colorAttachment(attachments[0], sceneFormat, VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                }
                 attachments[1]
                     .format(depthFormat)
-                    .samples(VK10.VK_SAMPLE_COUNT_1_BIT)
+                    .samples(sampleCount)
                     .loadOp(VK10.VK_ATTACHMENT_LOAD_OP_CLEAR)
                     .storeOp(VK10.VK_ATTACHMENT_STORE_OP_DONT_CARE)
                     .stencilLoadOp(VK10.VK_ATTACHMENT_LOAD_OP_CLEAR)
@@ -816,6 +1006,11 @@ internal class VulkanScenePipeline(
                             .attachment(1)
                             .layout(VK10.VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL),
                     )
+                if (multisampled) {
+                    val resolve = VkAttachmentReference.calloc(1, stack)
+                    resolve[0].attachment(2).layout(VK10.VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+                    subpasses[0].pResolveAttachments(resolve)
+                }
                 dependencies = VkSubpassDependency.calloc(2, stack)
                 // With frames in flight, the previous frame's GUI pass may still sample this image and its
                 // scene pass may still write depth; the shadow pass of this frame must finish before sampling.
@@ -824,7 +1019,7 @@ internal class VulkanScenePipeline(
                     .dstSubpass(0)
                     .srcStageMask(attachmentStages or VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)
                     .dstStageMask(attachmentStages or VK10.VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)
-                    .srcAccessMask(VK10.VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT)
+                    .srcAccessMask(VK10.VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT or VK10.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT)
                     .dstAccessMask(VK10.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT or depthAccess or VK10.VK_ACCESS_SHADER_READ_BIT)
                 dependencies[1]
                     .srcSubpass(0)
@@ -935,33 +1130,42 @@ internal class VulkanScenePipeline(
     }
 
     private fun createPipelines() {
-        scenePipeline =
-            createPipeline(
-                PipelineSpec(
-                    packaged(SCENE_VERTEX_SHADER),
-                    packaged(SCENE_FRAGMENT_SHADER),
-                    offscreenRenderPass,
-                ),
-            )
+        createScenePipelines()
         shadowPipeline =
             createPipeline(
                 PipelineSpec(
                     packaged(SHADOW_VERTEX_SHADER),
                     null,
                     shadowRenderPass,
-                    fullVertex = false,
+                    attributes = POSITION_ONLY,
                     colorWrite = false,
                 ),
             )
+        maskShadowPipeline =
+            createPipeline(
+                PipelineSpec(
+                    packaged(MASK_SHADOW_VERTEX_SHADER),
+                    packaged(MASK_SHADOW_FRAGMENT_SHADER),
+                    shadowRenderPass,
+                    attributes = POSITION_AND_UV,
+                    colorWrite = false,
+                ),
+            )
+    }
+
+    /** The pipelines of the scene pass, which depend on its sample count. */
+    private fun createScenePipelines() {
+        replaceSceneShaders(sceneShaders.first, sceneShaders.second)
         skyboxPipeline =
             createPipeline(
                 PipelineSpec(
                     packaged(SKYBOX_VERTEX_SHADER),
                     packaged(SKYBOX_FRAGMENT_SHADER),
                     offscreenRenderPass,
-                    fullVertex = false,
+                    attributes = POSITION_ONLY,
                     depthWrite = false,
                     depthCompare = VK10.VK_COMPARE_OP_LESS_OR_EQUAL,
+                    samples = sampleCount,
                 ),
             )
         val outlineVertex = packaged(OUTLINE_VERTEX_SHADER)
@@ -972,12 +1176,13 @@ internal class VulkanScenePipeline(
                     outlineVertex,
                     outlineFragment,
                     offscreenRenderPass,
-                    fullVertex = false,
+                    attributes = POSITION_ONLY,
                     depthTest = false,
                     depthWrite = false,
                     stencilCompare = VK10.VK_COMPARE_OP_ALWAYS,
                     stencilWrite = true,
                     colorWrite = false,
+                    samples = sampleCount,
                 ),
             )
         outlinePipeline =
@@ -986,10 +1191,11 @@ internal class VulkanScenePipeline(
                     outlineVertex,
                     outlineFragment,
                     offscreenRenderPass,
-                    fullVertex = false,
+                    attributes = POSITION_ONLY,
                     depthTest = false,
                     depthWrite = false,
                     stencilCompare = VK10.VK_COMPARE_OP_NOT_EQUAL,
+                    samples = sampleCount,
                 ),
             )
     }
@@ -1023,18 +1229,20 @@ internal class VulkanScenePipeline(
                 }
                 val vertexBinding = VkVertexInputBindingDescription.calloc(1, stack)
                 vertexBinding[0].binding(0).stride(FLOATS_PER_VERTEX * Float.SIZE_BYTES).inputRate(VK10.VK_VERTEX_INPUT_RATE_VERTEX)
-                val vertexAttributes = VkVertexInputAttributeDescription.calloc(if (spec.fullVertex) 3 else 1, stack)
+                val vertexAttributes = VkVertexInputAttributeDescription.calloc(spec.attributes, stack)
                 vertexAttributes[0]
                     .location(0)
                     .binding(0)
                     .format(VK10.VK_FORMAT_R32G32B32_SFLOAT)
                     .offset(0)
-                if (spec.fullVertex) {
+                if (spec.attributes > POSITION_ONLY) {
                     vertexAttributes[1]
                         .location(1)
                         .binding(0)
                         .format(VK10.VK_FORMAT_R32G32_SFLOAT)
                         .offset(UV_OFFSET_FLOATS * Float.SIZE_BYTES)
+                }
+                if (spec.attributes == ALL_ATTRIBUTES) {
                     vertexAttributes[2].location(2).binding(0).format(VK10.VK_FORMAT_R32G32B32_SFLOAT).offset(
                         NORMAL_OFFSET_FLOATS * Float.SIZE_BYTES,
                     )
@@ -1073,7 +1281,7 @@ internal class VulkanScenePipeline(
                     VkPipelineMultisampleStateCreateInfo
                         .calloc(stack)
                         .sType(VK10.VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO)
-                        .rasterizationSamples(VK10.VK_SAMPLE_COUNT_1_BIT)
+                        .rasterizationSamples(spec.samples)
                 val depthStencil =
                     VkPipelineDepthStencilStateCreateInfo
                         .calloc(stack)
@@ -1097,6 +1305,17 @@ internal class VulkanScenePipeline(
                 }
                 val colorAttachment = VkPipelineColorBlendAttachmentState.calloc(1, stack)
                 colorAttachment[0].colorWriteMask(if (spec.colorWrite) ALL_COLOR_COMPONENTS else 0)
+                if (spec.blend) {
+                    // The target's alpha stays 1: the editor and game image are composited by ImGui.
+                    colorAttachment[0]
+                        .blendEnable(true)
+                        .srcColorBlendFactor(VK10.VK_BLEND_FACTOR_SRC_ALPHA)
+                        .dstColorBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+                        .colorBlendOp(VK10.VK_BLEND_OP_ADD)
+                        .srcAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ZERO)
+                        .dstAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ONE)
+                        .alphaBlendOp(VK10.VK_BLEND_OP_ADD)
+                }
                 val blending =
                     VkPipelineColorBlendStateCreateInfo
                         .calloc(stack)
@@ -1146,7 +1365,8 @@ internal class VulkanScenePipeline(
     }
 
     override fun close() {
-        listOf(scenePipeline, shadowPipeline, skyboxPipeline, outlineMaskPipeline, outlinePipeline)
+        destroyScenePass(detachScenePass())
+        listOf(shadowPipeline, maskShadowPipeline)
             .filter { it != VK10.VK_NULL_HANDLE }
             .forEach { VK10.vkDestroyPipeline(device, it, null) }
         if (pipelineLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipelineLayout(device, pipelineLayout, null)
@@ -1161,22 +1381,17 @@ internal class VulkanScenePipeline(
         frameUniforms?.close()
         frameUniforms = null
         destroySwapchainTargets()
-        target?.close()
-        target = null
         shadowMap?.close()
         shadowMap = null
-        listOf(renderPass, offscreenRenderPass, shadowRenderPass)
+        listOf(renderPass, shadowRenderPass)
             .filter { it != VK10.VK_NULL_HANDLE }
             .forEach { VK10.vkDestroyRenderPass(device, it, null) }
         mesh?.close()
         mesh = null
         skyboxCube?.close()
         skyboxCube = null
-        scenePipeline = VK10.VK_NULL_HANDLE
         shadowPipeline = VK10.VK_NULL_HANDLE
-        skyboxPipeline = VK10.VK_NULL_HANDLE
-        outlineMaskPipeline = VK10.VK_NULL_HANDLE
-        outlinePipeline = VK10.VK_NULL_HANDLE
+        maskShadowPipeline = VK10.VK_NULL_HANDLE
         pipelineLayout = VK10.VK_NULL_HANDLE
         timestampPool = VK10.VK_NULL_HANDLE
         textureLayout = VK10.VK_NULL_HANDLE

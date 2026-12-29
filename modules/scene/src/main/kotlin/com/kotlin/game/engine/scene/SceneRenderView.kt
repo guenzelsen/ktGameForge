@@ -5,6 +5,7 @@ import com.kotlin.game.engine.graphics.port.RenderMaterial
 import com.kotlin.game.engine.graphics.port.RenderScene
 import com.kotlin.game.engine.graphics.port.RenderSettings
 import com.kotlin.game.engine.graphics.port.Renderable
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
 import org.joml.Vector3f
 
@@ -66,7 +67,15 @@ class SceneRenderView private constructor(
             val config = obj.component<MeshRenderer>()?.config
             if (config == null && requireMaterial) return null
             val mesh = obj.mesh ?: return null
-            val material = config?.let { RenderMaterial(it.color.let { c -> Vector3f(c[0], c[1], c[2]) }, it.specular, it.shininess) }
+            val material =
+                config?.let {
+                    RenderMaterial(
+                        it.color.let { c -> Vector3f(c[0], c[1], c[2]) },
+                        it.specular,
+                        it.shininess,
+                        MaterialAlpha(it.alphaMode, it.alphaCutoff, it.opacity),
+                    )
+                }
             return Renderable(mesh, obj.texture, obj.transform.getWorldMatrix(), obj.ownBounds()!!, material, obj.normalTexture)
         }
     }

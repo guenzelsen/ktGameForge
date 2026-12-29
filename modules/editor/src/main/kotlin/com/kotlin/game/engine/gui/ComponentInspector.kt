@@ -2,6 +2,7 @@ package com.kotlin.game.engine.gui
 
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.scene.BehaviorTypes
 import com.kotlin.game.engine.scene.BodyTypes
 import com.kotlin.game.engine.scene.ColliderShapes
@@ -46,7 +47,7 @@ class ComponentInspector(
         obj: GameObject,
         scene: Scene,
     ): Boolean {
-        val before = obj.components.map { it.config }
+        val previous = obj.components.map { it to it.config }
         ImGui.text("Components")
         if (ImGui.beginCombo("Add component", "Choose type")) {
             for (type in listOf(
@@ -114,6 +115,7 @@ class ComponentInspector(
                                     specular = number("Specular", c.specular, 0f, 1f),
                                     shininess = number("Shininess", c.shininess, 1f, 256f),
                                 )
+                            c = alphaControls(c)
                             if (ImGui.beginCombo("Texture", c.texture ?: "None")) {
                                 if (ImGui.selectable("None")) {
                                     c = c.copy(texture = null)
@@ -123,7 +125,7 @@ class ComponentInspector(
                                 for (path in textures) {
                                     if (ImGui.selectable(path)) {
                                         try {
-                                            obj.texture = assets.texture(path)
+                                            obj.texture = assets.texture(path, c.alphaMode)
                                             obj.textureRef = path
                                             c = c.copy(texture = path)
                                         } catch (
@@ -216,8 +218,37 @@ class ComponentInspector(
             }
             ImGui.popID()
         }
+        var changed = previous.map { it.second } != obj.components.map { it.config }
+        if (changed) {
+            try {
+                // The alpha mode decides which copy of the texture is used.
+                assets.refreshTexture(obj)
+            } catch (e: Exception) {
+                error = e.message
+                // Kept, the edit would make the scene fail to load on Play or undo.
+                obj.components.clear()
+                previous.forEach { (component, config) ->
+                    component.config = config
+                    obj.components.add(component)
+                }
+                changed = false
+            }
+        }
         error?.let { ImGui.textWrapped(it) }
-        return before != obj.components.map { it.config }
+        return changed
+    }
+
+    private fun alphaControls(config: ComponentFile): ComponentFile {
+        var c = config
+        if (ImGui.beginCombo("Alpha mode", c.alphaMode.name.lowercase())) {
+            for (mode in AlphaMode.entries) {
+                if (ImGui.selectable(mode.name.lowercase(), mode == c.alphaMode)) c = c.copy(alphaMode = mode)
+            }
+            ImGui.endCombo()
+        }
+        if (c.alphaMode == AlphaMode.MASK) c = c.copy(alphaCutoff = number("Alpha cutoff", c.alphaCutoff, 0f, 1f))
+        if (c.alphaMode != AlphaMode.OPAQUE) c = c.copy(opacity = number("Opacity", c.opacity, 0f, 1f))
+        return c
     }
 
     companion object {

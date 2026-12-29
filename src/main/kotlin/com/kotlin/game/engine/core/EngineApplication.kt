@@ -68,6 +68,8 @@ class EngineApplication(
     private val fixedStepClock = FixedStepClock()
     private val smoke = SmokeHarness(args, scene, graphics)
 
+    private var shownSettingsNotice: String? = null
+
     // Smoke runs use neither the player's settings nor V-sync, which would cap the measured frame times.
     private val settingsController =
         SettingsController(
@@ -81,6 +83,7 @@ class EngineApplication(
             audio,
             window,
             camera,
+            graphics,
             fullscreenAllowed = settings.gameMode,
         )
 
@@ -209,6 +212,7 @@ class EngineApplication(
         input.poll()
         applyPendingChange()
         settingsController.apply()
+        passOnSettingsNotice()
         window.updateTitleWithFPS()
         smoke.beginFrame()
         gui.gamepadNavigation = settings.gameMode && !flow.running
@@ -225,6 +229,13 @@ class EngineApplication(
         window.present()
         window.pollEvents()
         if (finished) window.requestClose()
+    }
+
+    /** Hands each new settings notice to the frontend once, so the user can still clear it in the editor. */
+    private fun passOnSettingsNotice() {
+        val notice = settingsController.notice
+        if (notice != null && notice != shownSettingsNotice) frontend.showSettingsNotice(notice)
+        shownSettingsNotice = notice
     }
 
     private fun updateSimulation() {

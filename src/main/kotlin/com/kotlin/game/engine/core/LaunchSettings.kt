@@ -22,6 +22,7 @@ class LaunchSettings(
         private const val WINDOWED_ARGUMENT = "--windowed"
         private const val VSYNC_ARGUMENT = "--vsync"
         private const val NO_VSYNC_ARGUMENT = "--no-vsync"
+        private const val MSAA_ARGUMENT = "--msaa="
         private const val SENSITIVITY_ARGUMENT = "--mouse-sensitivity="
         private const val MASTER_VOLUME_ARGUMENT = "--master-volume="
         private const val EFFECTS_VOLUME_ARGUMENT = "--effects-volume="
@@ -69,6 +70,10 @@ class LaunchSettings(
 
     private val fullscreen = flag(args, FULLSCREEN_ARGUMENT, WINDOWED_ARGUMENT)
     private val vsync = flag(args, VSYNC_ARGUMENT, NO_VSYNC_ARGUMENT)
+    private val antiAliasing =
+        args.firstOrNull { it.startsWith(MSAA_ARGUMENT) }?.substringAfter('=')?.let {
+            requireNotNull(it.toIntOrNull()) { "$MSAA_ARGUMENT needs a whole number" }
+        }
     private val mouseSensitivity = number(args, SENSITIVITY_ARGUMENT)
     private val masterVolume = number(args, MASTER_VOLUME_ARGUMENT)
     private val effectsVolume = number(args, EFFECTS_VOLUME_ARGUMENT)
@@ -84,6 +89,7 @@ class LaunchSettings(
         settings.copy(
             fullscreen = fullscreen ?: settings.fullscreen,
             vsync = vsync ?: settings.vsync,
+            antiAliasing = antiAliasing ?: settings.antiAliasing,
             mouseSensitivity = mouseSensitivity ?: settings.mouseSensitivity,
             masterVolume = masterVolume ?: settings.masterVolume,
             effectsVolume = effectsVolume ?: settings.effectsVolume,

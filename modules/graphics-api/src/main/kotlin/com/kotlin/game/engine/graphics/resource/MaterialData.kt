@@ -11,4 +11,5 @@ data class MaterialData(
     val metallicRoughnessTexture: String? = null,
     val emissiveTexture: String? = null,
     val emissiveFactor: Vector3f? = null,
+    val alpha: MaterialAlpha = MaterialAlpha(),
 )

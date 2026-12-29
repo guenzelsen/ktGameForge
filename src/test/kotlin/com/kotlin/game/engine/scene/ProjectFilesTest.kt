@@ -2,12 +2,17 @@ package com.kotlin.game.engine.scene
 
 import com.kotlin.game.engine.assets.AssetManager
 import com.kotlin.game.engine.assets.ProjectFiles
+import com.kotlin.game.engine.assets.TextureImportOptions
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
+import com.kotlin.game.engine.graphics.resource.TextureFilter
 import com.kotlin.game.engine.graphics.resource.TextureResource
+import com.kotlin.game.engine.gui.AssetReimporter
+import com.kotlin.game.engine.gui.EditorSession
 import com.kotlin.game.engine.persistence.ScenePersistence
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
@@ -110,6 +115,68 @@ class ProjectFilesTest {
     }
 
     @Test
+    fun `materials that use alpha get their own copy of a texture, also after reimport`() {
+        val source = directory.resolve("leaf.png")
+        Files.write(source, byteArrayOf(1, 2, 3))
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val reference = project.reference(project.importTexture(source))
+        val factory = FakeFactory()
+        AssetManager(factory).use { assets ->
+            assets.project = project
+            val scene = Scene()
+            val (solid, masked) =
+                listOf(AlphaMode.OPAQUE, AlphaMode.MASK).map { mode ->
+                    val renderer = ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = reference, alphaMode = mode)
+                    val file = ScenePersistence.captureObject(GameObject(null)).copy(components = listOf(renderer))
+                    ScenePersistence.buildObject(file, assets).also(scene.gameObjects::add)
+                }
+
+            fun usesAlpha() = listOf(solid, masked).map { (it.texture as FakeTexture).usesAlpha }
+            assertEquals(listOf(false, true), usesAlpha())
+
+            val before = listOf(solid.texture, masked.texture)
+            factory.failAlphaTexture = true
+            assertFailsWith<IllegalStateException> { assets.reimport(reference, scene) }
+            assertEquals(before, listOf(solid.texture, masked.texture))
+            assertTrue(before.none { (it as FakeTexture).closed })
+
+            factory.failAlphaTexture = false
+            assets.reimport(reference, scene)
+            assertEquals(listOf(false, true), usesAlpha())
+            assertTrue(before.all { (it as FakeTexture).closed })
+
+            val renderer = masked.component<MeshRenderer>()!!
+            renderer.config = renderer.config.copy(alphaMode = AlphaMode.OPAQUE)
+            assets.refreshTexture(masked)
+            assertSame(solid.texture, masked.texture)
+        }
+    }
+
+    @Test
+    fun `a filter change that fails to load leaves the setting alone`() {
+        val source = directory.resolve("leaf.png")
+        Files.write(source, byteArrayOf(1, 2, 3))
+        val project = ProjectFiles.create(directory.resolve("project"))
+        val texture = project.importTexture(source)
+        val factory = FakeFactory()
+        AssetManager(factory).use { assets ->
+            assets.project = project
+            val scene = Scene()
+            val editor = EditorSession(scene) { ScenePersistence.apply(scene, it, assets) }
+            assets.texture(project.reference(texture), AlphaMode.MASK)
+
+            fun filter() = TextureImportOptions.filter(ProjectFiles.open(project.root).asset(texture.id).settings)
+            factory.failAlphaTexture = true
+            assertFailsWith<IllegalStateException> { AssetReimporter.changeFilter(assets, editor, texture, TextureFilter.SMOOTH) }
+            assertEquals(TextureFilter.PIXELATED, filter())
+
+            factory.failAlphaTexture = false
+            AssetReimporter.changeFilter(assets, editor, texture, TextureFilter.SMOOTH)
+            assertEquals(TextureFilter.SMOOTH, filter())
+        }
+    }
+
+    @Test
     fun `failed reimport retains live mesh`() {
         val source = directory.resolve("shape.obj")
         Files.writeString(source, "o Shape\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
@@ -179,18 +246,35 @@ class ProjectFilesTest {
 
     private class FakeFactory : GraphicsResourceFactory {
         var failMesh = false
+        var failAlphaTexture = false
 
         override fun createMesh(data: MeshData): MeshResource {
             if (failMesh) throw IllegalStateException("GPU upload failed")
             return FakeMesh(data)
         }
 
-        override fun createTexture(filePath: String): TextureResource =
-            object : TextureResource {
-                override fun close() {}
-            }
+        override fun createTexture(filePath: String): TextureResource = FakeTexture(usesAlpha = false)
+
+        override fun createTexture(
+            filePath: String,
+            filter: TextureFilter,
+            usesAlpha: Boolean,
+        ): TextureResource {
+            check(!(usesAlpha && failAlphaTexture)) { "GPU upload failed" }
+            return FakeTexture(usesAlpha)
+        }
 
         override fun createSkybox(filePaths: List<String>): SkyboxResource = error("Unexpected skybox")
+    }
+
+    private class FakeTexture(
+        val usesAlpha: Boolean,
+    ) : TextureResource {
+        var closed = false
+
+        override fun close() {
+            closed = true
+        }
     }
 
     private class FakeMesh(

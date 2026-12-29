@@ -34,7 +34,10 @@
               1.0
             ],
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {
@@ -117,7 +120,10 @@
                   0.6705883
                 ],
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             }
           ]

@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated December 28, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated December 29, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
 
-The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestones 20–22 are implemented except for their hands-on checks; 23 is next. Milestone 19 stays open.
+The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestones 20–23 are implemented except for their hands-on checks, so no planned implementation work remains. Milestone 19 stays open.
 
 Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
@@ -392,7 +392,7 @@ Implemented December 22, 2026 (automated checks and smoke runs only). The hands-
 
 ## 22. Settings, gamepad and packaging
 
-- [x] Persist user settings (volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing once 23 lands, key bindings). Bindings can be changed in the menu, with conflicts reported. Precedence: command line, then saved settings, then defaults.
+- [x] Persist user settings (volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing, key bindings). Bindings can be changed in the menu, with conflicts reported. Precedence: command line, then saved settings, then defaults.
 - [x] Make the Vulkan present mode follow the V-sync setting (the swapchain always uses FIFO today), with FIFO as the fallback.
 - [x] Add a settings menu reachable from title and pause; Escape returns to the previous screen.
 - [x] Add fullscreen to `WindowPort` for both backends, and make `Camera.sensitivity` configurable.
@@ -404,16 +404,20 @@ Implemented December 22, 2026 (automated checks and smoke runs only). The hands-
 
 **Done when:** on a machine without a JDK, the Linux package starts, plays with a gamepad or keyboard, and keeps its settings after restart. Windows and macOS packages are listed as unverified until run.
 
-Implemented December 28, 2026 (automated checks and Linux smoke runs only). The hands-on item above stays open, so "Done when" is not yet confirmed. imgui-java 1.90.0's own gamepad polling crashes the process, so the engine forwards the gamepad to ImGui itself (see `docs/ARCHITECTURE.md`). Anti-aliasing joins the settings in milestone 23. The Windows and macOS packages have not been built or run. See `docs/VERIFICATION.md`.
+Implemented December 28, 2026 (automated checks and Linux smoke runs only). The hands-on item above stays open, so "Done when" is not yet confirmed. imgui-java 1.90.0's own gamepad polling crashes the process, so the engine forwards the gamepad to ImGui itself (see `docs/ARCHITECTURE.md`). Anti-aliasing joined the settings in milestone 23. The Windows and macOS packages have not been built or run. See `docs/VERIFICATION.md`.
 
 ## 23. Mipmaps, anti-aliasing and transparency
 
-- [ ] Mipmaps, both backends. OpenGL generates them but samples with `GL_NEAREST`, so they are unused; Vulkan creates one level. Cover sRGB color textures and linear normal maps, check Vulkan blit support, and decide per texture whether close-up filtering stays pixelated.
-- [ ] MSAA with a setting (off, 2x, 4x), limited to what the device supports. In Vulkan every scene-pass pipeline (meshes, skybox, outline) uses the same sample count and resolves into the sampled image. In OpenGL handle both the window and the editor framebuffer.
-- [ ] Transparency with opaque, mask and blend modes, set on materials and imported from glTF `alphaMode`. Draw blended objects back to front without depth writes, and define their shadows (mask casts cut-out shadows, blend casts none). Keep the offscreen target's alpha at 1, because Vulkan game mode draws that image through ImGui.
-- [ ] Recompile the packaged SPIR-V, compare screenshots and GPU time across backends, and update the feature matrix.
+- [x] Mipmaps, both backends. OpenGL generates them but samples with `GL_NEAREST`, so they are unused; Vulkan creates one level. Cover sRGB color textures and linear normal maps, check Vulkan blit support, and decide per texture whether close-up filtering stays pixelated.
+- [x] MSAA with a setting (off, 2x, 4x), limited to what the device supports. In Vulkan every scene-pass pipeline (meshes, skybox, outline) uses the same sample count and resolves into the sampled image. In OpenGL handle both the window and the editor framebuffer.
+- [x] Transparency with opaque, mask and blend modes, set on materials and imported from glTF `alphaMode`. Draw blended objects back to front without depth writes, and define their shadows (mask casts cut-out shadows, blend casts none). Keep the offscreen target's alpha at 1, because Vulkan game mode draws that image through ImGui.
+- [x] Recompile the packaged SPIR-V, compare screenshots and GPU time across backends, and update the feature matrix.
 
 **Done when:** distant floors no longer shimmer, edges are smooth at 4x, and a fence with cut-out texture and a glass pane render the same way under both backends.
+
+- [ ] In a desktop session, walk the sample and confirm that distant floors no longer shimmer, edges are smooth at 4x, and the room 3 fence and glass pane look right while moving. Change anti-aliasing from the menu.
+
+Implemented December 29, 2026 (automated checks and Linux screenshots only). The hands-on item above stays open, so "Done when" is not yet confirmed: shimmer only shows in motion. Vulkan builds mip levels with blits where the format supports it, except for textures with transparency, which use the alpha-weighted CPU chain that OpenGL uses for everything. The OpenGL backend is frozen from here on: new rendering features go into Vulkan only. The comparison also found and fixed normal maps lit inverted under Vulkan since milestone 17. See `docs/VERIFICATION.md`.
 
 ## Later candidates
 

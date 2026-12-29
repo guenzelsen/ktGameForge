@@ -27,6 +27,7 @@ object SampleGenerator {
     private const val STONE_NORMAL = "stone-wall-normal.png"
     private const val CRATE = "crate-wood.png"
     private const val CRATE_NORMAL = "crate-wood-normal.png"
+    private const val FENCE = "iron-fence.png"
     private const val PROP_STONE = "prop-stone.png"
     private const val PROP_STONE_NORMAL = "prop-stone-normal.png"
     private const val GENERATED_PREFIX = "Room "
@@ -61,10 +62,11 @@ object SampleGenerator {
             SampleTextures.write(SampleTextures.stoneNormal(), work.resolve(STONE_NORMAL))
             SampleTextures.write(SampleTextures.crate(), work.resolve(CRATE))
             SampleTextures.write(SampleTextures.crateNormal(), work.resolve(CRATE_NORMAL))
+            SampleTextures.write(SampleTextures.fence(), work.resolve(FENCE))
             SampleTextures.write(SampleTextures.stone(), work.resolve(PROP_STONE))
             SampleTextures.write(SampleTextures.stoneNormal(), work.resolve(PROP_STONE_NORMAL))
             val textures =
-                listOf(STONE, STONE_NORMAL, CRATE, CRATE_NORMAL).associateWith { name ->
+                listOf(STONE, STONE_NORMAL, CRATE, CRATE_NORMAL, FENCE).associateWith { name ->
                     project.reference(project.assets.firstOrNull { it.name == name } ?: project.importTexture(work.resolve(name)))
                 }
             val materials =
@@ -73,6 +75,7 @@ object SampleGenerator {
                     textures.getValue(STONE_NORMAL),
                     textures.getValue(CRATE),
                     textures.getValue(CRATE_NORMAL),
+                    textures.getValue(FENCE),
                 )
             val sounds = importSounds(project, work)
             val props = importProps(project, work)

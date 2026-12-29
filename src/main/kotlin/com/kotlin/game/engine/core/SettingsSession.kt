@@ -36,6 +36,21 @@ class SettingsSession(
         unsaved = true
     }
 
+    /**
+     * Applies [edit] to replace values that turned out not to work. The saved settings change only if they are
+     * [affected] themselves, so a failing command-line value does not cost the player their own choice.
+     */
+    fun fallBack(
+        affected: (UserSettings) -> Boolean,
+        edit: (UserSettings) -> UserSettings,
+    ) {
+        if (affected(current)) current = edit(current)
+        if (affected(saved)) {
+            saved = edit(saved)
+            unsaved = true
+        }
+    }
+
     /** Writes pending choices. A failure is reported in [notice] and tried again on the next call. */
     fun flush() {
         val target = store ?: return

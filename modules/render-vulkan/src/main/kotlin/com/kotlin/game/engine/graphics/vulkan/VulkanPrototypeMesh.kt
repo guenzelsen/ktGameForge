@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.graphics.vulkan
 
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import org.joml.Vector3f
@@ -36,6 +37,7 @@ internal class VulkanPrototypeMesh(
     override val color = Vector3f(data.color)
     override val importedTexture: String? = data.importedTexture
     override val importedNormalTexture: String? = data.material?.normalTexture
+    override val importedAlpha: MaterialAlpha = data.material?.alpha ?: MaterialAlpha()
     val vertexCount = data.indices.size
     var buffer = VK10.VK_NULL_HANDLE
         private set

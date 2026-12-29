@@ -7,7 +7,9 @@ import com.kotlin.game.engine.assets.Project
 import com.kotlin.game.engine.assets.ProjectAsset
 import com.kotlin.game.engine.assets.ProjectFiles
 import com.kotlin.game.engine.document.SceneFiles
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.graphics.resource.GraphicsResourceFactory
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import com.kotlin.game.engine.graphics.resource.MeshData
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
@@ -20,6 +22,9 @@ import com.kotlin.game.engine.io.UpAxis
 import com.kotlin.game.engine.persistence.Prefabs
 import com.kotlin.game.engine.persistence.ProjectExports
 import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.scene.ComponentFile
+import com.kotlin.game.engine.scene.ComponentTypes
+import com.kotlin.game.engine.scene.ObjectFile
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -207,6 +212,25 @@ class GltfImportTest {
         assertFailsWith<IllegalArgumentException> { ModelImportOptions.from(mapOf(ModelImportOptions.UP_AXIS to "W")) }
         assertFailsWith<IllegalArgumentException> { ModelImportOptions.from(mapOf(ModelImportOptions.SCALE to "big")) }
     }
+
+    @Test
+    fun `alpha mode, cutoff and opacity reach the generated prefab`() {
+        val extras = ",\"alphaMode\":\"MASK\",\"alphaCutoff\":0.25"
+        val project = project()
+        val model = project.importModel(GltfFixtures.writeExternal(directory.resolve("src"), extras = extras))
+        val renderers = renderers(prefab(project, model).objects)
+
+        assertTrue(renderers.isNotEmpty())
+        assertTrue(renderers.all { it.alphaMode == AlphaMode.MASK && it.alphaCutoff == 0.25f }, renderers.toString())
+    }
+
+    @Test
+    fun `an opaque material keeps the default transparency`() {
+        val scene = ModelLoader.loadScene(GltfFixtures.writeExternal(directory).toString())
+        assertTrue(scene.meshes.all { (it.material?.alpha ?: MaterialAlpha()) == MaterialAlpha() })
+    }
+
+    private fun renderers(objects: List<ObjectFile>): List<ComponentFile> = objects.flatMap { obj -> obj.components.filter { it.type == ComponentTypes.MESH_RENDERER } + renderers(obj.children) }
 
     @Test
     fun `unused material maps are reported`() {

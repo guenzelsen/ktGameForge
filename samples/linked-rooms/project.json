@@ -248,6 +248,15 @@
       "source": "assets/5d179302-e8ba-48ee-bd32-949e1786b574/later-rooms.wav",
       "settings": {},
       "meshNames": []
+    },
+    {
+      "id": "b6d60b35-3c18-45be-9cbf-d31b067dceda",
+      "name": "iron-fence.png",
+      "type": "texture",
+      "path": "assets/b6d60b35-3c18-45be-9cbf-d31b067dceda/iron-fence.png",
+      "source": "assets/b6d60b35-3c18-45be-9cbf-d31b067dceda/iron-fence.png",
+      "settings": {},
+      "meshNames": []
     }
   ],
   "id": "cb6f2b49-713e-4755-9d82-4d7d728a7676",
@@ -255,5 +264,6 @@
   "levels": [
     "scenes/main.scene.json",
     "scenes/rooms.scene.json"
-  ]
+  ],
+  "gamepad": true
 }

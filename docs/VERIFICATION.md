@@ -1,3 +1,26 @@
+## Milestone 23: mipmaps, anti-aliasing and transparency (December 29, 2026)
+
+Linux (AMD Radeon RX 9070 XT, RADV/radeonsi, Mesa 26.3.3). Khronos validation was loaded from the copy in the Steam runtime through a temporary manifest.
+
+**Automated.** `./gradlew ktlintCheck test` passes. New tests cover the mip chain (sizes, linear-light and alpha-weighted averaging, odd sizes, cut-out coverage, normal renormalization), the blend draw order, the anti-aliasing setting and `--msaa`, and glTF alpha import.
+
+**Smoke runs** from the installed application, all with 4x and no validation message: gameplay smoke and editor smoke under Vulkan and `--legacy`, a 3,000-frame soak with Vulkan resizes (7 Play, 6 shader reloads, 6 reimports), and `--vulkan-probe`. A temporary hook, removed afterwards, switched between off, 2x and 4x every 20 frames in the game and editor under Vulkan with synchronization validation (with resizes in the editor) and in the OpenGL editor; all shut down cleanly.
+
+**Comparison.** Level 2 of the sample at 1280×720, seen from its spawn through the cut-out fence and past the glass pane: [Vulkan](screenshots/milestone-23/vulkan-4x.png), [OpenGL](screenshots/milestone-23/opengl-4x.png). Outside the HUD the mean difference is 0.26 of 255 and 0.4% of pixels differ by more than 8. Getting there took three fixes: OpenGL now blends in linear light and filters colour textures as sRGB, as Vulkan does, and Vulkan no longer lights normal maps inverted.
+
+GPU scene time, mean of 300 frames at 1280×720:
+
+| Backend | Off | 4x |
+| --- | --- | --- |
+| Vulkan | 0.121 ms | 0.139 ms |
+| OpenGL | 0.114 ms | 0.116 ms |
+
+**Vulkan blits.** A screenshot with blitted mipmaps differs from the CPU-built one by a mean of 0.005 of 255, without validation messages under synchronization validation. With the sample's textures upscaled to 4096×4096, mip building and upload (decoding excluded) took 14–38 ms per opaque texture with blits and 202–528 ms on the CPU. The 4096×4096 cut-out fence, which stays on the CPU, took about 320 ms. These CPU figures predate the review fixes below. The CPU fallback for a format without blit support has not run, as the test device supports it.
+
+**Review fixes.** `MipChain` now weights odd sizes by area, raises cut-out alpha itself instead of in the shaders, fills transparent texels with nearby colour and works on rows in parallel: a synthetic 4096×4096 cut-out took about 690 ms on the first call of a run and 160–200 ms afterwards, without decoding and upload. Materials that ignore alpha have their own copy of a texture. New tests cover these, reimport of both copies, and a failed anti-aliasing change. With validation, the game and editor smoke runs at 4x and a 1,000-frame soak with resizes gave no message; `--legacy` game and editor smoke runs passed. A temporary hook, removed afterwards, made the switch to 4x fail after the new pass and target were created: the game and editor kept rendering without multisampling and shut down cleanly. The same was done for `--legacy`, with 4x failing on the first frame and when changed later, and for Vulkan with 4x failing only at the full window size, under validation.
+
+**Not verified.** The Smooth filtering box freeing the previewed texture, minimizing a `--legacy` window, shimmer and edge quality in motion, the anti-aliasing buttons in the settings menu, the alpha controls in the inspector, the Smooth filtering box, other GPUs, and macOS and Windows.
+
 ## Review fixes for levels and saves (December 22, 2026)
 
 `./gradlew test ktlintCheck` passes with 225 tests. New `GameDirectorTest` cases cover a level whose assets fail to load (the running level, its checkpoint and the save stay), a failed save write that is retried after a delay and on closing, a checkpoint reached in the last step before pausing or closing, pausing in the frame that reports completion, closing after a completed level or game, and dismissing a level error by cancelling, resuming or restarting. `ProjectLevelsTest` covers removing several missing levels one at a time and rejecting an invalid scene as an added or first level, rejecting null fields, and keeping the old values when `project.json` cannot be written. Reporting an unreadable `scenes/` folder in the Project settings dialog has no automated check. From the installed application, the gameplay smoke test (Vulkan and `--legacy`), the sample project's game smoke test and the editor smoke test (both Vulkan) passed; none created a save folder. The load-error text on the new-game confirmation and completion screens has no automated check and was not viewed in a desktop session.
@@ -187,6 +210,9 @@ Feature matrix as of November 13, 2026 (milestone 14):
 | Directional and point lights (up to 8) | Supported | Supported via shared `SceneLighting` |
 | Directional shadows (resolution, bias, coverage, 3×3 PCF) | Supported | Supported |
 | Skybox | Supported | Supported; filters in linear space |
+| Mipmaps | Supported; built on the CPU | Supported; GPU blits, CPU for textures with transparency |
+| MSAA 2x and 4x | Supported; selection outline stays aliased | Supported, outline included |
+| Alpha mask (with cut-out shadows) and blend | Supported | Supported |
 | Selection outline | Supported | Supported (stencil silhouette, same offsets and colour) |
 | Grid, collider, raycast, light overlays and gizmos | Supported (ImGui) | Supported (ImGui); hands-on gizmo drag waived |
 | Frustum culling | Supported | Supported |

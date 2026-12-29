@@ -48,6 +48,9 @@ class GameFrontend(
         if (input.isPrimaryMouseButtonJustPressed(gui.capturesMouse())) input.setCursorMode(true)
     }
 
+    /** The game menus show the notice themselves. */
+    override fun showSettingsNotice(message: String) = Unit
+
     override fun saveState() = Unit
 
     override fun close() = Unit

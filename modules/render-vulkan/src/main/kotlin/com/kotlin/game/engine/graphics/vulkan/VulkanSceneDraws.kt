@@ -1,8 +1,10 @@
 package com.kotlin.game.engine.graphics.vulkan
 
+import com.kotlin.game.engine.graphics.DrawOrder
 import com.kotlin.game.engine.graphics.SceneLighting
 import com.kotlin.game.engine.graphics.port.RenderScene
 import com.kotlin.game.engine.graphics.port.Renderable
+import com.kotlin.game.engine.graphics.resource.MaterialAlpha
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -22,14 +24,15 @@ internal object VulkanSceneDraws {
         scene: RenderScene,
         viewProjection: Matrix4f,
         culling: Boolean = true,
+        eye: Vector3f = Vector3f(),
     ): Collection {
         val frustum = if (culling) FrustumIntersection(viewProjection) else null
         var frustumCulled = 0
         val shadowDraws = ArrayList<VulkanMeshDraw>()
         val draws =
-            scene.renderables.mapNotNull { renderable ->
+            DrawOrder.sort(scene.renderables, eye).mapNotNull { renderable ->
                 val draw = draw(renderable) ?: return@mapNotNull null
-                shadowDraws.add(draw)
+                if (!DrawOrder.isBlended(renderable)) shadowDraws.add(draw)
                 val bounds = if (frustum != null) renderable.bounds else null
                 if (bounds != null && !frustum!!.testAab(bounds.min, bounds.max)) {
                     frustumCulled++
@@ -66,6 +69,7 @@ internal object VulkanSceneDraws {
             tint,
             material?.specular ?: VulkanMeshDraw.DEFAULT_SPECULAR,
             material?.shininess ?: VulkanMeshDraw.DEFAULT_SHININESS,
+            material?.alpha ?: MaterialAlpha(),
         )
     }
 }

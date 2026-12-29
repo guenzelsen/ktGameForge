@@ -15,9 +15,12 @@ internal class VulkanViewportTarget(
     depthFormat: Int,
     val width: Int,
     val height: Int,
+    /** Above 1, the pass draws into multisampled attachments and resolves into the sampled image. */
+    samples: Int = 1,
 ) : AutoCloseable {
     private var color: VulkanPrototypeSurface? = null
     private var depth: VulkanDepthImage? = null
+    private var multisample: VulkanMultisampleImage? = null
     var framebuffer = VK10.VK_NULL_HANDLE
         private set
 
@@ -29,14 +32,19 @@ internal class VulkanViewportTarget(
         require(width > 0 && height > 0) { "Viewport target dimensions must be positive." }
         try {
             color = VulkanPrototypeSurface(device, physicalDevice, format, width, height)
-            depth = VulkanDepthImage(device, physicalDevice, depthFormat, width, height)
+            depth = VulkanDepthImage(device, physicalDevice, depthFormat, width, height, samples = samples)
+            if (samples > 1) multisample = VulkanMultisampleImage(device, physicalDevice, format, width, height, samples)
             MemoryStack.stackPush().use { stack ->
+                val resolved = checkNotNull(color).imageView
+                val depthView = checkNotNull(depth).imageView
+                // The order matches the scene render pass: drawn colour, depth, then the resolve target.
+                val attachments = multisample?.let { stack.longs(it.imageView, depthView, resolved) } ?: stack.longs(resolved, depthView)
                 val info =
                     VkFramebufferCreateInfo
                         .calloc(stack)
                         .sType(VK10.VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO)
                         .renderPass(renderPass)
-                        .pAttachments(stack.longs(checkNotNull(color).imageView, checkNotNull(depth).imageView))
+                        .pAttachments(attachments)
                         .width(width)
                         .height(height)
                         .layers(1)
@@ -59,5 +67,7 @@ internal class VulkanViewportTarget(
         color = null
         depth?.close()
         depth = null
+        multisample?.close()
+        multisample = null
     }
 }

@@ -109,7 +109,7 @@ object ScenePersistence {
                 GeometryTypes.FLOOR -> assets.floor(geometry.size!!)
                 else -> null
             }
-        val obj = GameObject(mesh, file.texture?.let(assets::texture), file.name, UUID.fromString(file.id))
+        val obj = GameObject(mesh, name = file.name, id = UUID.fromString(file.id))
         obj.geometryRef = geometry
         obj.textureRef = file.texture
         obj.prefabSourceId = file.prefabSourceId
@@ -119,9 +119,9 @@ object ScenePersistence {
         obj.transform.scale.set(file.scale[0], file.scale[1], file.scale[2])
         obj.setComponents(file.components)
         obj.component<MeshRenderer>()?.config?.texture?.let {
-            obj.texture = assets.texture(it)
             obj.textureRef = it
         }
+        assets.refreshTexture(obj)
         obj
             .component<MeshRenderer>()
             ?.config

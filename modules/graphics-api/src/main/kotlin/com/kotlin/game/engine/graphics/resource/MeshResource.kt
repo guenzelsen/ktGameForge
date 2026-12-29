@@ -11,4 +11,7 @@ interface MeshResource : AutoCloseable {
 
     /** Model-relative path of the imported normal map, or null. */
     val importedNormalTexture: String? get() = null
+
+    /** Transparency of the imported material; opaque for geometry without one. */
+    val importedAlpha: MaterialAlpha get() = MaterialAlpha()
 }

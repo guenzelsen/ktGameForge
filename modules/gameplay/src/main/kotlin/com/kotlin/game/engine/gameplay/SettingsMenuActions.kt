@@ -8,6 +8,7 @@ class SettingsMenuActions(
     val setMouseSensitivity: (Float) -> Unit,
     val setFullscreen: (Boolean) -> Unit,
     val setVsync: (Boolean) -> Unit,
+    val setAntiAliasing: (Int) -> Unit,
     val rebind: (String) -> Unit,
     val resetBindings: () -> Unit,
     val back: () -> Unit,

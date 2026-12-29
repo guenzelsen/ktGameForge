@@ -84,6 +84,9 @@ class EditorUi(
             if (value != null) noticeKind = NoticeKind.ERROR
         }
 
+    /** Shows a warning in the message area. */
+    fun warn(message: String) = notice(message, NoticeKind.WARNING)
+
     private fun notice(
         message: String,
         kind: NoticeKind,

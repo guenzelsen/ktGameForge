@@ -28,7 +28,13 @@ object SampleTextures {
     private const val MORTAR_HEIGHT = 0.0
     private const val FACE_HEIGHT = 1.0
     private const val ROW_OFFSET_DIVISOR = 2
+    private const val BAR_SPACING = 16
+    private const val BAR_WIDTH = 5
+    private const val RAIL_HEIGHT = 8
+    private const val LOW_RAIL = 24
+    private const val HIGH_RAIL = 96
 
+    private const val IRON = 0xff4a505a.toInt()
     private val stoneColor = doubleArrayOf(0.62, 0.6, 0.56)
     private val mortarColor = doubleArrayOf(0.32, 0.31, 0.3)
     private val woodColor = doubleArrayOf(0.62, 0.42, 0.22)
@@ -45,6 +51,19 @@ object SampleTextures {
 
     /** Normal map for [crate]. */
     fun crateNormal(): BufferedImage = normals(::plankHeight)
+
+    /** An iron railing: upright bars and two rails, fully transparent between them. */
+    fun fence(): BufferedImage {
+        val image = BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until SIZE) {
+            for (x in 0 until SIZE) {
+                val bar = x % BAR_SPACING < BAR_WIDTH
+                val rail = y - LOW_RAIL in 0 until RAIL_HEIGHT || y - HIGH_RAIL in 0 until RAIL_HEIGHT
+                if (bar || rail) image.setRGB(x, y, IRON)
+            }
+        }
+        return image
+    }
 
     /** Writes [image] as a PNG, replacing an existing file. */
     fun write(

@@ -8,6 +8,10 @@ Package names do not include the module. Keep new classes in the matching packag
 
 Systems reach each other only through interfaces: import another system's `api` (or `graphics.port`/`graphics.resource`) package, never its implementation, and only `core` and `diagnostics` may import adapters. `src/test/.../architecture/ArchitectureTest.kt` enforces the layering on every `./gradlew test`; when you add a package or a dependency, update its `ALLOWED` map deliberately instead of weakening a rule. New simulation behavior is a system (`kernel.EngineSystem`) with steps in a `kernel.Phase`; see "Adding a system" in `docs/ARCHITECTURE.md`.
 
+## Rendering Backends
+
+Vulkan is the engine's backend. The OpenGL backend (`modules/render-opengl`, `--legacy`) is frozen: add new rendering features to Vulkan only. Keep OpenGL compiling and starting, and fix it only for bugs or when a shared change would break it. Give new graphics port methods a default so OpenGL needs no implementation.
+
 ## Architecture Documentation
 
 Keep `docs/ARCHITECTURE.md` up to date with every change that affects the architecture. Update it in the same change as the code when responsibilities, dependencies, runtime flow, data formats, or resource ownership change. Check the document for accuracy after other changes and update it if they make any description stale.

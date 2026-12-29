@@ -1,5 +1,6 @@
 package com.kotlin.game.engine.sample
 
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.scene.BehaviorTypes
 import com.kotlin.game.engine.scene.BodyTypes
 import com.kotlin.game.engine.scene.ColliderShapes
@@ -45,6 +46,8 @@ class SampleRooms(
         const val PLATFORM_TRAVEL = 5f
         const val DOOR_TRAVEL = 3.8f
         const val CHECKPOINT_SIZE = 2f
+        private const val GLASS_OPACITY = 0.3f
+        private val glassTint = listOf(0.6f, 0.85f, 0.95f)
         private val stoneTint = listOf(0.82f, 0.8f, 0.76f)
         private val crateTint = listOf(1f, 0.9f, 0.8f)
         private val plateTint = listOf(0.2f, 0.7f, 0.28f)
@@ -94,25 +97,48 @@ class SampleRooms(
         crate: Boolean = false,
         extra: List<ComponentFile> = emptyList(),
         collider: ComponentFile = ComponentFile(type = ComponentTypes.COLLIDER),
-    ): ObjectFile {
-        val texture =
-            if (!textured) {
-                null
-            } else if (crate) {
-                materials.crate
-            } else {
-                materials.stone
-            }
-        return ObjectFile(
+        surface: ComponentFile = renderer(color, textured, crate),
+    ): ObjectFile =
+        ObjectFile(
             id = id(name),
             name = name,
             position = position,
             scale = size,
-            texture = texture,
+            texture = surface.texture,
             geometry = GeometryFile(GeometryTypes.CUBE),
-            components = listOf(renderer(color, textured, crate), collider, body(kind)) + extra,
+            components = listOf(surface, collider, body(kind)) + extra,
         )
-    }
+
+    /** A railing to look and throw over, with holes cut out of it and of its shadow. */
+    private fun fence(
+        name: String,
+        position: List<Float>,
+        size: List<Float>,
+    ) = solid(
+        name,
+        position,
+        size,
+        surface = ComponentFile(type = ComponentTypes.MESH_RENDERER, texture = materials.fence, alphaMode = AlphaMode.MASK),
+    )
+
+    private fun glass(
+        name: String,
+        position: List<Float>,
+        size: List<Float>,
+    ) = solid(
+        name,
+        position,
+        size,
+        surface =
+            ComponentFile(
+                type = ComponentTypes.MESH_RENDERER,
+                color = glassTint,
+                specular = 1f,
+                shininess = 128f,
+                alphaMode = AlphaMode.BLEND,
+                opacity = GLASS_OPACITY,
+            ),
+    )
 
     private fun trigger(
         name: String,
@@ -230,14 +256,14 @@ class SampleRooms(
         return buildList {
             addAll(shell("Room 3", z))
             add(
-                solid(
+                fence(
                     "Room 3 fence left",
                     listOf(-(1.6f + fenceWidth / 2), FENCE_HEIGHT / 2, z),
                     listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS),
                 ),
             )
             add(
-                solid(
+                fence(
                     "Room 3 fence right",
                     listOf(1.6f + fenceWidth / 2, FENCE_HEIGHT / 2, z),
                     listOf(fenceWidth, FENCE_HEIGHT, WALL_THICKNESS),
@@ -264,6 +290,7 @@ class SampleRooms(
                     halfHeight = 2f,
                 ),
             )
+            add(glass("Room 3 glass pane", listOf(-5f, 1.3f, z + 3f), listOf(3f, 2.6f, 0.1f)))
             add(crate("Room 3 crate A", -2f, z + 5f))
             add(crate("Room 3 crate B", 2f, z + 6f))
             add(

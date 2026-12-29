@@ -1,10 +1,12 @@
 package com.kotlin.game.engine.graphics.opengl
 
 import com.kotlin.game.engine.data.Data
+import com.kotlin.game.engine.graphics.DrawOrder
 import com.kotlin.game.engine.graphics.SceneLighting
 import com.kotlin.game.engine.graphics.port.RenderScene
 import com.kotlin.game.engine.graphics.port.Renderable
 import com.kotlin.game.engine.graphics.port.ShaderSourcePaths
+import com.kotlin.game.engine.graphics.resource.AlphaMode
 import com.kotlin.game.engine.graphics.resource.MeshResource
 import com.kotlin.game.engine.graphics.resource.SkyboxResource
 import com.kotlin.game.engine.graphics.resource.TextureResource
@@ -37,6 +39,7 @@ class MasterRenderer {
         private const val POINT_KIND = 1
         private const val DEFAULT_SPECULAR = 0.3f
         private const val DEFAULT_SHININESS = 32f
+        private const val NOT_MASKED = 0f
     }
 
     private var shader = createSceneShader(loadShader(SCENE_VERTEX_SHADER), loadShader(SCENE_FRAGMENT_SHADER))
@@ -44,6 +47,9 @@ class MasterRenderer {
         ShaderProgram(loadShader(SHADOW_VERTEX_SHADER), loadShader(SHADOW_FRAGMENT_SHADER)).also {
             it.createUniform(ShaderUniforms.MODEL)
             it.createUniform(ShaderUniforms.LIGHT_MATRIX)
+            it.createUniform(ShaderUniforms.TEXTURE)
+            it.createUniform(ShaderUniforms.OPACITY)
+            it.createUniform(ShaderUniforms.ALPHA_CUTOFF)
         }
     private val shadowMap = ShadowMap()
     var shaderError: String? = null
@@ -51,6 +57,31 @@ class MasterRenderer {
     var culledObjects = 0
         private set
     var culling = true
+    private val sceneTarget = SceneTarget()
+
+    /** Sample counts up to the device limit. */
+    val supportedSampleCounts: List<Int> = listOf(1) + listOf(2, 4).filter { it <= glGetInteger(GL_MAX_SAMPLES) }
+
+    var sampleCount = 1
+        set(value) {
+            val count = supportedSampleCounts.last { it <= maxOf(value, 1) }
+            sceneTarget.resample(count)
+            field = count
+        }
+
+    /** Binds the scene target, lowering [sampleCount] if a new window size needs more memory than there is. */
+    private fun bindSceneTarget(
+        width: Int,
+        height: Int,
+    ) {
+        while (true) {
+            try {
+                return sceneTarget.bind(width, height, sampleCount)
+            } catch (error: IllegalStateException) {
+                sampleCount = supportedSampleCounts.lastOrNull { it < sampleCount } ?: throw error
+            }
+        }
+    }
 
     private fun createSceneShader(
         vertex: String,
@@ -78,6 +109,9 @@ class MasterRenderer {
                 ShaderUniforms.FOG_END,
                 ShaderUniforms.NORMAL_MAP,
                 ShaderUniforms.HAS_NORMAL_MAP,
+                ShaderUniforms.OPACITY,
+                ShaderUniforms.ALPHA_CUTOFF,
+                ShaderUniforms.BLENDED,
             ).forEach(candidate::createUniform)
             for (i in 0 until MAX_LIGHTS) {
                 for (name in listOf(
@@ -137,11 +171,14 @@ class MasterRenderer {
         skyboxShader.createUniform(ShaderUniforms.SKYBOX)
     }
 
-    /** Renders shadows, skybox, and visible meshes for one frame. */
+    /** Renders shadows, skybox, and visible meshes for one frame. Does nothing while the viewport is empty (minimized). */
     fun render(
         scene: RenderScene,
         camera: Camera,
     ) {
+        val targetViewport = IntArray(4)
+        glGetIntegerv(GL_VIEWPORT, targetViewport)
+        if (targetViewport[2] == 0 || targetViewport[3] == 0) return
         val renderables = scene.renderables
         val lighting = SceneLighting.collect(scene, zZeroToOne = false)
         val lights = lighting.lights
@@ -149,23 +186,32 @@ class MasterRenderer {
         val lightMatrix = lighting.lightMatrix
         if (shadowIndex != SceneLighting.NO_SHADOW) {
             val framebuffer = glGetInteger(GL_FRAMEBUFFER_BINDING)
-            val viewport = IntArray(4)
-            glGetIntegerv(GL_VIEWPORT, viewport)
             try {
                 shadowMap.bind(scene.settings.shadowResolution)
                 shadowShader.bind()
                 shadowShader.setUniform(ShaderUniforms.LIGHT_MATRIX, lightMatrix)
-                renderables.filter { kotlin.math.abs(it.model.determinant()) > MINIMUM_RENDER_DETERMINANT }.forEach { draw ->
-                    shadowShader.setUniform(ShaderUniforms.MODEL, draw.model)
-                    mesh(draw.mesh).render()
-                }
+                shadowShader.setUniform(ShaderUniforms.TEXTURE, 0)
+                renderables
+                    .filter { !DrawOrder.isBlended(it) && kotlin.math.abs(it.model.determinant()) > MINIMUM_RENDER_DETERMINANT }
+                    .forEach { draw ->
+                        shadowShader.setUniform(ShaderUniforms.MODEL, draw.model)
+                        val cutoff = maskCutoff(draw)
+                        shadowShader.setUniform(ShaderUniforms.ALPHA_CUTOFF, cutoff)
+                        if (cutoff > NOT_MASKED) {
+                            shadowShader.setUniform(ShaderUniforms.OPACITY, draw.material!!.alpha.opacity)
+                            draw.texture?.let(::texture)?.bind() ?: Texture.WHITE.bind()
+                        }
+                        mesh(draw.mesh).render()
+                    }
             } finally {
                 shadowShader.unbind()
                 glBindFramebuffer(GL_FRAMEBUFFER, framebuffer)
-                glViewport(viewport[0], viewport[1], viewport[2], viewport[3])
+                glViewport(targetViewport[0], targetViewport[1], targetViewport[2], targetViewport[3])
             }
         }
-        // Shader writes sRGB to an ordinary LDR target; do not encode twice.
+        val target = glGetInteger(GL_FRAMEBUFFER_BINDING)
+        bindSceneTarget(targetViewport[2], targetViewport[3])
+        // The clear colour and skybox are already sRGB encoded; only the lit meshes are encoded on write.
         glDisable(GL_FRAMEBUFFER_SRGB)
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f)
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
@@ -192,6 +238,7 @@ class MasterRenderer {
             glDepthMask(true)
         }
 
+        glEnable(GL_FRAMEBUFFER_SRGB)
         shader.bind()
 
         shader.setUniform(ShaderUniforms.VIEW, camera.getViewMatrix())
@@ -221,15 +268,28 @@ class MasterRenderer {
         }
         val frustum = FrustumIntersection(Matrix4f(camera.getProjectionMatrix()).mul(camera.getViewMatrix()))
         culledObjects = 0
-        for (draw in renderables) {
+        var blending = false
+        for (draw in DrawOrder.sort(renderables, camera.position)) {
             if (culling && !frustum.testAab(draw.bounds.min, draw.bounds.max)) {
                 culledObjects++
                 continue
             }
+            if (!blending && DrawOrder.isBlended(draw)) {
+                blending = true
+                glEnable(GL_BLEND)
+                // The target's alpha stays 1: the editor and game image are composited by ImGui.
+                glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE)
+                glDepthMask(false)
+            }
             renderMesh(draw, shader)
+        }
+        if (blending) {
+            glDisable(GL_BLEND)
+            glDepthMask(true)
         }
 
         shader.unbind()
+        sceneTarget.present(target, targetViewport)
     }
 
     /** Draws a selection outline around an object. */
@@ -272,6 +332,7 @@ class MasterRenderer {
 
     /** Releases resources owned by this instance. */
     fun cleanup() {
+        sceneTarget.close()
         shadowMap.close()
         shadowShader.cleanup()
         selectionShader.cleanup()
@@ -297,7 +358,9 @@ class MasterRenderer {
         program.setUniform(ShaderUniforms.COLOR, material?.tint ?: geometry.color)
         program.setUniform(ShaderUniforms.SPECULAR, material?.specular ?: DEFAULT_SPECULAR)
         program.setUniform(ShaderUniforms.SHININESS, material?.shininess ?: DEFAULT_SHININESS)
-        draw.texture?.let(::texture)?.bind() ?: Texture.WHITE.bind()
+        val diffuse = draw.texture?.let(::texture) ?: Texture.WHITE
+        diffuse.bind()
+        diffuse.decodeSrgb(true)
         val normalMap = draw.normalTexture?.let(::texture)
         program.setUniform(ShaderUniforms.HAS_NORMAL_MAP, if (normalMap != null) 1 else 0)
         if (normalMap != null) {
@@ -305,6 +368,17 @@ class MasterRenderer {
             glBindTexture(GL_TEXTURE_2D, normalMap.id)
             glActiveTexture(GL_TEXTURE0)
         }
+        program.setUniform(ShaderUniforms.OPACITY, material?.alpha?.opacity ?: 1f)
+        program.setUniform(ShaderUniforms.ALPHA_CUTOFF, maskCutoff(draw))
+        program.setUniform(ShaderUniforms.BLENDED, if (DrawOrder.isBlended(draw)) 1 else 0)
         geometry.render()
+        diffuse.decodeSrgb(false)
     }
+
+    /** The cutoff of a masked draw, or [NOT_MASKED]. */
+    private fun maskCutoff(draw: Renderable): Float =
+        draw.material
+            ?.alpha
+            ?.takeIf { it.mode == AlphaMode.MASK }
+            ?.cutoff ?: NOT_MASKED
 }

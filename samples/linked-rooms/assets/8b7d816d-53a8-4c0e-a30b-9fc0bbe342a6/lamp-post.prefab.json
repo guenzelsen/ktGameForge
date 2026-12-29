@@ -65,7 +65,10 @@
                 "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
                 "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -126,7 +129,10 @@
                 "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
                 "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
                 "specular": 0.3,
-                "shininess": 32.0
+                "shininess": 32.0,
+                "alphaMode": "OPAQUE",
+                "alphaCutoff": 0.5,
+                "opacity": 1.0
               }
             },
             {
@@ -162,7 +168,10 @@
             "texture": "asset:059c114c-e527-4f60-b710-39a8f1c7c544",
             "normalTexture": "asset:d2def156-397a-404a-84df-cd43998904c0",
             "specular": 0.3,
-            "shininess": 32.0
+            "shininess": 32.0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": 0.5,
+            "opacity": 1.0
           }
         },
         {

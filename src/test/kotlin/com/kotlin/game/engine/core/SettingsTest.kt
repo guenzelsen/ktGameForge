@@ -3,6 +3,7 @@ package com.kotlin.game.engine.core
 import com.kotlin.game.engine.audio.api.VolumeGroup
 import com.kotlin.game.engine.controls.InputActionNames
 import com.kotlin.game.engine.controls.InputActions
+import com.kotlin.game.engine.graphics.port.AntiAliasing
 import com.kotlin.game.engine.math.Camera
 import com.kotlin.game.engine.persistence.UserSettings
 import com.kotlin.game.engine.persistence.UserSettingsStore
@@ -116,6 +117,17 @@ class SettingsTest {
         assertEquals(other, editor.projectPath)
     }
 
+    /** A device that supports up to 4x and records the requested sample count. */
+    private class FakeAntiAliasing : AntiAliasing {
+        override val supportedSampleCounts = listOf(1, 2, 4)
+        var broken = false
+        override var sampleCount = 1
+            set(value) {
+                check(!broken) { "out of memory" }
+                field = value
+            }
+    }
+
     private class Rig(
         val session: SettingsSession,
         val actions: InputActions = InputActions(),
@@ -124,7 +136,8 @@ class SettingsTest {
         val audio = FakeAudioOutput()
         val window = FakeWindow()
         val camera = Camera(1, 1)
-        val controller = SettingsController(session, actions, input, audio, window, camera, fullscreenAllowed = true)
+        val antiAliasing = FakeAntiAliasing()
+        val controller = SettingsController(session, actions, input, audio, window, camera, antiAliasing, fullscreenAllowed = true)
         val menu = controller.menuActions {}
 
         /** One frame: the capture reads the input, then the frame ends. */
@@ -148,7 +161,9 @@ class SettingsTest {
         rig.menu.setVsync(false)
         rig.menu.setMusicVolume(0.3f)
         rig.menu.setMouseSensitivity(0.2f)
+        rig.menu.setAntiAliasing(4)
         rig.controller.apply()
+        assertEquals(4, rig.antiAliasing.sampleCount)
         assertEquals(false, rig.window.vsync)
         assertEquals(0.3f, rig.audio.volumes[VolumeGroup.MUSIC])
         assertEquals(0.2f, rig.camera.sensitivity)
@@ -214,6 +229,75 @@ class SettingsTest {
         rig.input.press(GLFW_KEY_W)
         rig.frame()
         assertEquals(GLFW_KEY_W, rig.actions.key(InputActionNames.JUMP))
+    }
+
+    @Test
+    fun `anti-aliasing is saved, overridden by the command line and validated`() {
+        session().apply {
+            change { it.copy(antiAliasing = 2) }
+            flush()
+        }
+
+        assertEquals(2, session().current.antiAliasing)
+        assertEquals(4, session("--msaa=4").current.antiAliasing)
+        assertFailsWith<IllegalArgumentException> { launch("--msaa=3") }
+        assertFailsWith<IllegalArgumentException> { launch("--msaa=high") }
+    }
+
+    @Test
+    fun `a failed anti-aliasing change is reported and not saved`() {
+        val rig = Rig(session())
+        rig.menu.setAntiAliasing(2)
+        rig.controller.apply()
+
+        rig.antiAliasing.broken = true
+        rig.menu.setAntiAliasing(4)
+        rig.controller.apply()
+        rig.controller.apply()
+        assertNotNull(rig.controller.menuState().notice)
+        rig.controller.close()
+        assertEquals(2, session().current.antiAliasing)
+
+        rig.antiAliasing.broken = false
+        rig.menu.setAntiAliasing(4)
+        rig.controller.apply()
+        assertNull(rig.controller.menuState().notice)
+        assertEquals(4, rig.antiAliasing.sampleCount)
+    }
+
+    @Test
+    fun `a failed command-line sample count leaves the saved choice alone`() {
+        session().apply {
+            change { it.copy(antiAliasing = 2) }
+            flush()
+        }
+
+        val rig = Rig(session("--msaa=4"))
+        rig.antiAliasing.broken = true
+        rig.controller.apply()
+        assertNotNull(rig.controller.menuState().notice)
+        assertEquals(1, rig.session.current.antiAliasing)
+        rig.controller.close()
+        assertEquals(2, session().current.antiAliasing)
+    }
+
+    @Test
+    fun `anti-aliasing lowered by the renderer is reported and can be chosen again`() {
+        val rig = Rig(session())
+        rig.menu.setAntiAliasing(4)
+        rig.controller.apply()
+        rig.controller.apply()
+        assertNull(rig.controller.menuState().notice)
+
+        rig.antiAliasing.sampleCount = 2
+        rig.controller.apply()
+        assertNotNull(rig.controller.menuState().notice)
+        assertEquals(2, rig.session.current.antiAliasing)
+
+        rig.menu.setAntiAliasing(4)
+        rig.controller.apply()
+        assertEquals(4, rig.antiAliasing.sampleCount)
+        assertNull(rig.controller.menuState().notice)
     }
 
     @Test

@@ -30,4 +30,7 @@ interface Frontend : AutoCloseable {
 
     /** Stores state to restore on the next launch. */
     fun saveState()
+
+    /** Tells the user about a problem with the settings. */
+    fun showSettingsNotice(message: String)
 }

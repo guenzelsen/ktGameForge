@@ -9,6 +9,10 @@ class SettingsMenuState(
     val sensitivityRange: ClosedFloatingPointRange<Float>,
     val fullscreen: Boolean,
     val vsync: Boolean,
+    /** Samples per pixel in force; 1 is off. */
+    val antiAliasing: Int,
+    /** Sample counts the device supports. */
+    val sampleCounts: List<Int>,
     val bindings: List<BindingRow>,
     /** The action waiting for its new key, or null. */
     val capturing: String?,

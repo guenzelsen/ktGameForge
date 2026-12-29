@@ -28,4 +28,7 @@ object ShaderUniforms {
     const val HAS_NORMAL_MAP = "uHasNormalMap"
     const val OFFSET = "uOffset"
     const val SKYBOX = "skybox"
+    const val OPACITY = "uOpacity"
+    const val ALPHA_CUTOFF = "uAlphaCutoff"
+    const val BLENDED = "uBlended"
 }
