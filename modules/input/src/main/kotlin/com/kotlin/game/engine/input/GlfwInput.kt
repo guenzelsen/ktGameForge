@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.input
 
+import com.kotlin.game.engine.input.api.GamepadButton
+import com.kotlin.game.engine.input.api.GamepadSticks
 import com.kotlin.game.engine.input.api.InputState
 import com.kotlin.game.engine.math.Camera
 import imgui.ImGui
@@ -16,6 +18,7 @@ import org.lwjgl.glfw.GLFW.glfwSetKeyCallback
 import org.lwjgl.glfw.GLFW.glfwSetMouseButtonCallback
 import org.lwjgl.glfw.GLFW.glfwSetScrollCallback
 import org.lwjgl.glfw.GLFWCursorPosCallback
+import org.lwjgl.glfw.GLFWGamepadState
 import org.lwjgl.glfw.GLFWKeyCallback
 import org.lwjgl.glfw.GLFWMouseButtonCallback
 import org.lwjgl.glfw.GLFWScrollCallback
@@ -32,6 +35,15 @@ class GlfwInput(
     private var lastMouseX = 0.0
     private var lastMouseY = 0.0
     private var firstMouse = true
+    private val pad = GamepadButtons()
+    private val padState = GLFWGamepadState.calloc()
+
+    override var gamepadEnabled = true
+    override var gamepadSlot: Int? = null
+        private set
+    override var gamepadSticks = GamepadSticks()
+        private set
+    override val gamepadConnected: Boolean get() = gamepadSlot != null
 
     var mouseX = 0.0
     var mouseY = 0.0
@@ -43,6 +55,10 @@ class GlfwInput(
     private var prevMouseCallback: GLFWMouseButtonCallback? = null
     private var prevScrollCallback: GLFWScrollCallback? = null
     private var prevCursorPosCallback: GLFWCursorPosCallback? = null
+
+    private companion object {
+        const val TRIGGER_THRESHOLD = 0f
+    }
 
     init {
         setCursorMode(true)
@@ -81,10 +97,66 @@ class GlfwInput(
         }
     }
 
+    /**
+     * Reads the first connected gamepad with a known button mapping, keeping the current one while it stays.
+     * GLFW reports gamepads to background windows too, so sticks and buttons read as released without focus.
+     */
+    override fun poll() {
+        val current = gamepadSlot?.takeIf { GLFW.glfwJoystickIsGamepad(it) }
+        val slot = current ?: (GLFW.GLFW_JOYSTICK_1..GLFW.GLFW_JOYSTICK_LAST).firstOrNull { GLFW.glfwJoystickIsGamepad(it) }
+        if (!gamepadEnabled || slot == null || !GLFW.glfwGetGamepadState(slot, padState)) {
+            gamepadSlot = null
+            gamepadSticks = GamepadSticks()
+            pad.clear()
+            return
+        }
+        gamepadSlot = slot
+        if (GLFW.glfwGetWindowAttrib(windowHandle, GLFW.GLFW_FOCUSED) != GLFW.GLFW_TRUE) {
+            gamepadSticks = GamepadSticks()
+            pad.loseFocus()
+            return
+        }
+        gamepadSticks =
+            GamepadSticks(
+                padState.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
+                padState.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y),
+                padState.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X),
+                padState.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y),
+            )
+        pad.poll(::isDown)
+    }
+
+    private fun isDown(button: GamepadButton): Boolean {
+        val code =
+            when (button) {
+                GamepadButton.A -> GLFW.GLFW_GAMEPAD_BUTTON_A
+                GamepadButton.B -> GLFW.GLFW_GAMEPAD_BUTTON_B
+                GamepadButton.X -> GLFW.GLFW_GAMEPAD_BUTTON_X
+                GamepadButton.START -> GLFW.GLFW_GAMEPAD_BUTTON_START
+                GamepadButton.RIGHT_BUMPER -> GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER
+                GamepadButton.DPAD_UP -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP
+                GamepadButton.DPAD_DOWN -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN
+                GamepadButton.DPAD_LEFT -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT
+                GamepadButton.DPAD_RIGHT -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT
+                // The trigger is an axis resting at -1.
+                GamepadButton.RIGHT_TRIGGER -> return padState.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > TRIGGER_THRESHOLD
+            }
+        return padState.buttons(code).toInt() == GLFW_PRESS
+    }
+
+    override fun isGamepadPressed(button: GamepadButton): Boolean = pad.isPressed(button)
+
+    override fun isGamepadJustPressed(button: GamepadButton): Boolean = pad.isJustPressed(button)
+
+    override fun justPressedKey(): Int? = keys.indices.firstOrNull { keys[it] && !keysLast[it] }
+
+    override fun justPressedMouseButton(): Int? = buttons.indices.firstOrNull { buttons[it] && !buttonsLast[it] }
+
     /** Saves current input as the previous frame state. */
     override fun update() {
         System.arraycopy(keys, 0, keysLast, 0, keysLast.size)
         System.arraycopy(buttons, 0, buttonsLast, 0, buttonsLast.size)
+        pad.endFrame()
     }
 
     /** Returns whether a key is down while keyboard input is available. */
@@ -168,5 +240,6 @@ class GlfwInput(
         glfwSetMouseButtonCallback(windowHandle, prevMouseCallback)?.free()
         glfwSetScrollCallback(windowHandle, prevScrollCallback)?.free()
         glfwSetCursorPosCallback(windowHandle, prevCursorPosCallback)?.free()
+        padState.free()
     }
 }

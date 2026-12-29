@@ -1,5 +1,7 @@
 package com.kotlin.game.engine.testing
 
+import com.kotlin.game.engine.input.api.GamepadButton
+import com.kotlin.game.engine.input.api.GamepadSticks
 import com.kotlin.game.engine.input.api.InputState
 import com.kotlin.game.engine.math.Camera
 
@@ -11,6 +13,34 @@ class FakeInputState : InputState {
     private var buttonsLast = setOf<Int>()
     override var isCursorLocked = true
         private set
+
+    private val pad = mutableSetOf<GamepadButton>()
+    private var padLast = setOf<GamepadButton>()
+
+    override var gamepadEnabled = true
+    override var gamepadSticks = GamepadSticks()
+        get() = if (gamepadEnabled) field else GamepadSticks()
+    override var gamepadSlot: Int? = null
+        get() = field.takeIf { gamepadEnabled }
+    override val gamepadConnected: Boolean get() = gamepadSlot != null
+
+    fun press(button: GamepadButton) {
+        pad.add(button)
+    }
+
+    fun release(button: GamepadButton) {
+        pad.remove(button)
+    }
+
+    override fun poll() = Unit
+
+    override fun isGamepadPressed(button: GamepadButton) = gamepadEnabled && button in pad
+
+    override fun isGamepadJustPressed(button: GamepadButton) = gamepadEnabled && button in pad && button !in padLast
+
+    override fun justPressedKey() = keys.firstOrNull { it !in keysLast }
+
+    override fun justPressedMouseButton() = buttons.firstOrNull { it !in buttonsLast }
 
     fun press(key: Int) {
         keys.add(key)
@@ -27,6 +57,7 @@ class FakeInputState : InputState {
     override fun update() {
         keysLast = keys.toSet()
         buttonsLast = buttons.toSet()
+        padLast = pad.toSet()
     }
 
     override fun isKeyPressed(

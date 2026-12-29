@@ -21,6 +21,8 @@ class Project(
     /** The scenes the game plays in order, as project-relative paths. Never empty. */
     val levels: List<String> get() = file.levels
 
+    val gamepad: Boolean get() = file.gamepad
+
     /** Resolves a catalog entry by stable ID. */
     fun asset(id: String): ProjectAsset =
         assets.firstOrNull { it.id == id }
@@ -61,6 +63,9 @@ class Project(
 
     /** Persists the project document. */
     fun save() = ProjectFiles.write(root, file)
+
+    /** Turns gamepad input of the game on or off. */
+    fun enableGamepad(enabled: Boolean) = update(file.copy(gamepad = enabled))
 
     /** Sets the title shown by the game; blank falls back to the folder name. */
     fun retitle(title: String) = update(file.copy(title = title.trim()))

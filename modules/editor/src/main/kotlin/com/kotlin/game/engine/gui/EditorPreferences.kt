@@ -24,6 +24,9 @@ class EditorPreferences(
 
     /** Where the game keeps one save file per project. */
     val savesDirectory: Path get() = directory.resolve("saves")
+
+    /** The player's settings. */
+    val settingsPath: Path get() = directory.resolve("settings.json")
     val untitledScenePath: Path get() = directory.resolve("untitled.scene.json")
     var data: Data = runCatching { gson.fromJson(Files.readString(document), Data::class.java) }.getOrNull() ?: Data()
         private set

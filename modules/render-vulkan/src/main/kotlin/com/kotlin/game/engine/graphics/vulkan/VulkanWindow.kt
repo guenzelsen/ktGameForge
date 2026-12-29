@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.graphics.vulkan
 
 import com.kotlin.game.engine.platform.api.WindowPort
+import com.kotlin.game.engine.platform.glfw.GlfwFullscreen
 import org.lwjgl.glfw.Callbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWVulkan
@@ -14,6 +15,11 @@ class VulkanWindow(
     visible: Boolean = true,
 ) : WindowPort {
     val handle: Long
+
+    /** Read by the swapchain owner, which rebuilds the swapchain when this changes. */
+    var vsync = true
+        private set
+    private val fullscreen: GlfwFullscreen
     private var presentAction: (() -> Unit)? = null
     private var frameCount = 0
     private var timer = 0.0
@@ -44,6 +50,7 @@ class VulkanWindow(
                 "GLFW unexpectedly created a graphics context for the Vulkan window."
             }
             handle = createdWindow
+            fullscreen = GlfwFullscreen(createdWindow)
         } catch (error: Throwable) {
             if (createdWindow != NULL) GLFW.glfwDestroyWindow(createdWindow)
             GLFW.glfwTerminate()
@@ -70,6 +77,12 @@ class VulkanWindow(
     override fun present() = checkNotNull(presentAction) { "Vulkan presentation is not configured." }.invoke()
 
     override fun pollEvents() = GLFW.glfwPollEvents()
+
+    override fun setVsync(enabled: Boolean) {
+        vsync = enabled
+    }
+
+    override fun setFullscreen(enabled: Boolean) = fullscreen.set(enabled)
 
     override fun updateTitleWithFPS() {
         val now = GLFW.glfwGetTime()

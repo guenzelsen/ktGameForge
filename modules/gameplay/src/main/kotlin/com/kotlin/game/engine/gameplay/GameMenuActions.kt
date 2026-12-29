@@ -10,5 +10,6 @@ class GameMenuActions(
     val nextLevel: () -> Unit,
     val restartCheckpoint: () -> Unit,
     val restartLevel: () -> Unit,
+    val openSettings: () -> Unit,
     val quit: () -> Unit,
 )

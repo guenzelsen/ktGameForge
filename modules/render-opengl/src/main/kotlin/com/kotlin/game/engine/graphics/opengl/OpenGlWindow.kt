@@ -1,6 +1,7 @@
 package com.kotlin.game.engine.graphics.opengl
 
 import com.kotlin.game.engine.platform.api.WindowPort
+import com.kotlin.game.engine.platform.glfw.GlfwFullscreen
 import org.lwjgl.glfw.Callbacks
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.glfwGetTime
@@ -15,9 +16,9 @@ class OpenGlWindow(
     private val title: String,
     width: Int,
     height: Int,
-    private val vsync: Boolean = true,
 ) : WindowPort {
     val handle: Long
+    private val fullscreen: GlfwFullscreen
 
     /** Content scale of the monitor currently containing this window. */
     val contentScale: Float
@@ -39,7 +40,8 @@ class OpenGlWindow(
         if (handle == MemoryUtil.NULL) throw RuntimeException("Failed to create the GLFW window")
 
         GLFW.glfwMakeContextCurrent(handle)
-        GLFW.glfwSwapInterval(if (vsync) 1 else 0)
+        GLFW.glfwSwapInterval(1)
+        fullscreen = GlfwFullscreen(handle)
         GLFW.glfwShowWindow(handle)
 
         // Critical: Connect OpenGL to the driver
@@ -74,6 +76,10 @@ class OpenGlWindow(
 
     /** Processes GLFW events after presentation. */
     override fun pollEvents() = GLFW.glfwPollEvents()
+
+    override fun setVsync(enabled: Boolean) = GLFW.glfwSwapInterval(if (enabled) 1 else 0)
+
+    override fun setFullscreen(enabled: Boolean) = fullscreen.set(enabled)
 
     private var frameCount = 0
     private var timer = 0.0

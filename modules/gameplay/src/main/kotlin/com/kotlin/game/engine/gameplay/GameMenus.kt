@@ -1,17 +1,11 @@
 package com.kotlin.game.engine.gameplay
 
 import imgui.ImGui
-import imgui.flag.ImGuiCond
-import imgui.flag.ImGuiWindowFlags
+import imgui.flag.ImGuiKey
 
 /** Draws the title, pause, and completion screens as centered ImGui windows. */
 object GameMenus {
     private const val BUTTON_WIDTH = 240f
-    private const val CENTER = 0.5f
-    private const val BACKDROP_ALPHA = 0.88f
-    private val PANEL_FLAGS =
-        ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or
-            ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking or ImGuiWindowFlags.NoSavedSettings
 
     /** Draws the menu for the current screen. Nothing is drawn while the game is playing. */
     fun render(
@@ -19,7 +13,7 @@ object GameMenus {
         actions: GameMenuActions,
     ) {
         when (state.screen) {
-            GameScreen.PLAYING -> return
+            GameScreen.PLAYING, GameScreen.SETTINGS -> return
             GameScreen.TITLE -> panel(state.title) { title(state, actions) }
             GameScreen.PAUSED -> panel("Paused") { paused(state, actions) }
             GameScreen.LEVEL_COMPLETE ->
@@ -27,7 +21,7 @@ object GameMenus {
                     ImGui.textWrapped(state.completionText)
                     notice(state)
                     ImGui.separator()
-                    if (button("Next level")) actions.nextLevel()
+                    if (defaultButton("Next level")) actions.nextLevel()
                     if (button("Quit")) actions.quit()
                 }
             GameScreen.CONFIRM_NEW_GAME ->
@@ -36,14 +30,14 @@ object GameMenus {
                     notice(state)
                     ImGui.separator()
                     if (button("Start new game")) actions.confirmNewGame()
-                    if (button("Cancel")) actions.cancelNewGame()
+                    if (defaultButton("Cancel")) actions.cancelNewGame()
                 }
             GameScreen.COMPLETE ->
                 panel("Complete") {
                     ImGui.textWrapped(state.completionText)
                     notice(state)
                     ImGui.separator()
-                    if (button("New game")) actions.newGame()
+                    if (defaultButton("New game")) actions.newGame()
                     if (button("Quit")) actions.quit()
                 }
         }
@@ -59,11 +53,12 @@ object GameMenus {
         notice(state)
         ImGui.separator()
         if (state.hasSave) {
-            if (button("Continue")) actions.continueGame()
+            if (defaultButton("Continue")) actions.continueGame()
             if (button("New game")) actions.newGame()
-        } else if (button("Play")) {
+        } else if (defaultButton("Play")) {
             actions.newGame()
         }
+        if (button("Settings")) actions.openSettings()
         if (button("Quit")) actions.quit()
     }
 
@@ -74,12 +69,13 @@ object GameMenus {
         ImGui.textWrapped(state.controls)
         notice(state)
         ImGui.separator()
-        if (button("Resume")) actions.resume()
+        if (defaultButton("Resume")) actions.resume()
         ImGui.beginDisabled(!state.hasCheckpoint)
         if (button("Restart from checkpoint")) actions.restartCheckpoint()
         ImGui.endDisabled()
         if (button("Restart level")) actions.restartLevel()
         if (button("New game")) actions.newGame()
+        if (button("Settings")) actions.openSettings()
         if (button("Quit")) actions.quit()
     }
 
@@ -93,14 +89,17 @@ object GameMenus {
     private fun panel(
         title: String,
         content: () -> Unit,
-    ) {
-        val io = ImGui.getIO()
-        ImGui.setNextWindowPos(io.displaySizeX * CENTER, io.displaySizeY * CENTER, ImGuiCond.Always, CENTER, CENTER)
-        ImGui.setNextWindowBgAlpha(BACKDROP_ALPHA)
-        ImGui.begin(title, PANEL_FLAGS)
-        content()
-        ImGui.end()
-    }
+    ) = MenuPanel.draw(title, content)
 
-    private fun button(label: String) = ImGui.button(label, BUTTON_WIDTH, 0f)
+    private fun button(label: String) = ImGui.button(label, MenuPanel.scaled(BUTTON_WIDTH), 0f)
+
+    /**
+     * The button that keyboard and gamepad navigation starts on. ImGui ignores A while no highlight shows, which is the
+     * case before the first D-pad or stick move, so A then presses this button.
+     */
+    private fun defaultButton(label: String): Boolean {
+        val pressed = button(label)
+        ImGui.setItemDefaultFocus()
+        return pressed || (!ImGui.getIO().navVisible && ImGui.isKeyPressed(ImGuiKey.GamepadFaceDown, false))
+    }
 }

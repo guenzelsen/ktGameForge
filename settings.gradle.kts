@@ -7,6 +7,7 @@ val engineModules =
         "math",
         "graphics-api",
         "platform-api",
+        "platform-glfw",
         "gameplay-api",
         "scene",
         "content",

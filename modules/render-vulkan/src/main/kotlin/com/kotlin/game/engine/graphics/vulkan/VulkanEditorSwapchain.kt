@@ -10,10 +10,11 @@ import org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR
 import org.lwjgl.vulkan.VkSurfaceFormatKHR
 import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR
 
-/** Owns a FIFO swapchain for the current nonzero GLFW framebuffer size. */
+/** Owns a swapchain for the current nonzero GLFW framebuffer size, presenting as [VulkanPresentModes] chooses. */
 internal class VulkanEditorSwapchain(
     private val context: VulkanDeviceContext,
     window: Long,
+    val vsync: Boolean,
     previousSwapchain: Long = VK10.VK_NULL_HANDLE,
 ) : AutoCloseable {
     var handle = VK10.VK_NULL_HANDLE
@@ -76,7 +77,8 @@ internal class VulkanEditorSwapchain(
                 KHRSurface.vkGetPhysicalDeviceSurfacePresentModesKHR(context.physicalDevice, context.surface, modeCount, modes),
                 "list Vulkan presentation modes",
             )
-            check((0 until modeCount[0]).any { modes[it] == KHRSurface.VK_PRESENT_MODE_FIFO_KHR }) {
+            val presentModes = (0 until modeCount[0]).map { modes[it] }.toSet()
+            check(KHRSurface.VK_PRESENT_MODE_FIFO_KHR in presentModes) {
                 "Vulkan window surface does not support FIFO presentation."
             }
             val extent = VkExtent2D.calloc(stack)
@@ -121,7 +123,7 @@ internal class VulkanEditorSwapchain(
                     ).imageSharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
                     .preTransform(capabilities.currentTransform())
                     .compositeAlpha(alpha)
-                    .presentMode(KHRSurface.VK_PRESENT_MODE_FIFO_KHR)
+                    .presentMode(VulkanPresentModes.choose(presentModes, vsync))
                     .oldSwapchain(previousSwapchain)
                     .clipped(true)
             val output = stack.mallocLong(1)

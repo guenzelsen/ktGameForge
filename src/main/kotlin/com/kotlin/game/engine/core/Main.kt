@@ -22,13 +22,11 @@ private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
 private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
 private const val VULKAN_PROBE_FLAG = "--vulkan-probe"
 private const val LEGACY_FLAG = "--legacy"
-private const val VSYNC_FLAG = "--vsync"
 private const val VULKAN_RESIZE_SMOKE_FLAG = "--vulkan-resize-smoke"
 private const val EXPORT_PROJECT_ARGUMENT = "--export-project="
 private const val PROJECT_ARGUMENT = "--project="
 private const val WINDOW_ARGUMENT = "--window="
 private const val UI_SCALE_ARGUMENT = "--ui-scale="
-private val SMOKE_ARGUMENTS = setOf("--smoke-test", "--editor-smoke-test", "--gameplay-smoke-test")
 
 /** Selects the desktop backend (Vulkan, or OpenGL with `--legacy`) and starts the application. */
 fun main(args: Array<String>) {
@@ -60,7 +58,6 @@ fun main(args: Array<String>) {
             require(width > 0 && height > 0) { "Window dimensions must be positive" }
             width to height
         } ?: (WINDOW_WIDTH to WINDOW_HEIGHT)
-    val smokeRun = args.any { it in SMOKE_ARGUMENTS }
     // Vulkan is the default for editor and game; --legacy selects the OpenGL backend instead.
     val vulkan = if (LEGACY_FLAG !in args) openVulkan(windowSize, VULKAN_RESIZE_SMOKE_FLAG in args) else null
     if (vulkan != null) {
@@ -79,8 +76,7 @@ fun main(args: Array<String>) {
         }
         return
     }
-    // Smoke runs disable V-sync unless --vsync asks for presentation matching Vulkan's FIFO swapchain.
-    OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second, vsync = !smokeRun || VSYNC_FLAG in args).use { window ->
+    OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second).use { window ->
         val uiScale =
             args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
                 ?: window.contentScale

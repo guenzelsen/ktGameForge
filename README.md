@@ -61,6 +61,18 @@ Play starts a scene snapshot with the player at the saved Player spawn position 
 
 In the standalone game (`--game`) the title screen starts play, `Escape` opens the pause menu (resume, restart from the last checkpoint, restart the level, new game, quit), a level-complete screen leads to the next level, and a completion screen follows the last exit. The menus list the current key bindings.
 
+## Settings and gamepad
+
+**Settings** on the title or pause screen sets the volumes, mouse sensitivity, fullscreen, V-sync and the key bindings; `Escape` (or B) returns. Click an action and press its new key, or a mouse button for Throw. Actions sharing a key are marked. Escape and Tab are reserved. Choices are saved in `~/.kotlin-graphic-engine/settings.json`.
+
+The command line wins over saved settings and is not saved: `--fullscreen` / `--windowed`, `--vsync` / `--no-vsync`, `--mouse-sensitivity=0.02..0.5`, `--master-volume=`, `--effects-volume=`, `--music-volume=` (0 to 1), and `--input=` for bindings.
+
+A project can turn gamepad support off under **File → Project settings**. Otherwise a gamepad with a standard mapping works beside keyboard and mouse: left stick walks, right stick looks, A jumps, X picks up or drops, RB or RT throws, Start pauses. In menus the stick or D-pad moves, A selects and B goes back.
+
+## Native package
+
+`./gradlew packageApp` builds `build/jpackage/kotlin-game`, a folder with the game, its own Java runtime and the sample project; players need no JDK. Start it with `bin/kotlin-game` on Linux (`kotlin-game.exe` on Windows, `kotlin-game.app` on macOS). `-PgameProject=<folder>` packages another project. Build each platform's package on that platform. Only the Linux package has been run. The macOS package does not include a Vulkan loader, so it needs one installed (for example from the Vulkan SDK); the Windows launcher has no console, so a startup error is not shown.
+
 ## Levels and saved progress
 
 While the engine is in development, file formats change without backward compatibility: a project, scene or prefab in an older format is rejected with an error and left untouched.
@@ -109,4 +121,4 @@ Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`
 
 From the installed directory, run `bin/kotlin-game-engine --smoke-test --gameplay-smoke-test --game` to verify the puzzle, restart, shader recovery, rendering and cleanup. Add `--screenshot=/absolute/path/game.png` to capture the final frame. `--physics-benchmark` runs the reproducible 1,000-collider benchmark without a window.
 
-Smoke runs report frame interval, CPU frame work, and GPU scene time as mean/p50/p95/p99/max, plus JVM heap and process RSS. `--frame-samples=N` measures N frames after the 10 warmup frames (default 50). OpenGL smoke runs disable V-sync; add `--vsync` to compare against Vulkan, whose swapchain always uses FIFO presentation. `--soak-test` (editor, with `--smoke-test`) cycles Play, Stop, shader reload, and project model reimport every 120 frames; combine it with `--vulkan-resize-smoke`, which resizes the Vulkan window every 40 frames.
+Smoke runs report frame interval, CPU frame work, and GPU scene time as mean/p50/p95/p99/max, plus JVM heap and process RSS. `--frame-samples=N` measures N frames after the 10 warmup frames (default 50). Smoke runs disable V-sync; add `--vsync` to measure with it. `--soak-test` (editor, with `--smoke-test`) cycles Play, Stop, shader reload, and project model reimport every 120 frames; combine it with `--vulkan-resize-smoke`, which resizes the Vulkan window every 40 frames.

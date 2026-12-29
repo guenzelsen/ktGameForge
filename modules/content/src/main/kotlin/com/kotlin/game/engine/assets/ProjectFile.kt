@@ -10,6 +10,8 @@ data class ProjectFile(
     val title: String = "",
     /** Scenes played in order. Required; the editor opens the first. */
     val levels: List<String> = emptyList(),
+    /** Whether the game takes gamepad input. */
+    val gamepad: Boolean = true,
 ) {
     companion object {
         const val CURRENT_VERSION = 1

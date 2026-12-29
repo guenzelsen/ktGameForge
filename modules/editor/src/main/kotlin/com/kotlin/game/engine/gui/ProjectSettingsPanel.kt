@@ -8,7 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
 
-/** Edits a project's title and level order. Changes go straight to project.json, outside scene undo. */
+/** Edits a project's title, gamepad support and level order. Changes go straight to project.json, outside scene undo. */
 class ProjectSettingsPanel {
     private companion object {
         const val SCENE_SUFFIX = ".json"
@@ -32,6 +32,7 @@ class ProjectSettingsPanel {
         }
         ImGui.inputText("Game title", title)
         if (ImGui.isItemDeactivatedAfterEdit()) change { project.retitle(title.get()) }
+        if (ImGui.checkbox("Gamepad support", project.gamepad)) change { project.enableGamepad(!project.gamepad) }
         ImGui.separator()
         ImGui.text("Levels, played from the top")
         val levels = project.levels

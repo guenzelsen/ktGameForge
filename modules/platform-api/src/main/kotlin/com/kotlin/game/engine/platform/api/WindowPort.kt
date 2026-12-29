@@ -17,4 +17,10 @@ interface WindowPort : AutoCloseable {
     fun pollEvents()
 
     fun updateTitleWithFPS()
+
+    /** Synchronizes presentation with the display refresh when [enabled]; may take effect on the next frame. */
+    fun setVsync(enabled: Boolean)
+
+    /** Switches between a monitor-filling window and the previous windowed position and size. */
+    fun setFullscreen(enabled: Boolean)
 }

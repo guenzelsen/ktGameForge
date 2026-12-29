@@ -21,7 +21,9 @@ class Camera(
 
     val position = Vector3f(0f, 0f, START_DISTANCE)
     val rotation = Vector3f()
-    val sensitivity = DEFAULT_SENSITIVITY
+
+    /** Degrees of rotation per unit of mouse movement. */
+    var sensitivity = DEFAULT_SENSITIVITY
 
     private val projectionMatrix = Matrix4f()
     private val viewMatrix = Matrix4f()
@@ -39,8 +41,16 @@ class Camera(
         xOffset: Float,
         yOffset: Float,
     ) {
-        rotation.y += xOffset * sensitivity
-        rotation.x = (rotation.x + yOffset * sensitivity).coerceIn(-MAX_PITCH_DEGREES, MAX_PITCH_DEGREES)
+        turn(xOffset * sensitivity, yOffset * sensitivity)
+    }
+
+    /** Turns by [yawDegrees] to the right and [pitchDegrees] downwards, stopping short of straight up or down. */
+    fun turn(
+        yawDegrees: Float,
+        pitchDegrees: Float,
+    ) {
+        rotation.y += yawDegrees
+        rotation.x = (rotation.x + pitchDegrees).coerceIn(-MAX_PITCH_DEGREES, MAX_PITCH_DEGREES)
     }
 
     /** Returns the camera’s forward direction. */

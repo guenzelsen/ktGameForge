@@ -1,25 +1,42 @@
 package com.kotlin.game.engine.core
 
+import com.kotlin.game.engine.persistence.UserSettings
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
-/** Parses startup mode and optional scene paths. */
+/**
+ * Parses startup mode, optional paths, and the settings given on the command line.
+ *
+ * @param packagedProject the game project a packaged app starts with, or null outside a package.
+ */
 class LaunchSettings(
     args: Array<String>,
+    packagedProject: String? = System.getProperty(PACKAGED_PROJECT_PROPERTY),
 ) {
-    private companion object {
-        const val DEFAULT_PROPERTIES = "/engine.properties"
-        const val CONFIG_ARGUMENT = "--config="
-        const val GAME_ARGUMENT = "--game"
-        const val EDITOR_ARGUMENT = "--editor"
-        const val SCENE_ARGUMENT = "--scene="
-        const val PROJECT_ARGUMENT = "--project="
-        const val INPUT_ARGUMENT = "--input="
-        const val MODE_PROPERTY = "mode"
-        const val GAME_MODE = "game"
-        const val STARTUP_SCENE_PROPERTY = "startupScene"
-        const val DEFAULT_STARTUP_SCENE = "scenes/pressure-plate.scene.json"
+    companion object {
+        /** System property that a packaged app sets to its bundled game project. */
+        const val PACKAGED_PROJECT_PROPERTY = "kge.packagedProject"
+
+        private const val FULLSCREEN_ARGUMENT = "--fullscreen"
+        private const val WINDOWED_ARGUMENT = "--windowed"
+        private const val VSYNC_ARGUMENT = "--vsync"
+        private const val NO_VSYNC_ARGUMENT = "--no-vsync"
+        private const val SENSITIVITY_ARGUMENT = "--mouse-sensitivity="
+        private const val MASTER_VOLUME_ARGUMENT = "--master-volume="
+        private const val EFFECTS_VOLUME_ARGUMENT = "--effects-volume="
+        private const val MUSIC_VOLUME_ARGUMENT = "--music-volume="
+        private const val DEFAULT_PROPERTIES = "/engine.properties"
+        private const val CONFIG_ARGUMENT = "--config="
+        private const val GAME_ARGUMENT = "--game"
+        private const val EDITOR_ARGUMENT = "--editor"
+        private const val SCENE_ARGUMENT = "--scene="
+        private const val PROJECT_ARGUMENT = "--project="
+        private const val INPUT_ARGUMENT = "--input="
+        private const val MODE_PROPERTY = "mode"
+        private const val GAME_MODE = "game"
+        private const val STARTUP_SCENE_PROPERTY = "startupScene"
+        private const val DEFAULT_STARTUP_SCENE = "scenes/pressure-plate.scene.json"
     }
 
     private val properties =
@@ -29,7 +46,9 @@ class LaunchSettings(
                 Files.newBufferedReader(Path.of(config)).use { load(it) }
             }
         }
-    val gameMode = GAME_ARGUMENT in args || (EDITOR_ARGUMENT !in args && properties.getProperty(MODE_PROPERTY) == GAME_MODE)
+    val gameMode =
+        GAME_ARGUMENT in args ||
+            (EDITOR_ARGUMENT !in args && (packagedProject != null || properties.getProperty(MODE_PROPERTY) == GAME_MODE))
     val scenePath =
         args
             .firstOrNull {
@@ -43,7 +62,54 @@ class LaunchSettings(
             .firstOrNull {
                 it.startsWith(PROJECT_ARGUMENT)
             }?.substringAfter('=')
+            .let { it ?: packagedProject }
             ?.let { Path.of(it).toAbsolutePath().normalize() }
     val startupScene: String = properties.getProperty(STARTUP_SCENE_PROPERTY, DEFAULT_STARTUP_SCENE)
     val inputPath = args.firstOrNull { it.startsWith(INPUT_ARGUMENT) }?.substringAfter('=')?.let(Path::of)
+
+    private val fullscreen = flag(args, FULLSCREEN_ARGUMENT, WINDOWED_ARGUMENT)
+    private val vsync = flag(args, VSYNC_ARGUMENT, NO_VSYNC_ARGUMENT)
+    private val mouseSensitivity = number(args, SENSITIVITY_ARGUMENT)
+    private val masterVolume = number(args, MASTER_VOLUME_ARGUMENT)
+    private val effectsVolume = number(args, EFFECTS_VOLUME_ARGUMENT)
+    private val musicVolume = number(args, MUSIC_VOLUME_ARGUMENT)
+
+    init {
+        // Reject a value outside its range at startup.
+        override(UserSettings()).validate()
+    }
+
+    /** Puts the settings given on the command line over [settings]. */
+    fun override(settings: UserSettings): UserSettings =
+        settings.copy(
+            fullscreen = fullscreen ?: settings.fullscreen,
+            vsync = vsync ?: settings.vsync,
+            mouseSensitivity = mouseSensitivity ?: settings.mouseSensitivity,
+            masterVolume = masterVolume ?: settings.masterVolume,
+            effectsVolume = effectsVolume ?: settings.effectsVolume,
+            musicVolume = musicVolume ?: settings.musicVolume,
+        )
+
+    private fun flag(
+        args: Array<String>,
+        on: String,
+        off: String,
+    ): Boolean? {
+        require(on !in args || off !in args) { "$on and $off exclude each other" }
+        return if (on in args) {
+            true
+        } else if (off in args) {
+            false
+        } else {
+            null
+        }
+    }
+
+    private fun number(
+        args: Array<String>,
+        argument: String,
+    ): Float? =
+        args.firstOrNull { it.startsWith(argument) }?.substringAfter('=')?.let {
+            requireNotNull(it.toFloatOrNull()) { "$argument needs a number" }
+        }
 }

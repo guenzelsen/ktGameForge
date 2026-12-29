@@ -17,11 +17,27 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ProjectFilesTest {
     @TempDir lateinit var directory: Path
+
+    @Test
+    fun `gamepad support is on unless the project turns it off`() {
+        val root = Files.createTempDirectory("gamepad-project")
+        val project = ProjectFiles.create(root)
+        assertTrue(ProjectFiles.open(root).gamepad)
+
+        project.enableGamepad(false)
+        assertFalse(ProjectFiles.open(root).gamepad)
+
+        // A document from before the setting existed keeps gamepad support.
+        val document = root.resolve(ProjectFiles.FILE_NAME)
+        Files.writeString(document, Files.readString(document).replace(Regex(",\\s*\"gamepad\": false"), ""))
+        assertTrue(ProjectFiles.open(root).gamepad)
+    }
 
     @Test
     fun `missing diffuse texture leaves catalog unchanged`() {

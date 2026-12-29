@@ -346,7 +346,7 @@ class VulkanEditorAdapter(
     }
 
     private fun createPresentation() {
-        val current = VulkanEditorSwapchain(context, window.handle)
+        val current = VulkanEditorSwapchain(context, window.handle, window.vsync)
         try {
             val target =
                 VulkanScenePipeline(
@@ -388,10 +388,11 @@ class VulkanEditorAdapter(
         if (width[0] == 0 || height[0] == 0) return
         val current = checkNotNull(swapchain)
         val sizeChanged = width[0] != current.requestedWidth || height[0] != current.requestedHeight
-        if (!sizeChanged && !swapchainDirty) return
+        val vsyncChanged = current.vsync != window.vsync
+        if (!sizeChanged && !swapchainDirty && !vsyncChanged) return
         result(VK10.vkDeviceWaitIdle(context.device), "wait before recreating Vulkan swapchain")
         releases.flush()
-        val replacement = VulkanEditorSwapchain(context, window.handle, current.handle)
+        val replacement = VulkanEditorSwapchain(context, window.handle, window.vsync, current.handle)
         try {
             check(replacement.format == current.format) {
                 "Vulkan surface format changed from ${current.format} to ${replacement.format}; restart the editor."
@@ -406,7 +407,7 @@ class VulkanEditorAdapter(
         swapchain = replacement
         guiRenderer?.resize(replacement.width, replacement.height)
         swapchainDirty = false
-        suboptimalRecreated = !sizeChanged
+        suboptimalRecreated = !sizeChanged && !vsyncChanged
         println("Vulkan editor swapchain recreated: ${replacement.width}x${replacement.height}")
     }
 

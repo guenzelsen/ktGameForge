@@ -17,6 +17,9 @@ enum class GameScreen {
     /** Asks before a new game replaces the saved one. */
     CONFIRM_NEW_GAME,
 
+    /** Volumes, display and key bindings, opened from the title or pause screen. */
+    SETTINGS,
+
     /** The puzzle is solved; the world is frozen behind the completion screen. */
     COMPLETE,
 }

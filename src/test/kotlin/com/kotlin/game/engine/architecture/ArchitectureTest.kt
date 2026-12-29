@@ -87,7 +87,7 @@ class ArchitectureTest {
         const val KOTLIN_EXTENSION = "kt"
         const val ROOT = "root"
         val IMPORT = Regex("""import com\.kotlin\.game\.engine\.(.+)""")
-        val SUBUNITS = setOf("api", "port", "resource", "opengl", "vulkan")
+        val SUBUNITS = setOf("api", "port", "resource", "opengl", "vulkan", "glfw")
         val UNRESTRICTED = setOf("core", "diagnostics")
 
         val ALLOWED: Map<String, List<String>> =
@@ -106,13 +106,14 @@ class ArchitectureTest {
                 "physics.api" to listOf("math", "scene"),
                 "physics" to listOf("physics.api", "scene", "math", "kernel"),
                 "platform.api" to listOf(),
+                "platform.glfw" to listOf(),
                 "input.api" to listOf("math"),
                 "input" to listOf("input.api", "math", "platform.api"),
                 "audio.api" to listOf("math"),
                 "audio" to listOf("audio.api", "math"),
                 "graphics" to listOf("graphics.port", "graphics.resource", "math"),
-                "graphics.opengl" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
-                "graphics.vulkan" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "data"),
+                "graphics.opengl" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "platform.glfw", "data"),
+                "graphics.vulkan" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "platform.glfw", "data"),
                 "gui" to
                     listOf(
                         "kernel",
@@ -133,7 +134,7 @@ class ArchitectureTest {
                 "controls" to listOf("kernel", "scene", "math", "input.api", "physics.api", "audio.api"),
                 "gameplay.api" to listOf(),
                 "gameplay" to listOf("gameplay.api", "kernel", "scene", "animation", "math", "physics.api", "audio.api", "gui"),
-                "testing" to listOf("audio.api", "input.api", "graphics.resource", "math", "io"),
+                "testing" to listOf("audio.api", "platform.api", "input.api", "graphics.resource", "math", "io"),
                 "diagnostics" to listOf(),
                 "core" to listOf(),
             )

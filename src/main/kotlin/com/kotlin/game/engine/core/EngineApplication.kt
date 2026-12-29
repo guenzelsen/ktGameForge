@@ -18,10 +18,12 @@ import com.kotlin.game.engine.gameplay.GameMenuState
 import com.kotlin.game.engine.gameplay.GameMenus
 import com.kotlin.game.engine.gameplay.GameScreen
 import com.kotlin.game.engine.gameplay.GameplayHud
+import com.kotlin.game.engine.gameplay.SettingsMenu
 import com.kotlin.game.engine.gameplay.api.GameplayStatus
 import com.kotlin.game.engine.graphics.port.GraphicsPort
 import com.kotlin.game.engine.gui.EditorPreferences
 import com.kotlin.game.engine.gui.GuiSystem
+import com.kotlin.game.engine.input.api.GamepadButton
 import com.kotlin.game.engine.input.api.InputState
 import com.kotlin.game.engine.kernel.FixedStepClock
 import com.kotlin.game.engine.kernel.RunMode
@@ -29,8 +31,11 @@ import com.kotlin.game.engine.kernel.Time
 import com.kotlin.game.engine.math.Camera
 import com.kotlin.game.engine.persistence.GameSaves
 import com.kotlin.game.engine.persistence.ScenePersistence
+import com.kotlin.game.engine.persistence.UserSettings
+import com.kotlin.game.engine.persistence.UserSettingsStore
 import com.kotlin.game.engine.platform.api.WindowPort
 import com.kotlin.game.engine.scene.Scene
+import imgui.ImGui
 import org.joml.Vector3f
 
 /**
@@ -57,10 +62,30 @@ class EngineApplication(
     private val audio: AudioOutput = OpenAlAudioOutput(assets::file)
     private val sceneAudio = SceneAudio(scene, audio)
     private val cameraController = CameraController(camera, input)
-    private val playerController = PlayerController(camera, input, scene, InputActions(settings.inputPath))
+    private val inputActions = InputActions(settings.inputPath)
+    private val playerController = PlayerController(camera, input, scene, inputActions)
     private val playerControl = PlayerControlSystem(playerController, input).also(simulation::install)
     private val fixedStepClock = FixedStepClock()
     private val smoke = SmokeHarness(args, scene, graphics)
+
+    // Smoke runs use neither the player's settings nor V-sync, which would cap the measured frame times.
+    private val settingsController =
+        SettingsController(
+            SettingsSession(
+                if (smoke.enabled) null else UserSettingsStore(preferences.settingsPath),
+                UserSettings(vsync = !smoke.enabled),
+                settings::override,
+            ),
+            inputActions,
+            input,
+            audio,
+            window,
+            camera,
+            fullscreenAllowed = settings.gameMode,
+        )
+
+    /** Whether a menu widget was being edited, in which case Escape or B ends the edit instead of leaving. */
+    private var menuEditing = false
 
     /** Smoke runs skip the title screen so the scripted checks start in the world. */
     private val flow = GameFlow(if (smoke.enabled) GameScreen.PLAYING else GameScreen.TITLE)
@@ -83,6 +108,7 @@ class EngineApplication(
             if (settings.gameMode) director.close(levelCompleted())
             smoke.report()
         } finally {
+            settingsController.close()
             if (!smoke.enabled && ::frontend.isInitialized) frontend.saveState()
             audio.close()
             if (::frontend.isInitialized) frontend.close()
@@ -101,6 +127,7 @@ class EngineApplication(
             gui.useLayout(preferences.layoutPath)
         }
         input.setCursorMode(false)
+        settingsController.apply()
         window.onResize { width, height -> camera.updateProjection(width, height) }
         val project = settings.projectPath?.let(ProjectFiles::open)
         assets.project = project
@@ -177,10 +204,18 @@ class EngineApplication(
 
     private fun runFrame() {
         Time.update()
+        // Read every frame: the editor can open another project or change this one.
+        input.gamepadEnabled = assets.project?.gamepad != false
+        input.poll()
         applyPendingChange()
+        settingsController.apply()
         window.updateTitleWithFPS()
         smoke.beginFrame()
-        gui.update(Time.deltaTime) { smoke.queueInput() }
+        gui.gamepadNavigation = settings.gameMode && !flow.running
+        gui.update(Time.deltaTime) {
+            gui.feedGamepad(input)
+            smoke.queueInput()
+        }
         frontend.drawUi(Time.deltaTime)
         updateSimulation()
         updateSound()
@@ -210,7 +245,7 @@ class EngineApplication(
         if (settings.gameMode && !flow.running) {
             playerControl.enabled = false
         } else if (mode == RunMode.PLAY) {
-            cameraController.update(!input.isCursorLocked)
+            cameraController.update(!input.isCursorLocked, Time.deltaTime)
             playerController.handleInteraction(!input.isCursorLocked, !input.isCursorLocked)
             playerControl.enabled = true
             fixedStepClock.advance(Time.deltaTime.toDouble(), simulation::step)
@@ -241,15 +276,23 @@ class EngineApplication(
     /** Applies Escape and puzzle completion to the game screens. */
     private fun updateGameFlow() {
         val before = flow.screen
-        director.update(input.isEscapeJustPressed(), levelCompleted())
+        val escape = input.isEscapeJustPressed()
+        val start = input.isGamepadJustPressed(GamepadButton.START)
+        // B goes back from menus, but never pauses the running game.
+        val backButton = !flow.running && input.isGamepadJustPressed(GamepadButton.B)
+        val capturing = settingsController.updateCapture(cancel = escape || backButton)
+        val back = !capturing && !menuEditing && (escape || start || backButton)
+        director.update(back, levelCompleted())
         if (flow.screen != before) followScreen()
     }
 
     private fun levelCompleted() = frontend.session.mode == RunMode.PLAY && scene.services.require<GameplayStatus>().completed
 
-    /** Keeps the cursor in step with the current screen. */
+    /** Keeps the cursor, the settings file and the jump button in step with the current screen. */
     private fun followScreen() {
         input.setCursorMode(flow.running)
+        if (flow.screen != GameScreen.SETTINGS) settingsController.close()
+        if (flow.running) playerController.blockJumpUntilReleased()
     }
 
     private fun renderFrame() {
@@ -261,6 +304,7 @@ class EngineApplication(
             if (!settings.gameMode || flow.running) drawHud()
             if (settings.gameMode) drawGameMenus()
         }
+        menuEditing = settings.gameMode && !flow.running && ImGui.isAnyItemActive()
         gui.render()
         smoke.afterRender(width, height)
     }
@@ -280,6 +324,16 @@ class EngineApplication(
     }
 
     private fun drawGameMenus() {
+        if (flow.screen == GameScreen.SETTINGS) {
+            SettingsMenu.render(
+                settingsController.menuState(),
+                settingsController.menuActions {
+                    flow.closeSettings()
+                    followScreen()
+                },
+            )
+            return
+        }
         val status = scene.services.require<GameplayStatus>()
         GameMenus.render(
             GameMenuState(
@@ -289,7 +343,7 @@ class EngineApplication(
                 scene.settings.completionText,
                 status.checkpointSpawn != null,
                 director.hasSave,
-                director.notice,
+                listOfNotNull(director.notice, settingsController.notice).joinToString("\n").ifEmpty { null },
             ),
             GameMenuActions(
                 continueGame = director::continueGame,
@@ -303,6 +357,7 @@ class EngineApplication(
                 nextLevel = director::nextLevel,
                 restartCheckpoint = director::restartCheckpoint,
                 restartLevel = director::restartLevel,
+                openSettings = flow::openSettings,
                 quit = window::requestClose,
             ),
         )

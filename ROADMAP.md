@@ -2,11 +2,11 @@
 
 The first playable milestone is complete: a pressure-plate level can be built in the editor, saved, reopened, played, and restarted without editing Kotlin code.
 
-Updated December 22, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
+Updated December 28, 2026. All milestones 1–18 are complete. On November 18 the code was rebuilt as a multi-module system of systems (scheduler phases, ports and adapters, compiler-enforced layering); see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Both graphics backends support the linked-rooms feature set, and Vulkan runs the editor and standalone game by default, with OpenGL only via `--legacy`. Linux verification, the OpenGL/Vulkan comparison, and the feature matrix are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The user waived the hands-on checks of milestones 10 and 14 (editor gestures, gizmo drag, thumbnail clicks, minimization, audible output); they remain unverified, as do macOS and Windows desktop runs.
 
 ## Next cycle
 
-The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestones 20 and 21 are implemented except for their hands-on checks; 22 is next. Milestone 19 stays open.
+The current cycle is [milestones 20–23](#cycle-after-milestone-19-player-ready-features). Milestones 20–22 are implemented except for their hands-on checks; 23 is next. Milestone 19 stays open.
 
 Milestones 15–18 are complete; 19 is implemented except its two hands-on items (planned November 15, 2026). They grow the linked-rooms sample into a short physics puzzle game. Players throw and stack crates, climb ramps and steps, and ride animated doors and platforms. The rooms use imported glTF props. Each milestone serves that game, and the final milestone ships it.
 
@@ -392,15 +392,19 @@ Implemented December 22, 2026 (automated checks and smoke runs only). The hands-
 
 ## 22. Settings, gamepad and packaging
 
-- [ ] Persist user settings (volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing once 23 lands, key bindings). Bindings can be changed in the menu, with conflicts reported. Precedence: command line, then saved settings, then defaults.
-- [ ] Make the Vulkan present mode follow the V-sync setting (the swapchain always uses FIFO today), with FIFO as the fallback.
-- [ ] Add a settings menu reachable from title and pause; Escape returns to the previous screen.
-- [ ] Add fullscreen to `WindowPort` for both backends, and make `Camera.sensitivity` configurable.
-- [ ] Add GLFW gamepad input: analog move and look with dead zones, jump, interact, throw, pause and menu navigation. Check that imgui-java 1.90.0 supports gamepad navigation before designing the menus around it.
-- [ ] Clamp the walk vector while adding analog movement. `PlayerController.update` adds forward and sideways without a limit, so diagonal walking is about 1.4 times faster by reading the code. Rerun the playthrough tests.
-- [ ] Add a `jpackage` app image task that bundles the runtime and the game project, keeping `-XstartOnFirstThread` on macOS. Build each platform's image on that platform; publish nothing from CI.
+- [x] Persist user settings (volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing once 23 lands, key bindings). Bindings can be changed in the menu, with conflicts reported. Precedence: command line, then saved settings, then defaults.
+- [x] Make the Vulkan present mode follow the V-sync setting (the swapchain always uses FIFO today), with FIFO as the fallback.
+- [x] Add a settings menu reachable from title and pause; Escape returns to the previous screen.
+- [x] Add fullscreen to `WindowPort` for both backends, and make `Camera.sensitivity` configurable.
+- [x] Add GLFW gamepad input: analog move and look with dead zones, jump, interact, throw, pause and menu navigation. Check that imgui-java 1.90.0 supports gamepad navigation before designing the menus around it.
+- [x] Clamp the walk vector while adding analog movement. `PlayerController.update` adds forward and sideways without a limit, so diagonal walking is about 1.4 times faster by reading the code. Rerun the playthrough tests.
+- [x] Add a `jpackage` app image task that bundles the runtime and the game project, keeping `-XstartOnFirstThread` on macOS. Build each platform's image on that platform; publish nothing from CI.
+
+- [ ] In a desktop session, play with a physical gamepad including the menus, change settings and bindings in the menu, toggle fullscreen and V-sync while running, and restart the package to see the settings kept.
 
 **Done when:** on a machine without a JDK, the Linux package starts, plays with a gamepad or keyboard, and keeps its settings after restart. Windows and macOS packages are listed as unverified until run.
+
+Implemented December 28, 2026 (automated checks and Linux smoke runs only). The hands-on item above stays open, so "Done when" is not yet confirmed. imgui-java 1.90.0's own gamepad polling crashes the process, so the engine forwards the gamepad to ImGui itself (see `docs/ARCHITECTURE.md`). Anti-aliasing joins the settings in milestone 23. The Windows and macOS packages have not been built or run. See `docs/VERIFICATION.md`.
 
 ## 23. Mipmaps, anti-aliasing and transparency
 

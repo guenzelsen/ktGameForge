@@ -6,6 +6,7 @@ val imguiVersion = rootProject.extra["imguiVersion"] as String
 dependencies {
     api(project(":graphics-api"))
     api(project(":platform-api"))
+    implementation(project(":platform-glfw"))
     implementation(platform("org.lwjgl:lwjgl-bom:$lwjglVersion"))
     implementation("org.lwjgl:lwjgl")
     implementation("org.lwjgl:lwjgl-glfw")

@@ -10,6 +10,33 @@ interface InputState {
     /** Whether the cursor is captured for mouse look. */
     val isCursorLocked: Boolean
 
+    /** Reads devices that are polled instead of reporting events; call once per frame before reading input. */
+    fun poll()
+
+    /** False ignores gamepads, for games that do not support them; applies from the next [poll]. */
+    var gamepadEnabled: Boolean
+
+    /** Whether a gamepad is connected and enabled. */
+    val gamepadConnected: Boolean
+
+    /** The gamepad's slot, where 0 is the first; null without a gamepad. */
+    val gamepadSlot: Int?
+
+    /** Stick positions of the gamepad, centered without one. */
+    val gamepadSticks: GamepadSticks
+
+    /** Returns whether a gamepad [button] is down. */
+    fun isGamepadPressed(button: GamepadButton): Boolean
+
+    /** Returns whether a gamepad [button] went down this frame. */
+    fun isGamepadJustPressed(button: GamepadButton): Boolean
+
+    /** The code of a key that went down this frame, or null; used to capture key bindings. */
+    fun justPressedKey(): Int?
+
+    /** The code of a mouse button that went down this frame, or null. */
+    fun justPressedMouseButton(): Int?
+
     /** Saves current input as the previous frame state; call once per frame after reading it. */
     fun update()
 

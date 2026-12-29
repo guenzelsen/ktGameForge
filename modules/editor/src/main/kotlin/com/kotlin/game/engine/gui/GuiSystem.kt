@@ -3,9 +3,13 @@ package com.kotlin.game.engine.gui
 import com.kotlin.game.engine.graphics.port.GuiBackend
 import com.kotlin.game.engine.graphics.port.ViewportSurface
 import com.kotlin.game.engine.graphics.resource.TextureResource
+import com.kotlin.game.engine.input.api.GamepadButton
+import com.kotlin.game.engine.input.api.InputState
 import imgui.ImGui
+import imgui.flag.ImGuiBackendFlags
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiConfigFlags
+import imgui.flag.ImGuiKey
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -22,6 +26,12 @@ class GuiSystem(
         const val HIERARCHY_WIDTH = 0.23f
         const val INSPECTOR_WIDTH = 0.28f
         const val ASSETS_HEIGHT = 0.24f
+        const val STICK_NAVIGATION = 0.5f
+        val NAVIGATION_BUTTONS =
+            mapOf(
+                GamepadButton.A to ImGuiKey.GamepadFaceDown,
+                GamepadButton.B to ImGuiKey.GamepadFaceRight,
+            )
     }
 
     private var layoutInitialized = false
@@ -69,6 +79,36 @@ class GuiSystem(
         backend.initialize()
     }
 
+    /** Lets a gamepad move through and activate widgets, from the next frame on. */
+    var gamepadNavigation = false
+
+    /**
+     * Forwards the gamepad to ImGui; call before the new frame starts. ImGui's GLFW backend must not do this: imgui-java
+     * 1.90.0 frees memory there that the JVM owns, which crashes the process. Buttons are forwarded even while
+     * navigation is off, so one held while a menu opens does not count as a new press. The left stick acts as the D-pad,
+     * because ImGui itself only scrolls with it.
+     */
+    fun feedGamepad(input: InputState) {
+        val io = ImGui.getIO()
+        if (input.gamepadConnected) {
+            io.addBackendFlags(ImGuiBackendFlags.HasGamepad)
+        } else {
+            io.removeBackendFlags(ImGuiBackendFlags.HasGamepad)
+        }
+        NAVIGATION_BUTTONS.forEach { (button, key) -> io.addKeyEvent(key, input.isGamepadPressed(button)) }
+        val sticks = input.gamepadSticks
+
+        fun direction(
+            key: Int,
+            button: GamepadButton,
+            stick: Float,
+        ) = io.addKeyEvent(key, input.isGamepadPressed(button) || stick > STICK_NAVIGATION)
+        direction(ImGuiKey.GamepadDpadLeft, GamepadButton.DPAD_LEFT, -sticks.leftX)
+        direction(ImGuiKey.GamepadDpadRight, GamepadButton.DPAD_RIGHT, sticks.leftX)
+        direction(ImGuiKey.GamepadDpadUp, GamepadButton.DPAD_UP, -sticks.leftY)
+        direction(ImGuiKey.GamepadDpadDown, GamepadButton.DPAD_DOWN, sticks.leftY)
+    }
+
     /** Reports whether the UI currently owns keyboard input. */
     fun capturesKeyboard(): Boolean = ImGui.getIO().wantCaptureKeyboard
 
@@ -80,7 +120,10 @@ class GuiSystem(
         deltaTime: Float,
         beforeNewFrame: () -> Unit = {},
     ) {
+        // The platform backend polls gamepads itself while this flag is set, so it is only set after the backend ran.
+        ImGui.getIO().removeConfigFlags(ImGuiConfigFlags.NavEnableGamepad)
         backend.beginFrame()
+        if (gamepadNavigation) ImGui.getIO().addConfigFlags(ImGuiConfigFlags.NavEnableGamepad)
         beforeNewFrame()
         ImGui.newFrame()
         imgui.extension.imguizmo.ImGuizmo

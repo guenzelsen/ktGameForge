@@ -1,15 +1,20 @@
 package com.kotlin.game.engine.controls
 
 import com.kotlin.game.engine.core.Simulation
+import com.kotlin.game.engine.input.api.GamepadButton
+import com.kotlin.game.engine.input.api.GamepadSticks
+import com.kotlin.game.engine.kernel.FixedStepClock
 import com.kotlin.game.engine.math.Camera
 import com.kotlin.game.engine.scene.Scene
 import com.kotlin.game.engine.testing.FakeInputState
 import com.kotlin.game.engine.testing.player
 import com.kotlin.game.engine.testing.simulation
 import org.joml.Vector3f
+import org.lwjgl.glfw.GLFW.GLFW_KEY_D
 import org.lwjgl.glfw.GLFW.GLFW_KEY_W
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerControlSystemTest {
@@ -54,6 +59,94 @@ class PlayerControlSystemTest {
         rig.input.setCursorMode(false)
         rig.run(WALK_STEPS)
         assertEquals(0f, rig.travelled(), 1e-4f)
+    }
+
+    @Test
+    fun `two keys walk no faster than one`() {
+        val rig = Rig()
+        rig.input.press(GLFW_KEY_D)
+        rig.run(1)
+        assertEquals(
+            rig.scene.settings.player.walkSpeed,
+            rig.scene.player.intent.walk
+                .length(),
+            1e-4f,
+        )
+    }
+
+    @Test
+    fun `the left stick walks in proportion and ignores drift`() {
+        val rig = Rig()
+        rig.input.release(GLFW_KEY_W)
+        val speed = rig.scene.settings.player.walkSpeed
+
+        rig.input.gamepadSticks = GamepadSticks(leftY = -0.1f)
+        rig.run(1)
+        assertEquals(
+            0f,
+            rig.scene.player.intent.walk
+                .length(),
+            1e-4f,
+        )
+
+        rig.input.gamepadSticks = GamepadSticks(leftY = -0.5f)
+        rig.run(1)
+        val half =
+            rig.scene.player.intent.walk
+                .length()
+        assertTrue(half > 0f && half < speed)
+
+        rig.input.gamepadSticks = GamepadSticks(leftX = 1f, leftY = -1f)
+        rig.input.press(GLFW_KEY_W)
+        rig.run(1)
+        assertEquals(
+            speed,
+            rig.scene.player.intent.walk
+                .length(),
+            1e-4f,
+        )
+    }
+
+    @Test
+    fun `a jump held while a menu closes waits for release`() {
+        val rig = Rig()
+        rig.input.press(GamepadButton.A)
+        rig.controller.blockJumpUntilReleased()
+        rig.controller.update(STEP, uiBusy = false)
+        assertFalse(rig.scene.player.intent.jumpRequested)
+
+        rig.input.release(GamepadButton.A)
+        rig.controller.update(STEP, uiBusy = false)
+        rig.input.press(GamepadButton.A)
+        rig.controller.update(STEP, uiBusy = false)
+        assertTrue(rig.scene.player.intent.jumpRequested)
+    }
+
+    @Test
+    fun `the right stick turns the camera while the cursor is captured`() {
+        val rig = Rig()
+        val camera = CameraController(rig.camera, rig.input)
+        rig.input.gamepadSticks = GamepadSticks(rightX = 1f)
+        camera.update(mouseCaptured = false, deltaTime = 0.1f)
+        val turned = rig.camera.rotation.y
+        assertTrue(turned > 0f)
+
+        rig.input.setCursorMode(false)
+        camera.update(mouseCaptured = true, deltaTime = 0.1f)
+        assertEquals(turned, rig.camera.rotation.y)
+    }
+
+    @Test
+    fun `a slow frame turns the camera no further than the catch-up limit`() {
+        fun turnedBy(deltaTime: Float): Float {
+            val rig = Rig()
+            rig.input.gamepadSticks = GamepadSticks(rightX = 1f)
+            CameraController(rig.camera, rig.input).update(mouseCaptured = false, deltaTime)
+            return rig.camera.rotation.y
+        }
+        val limit = (FixedStepClock.STEP_SECONDS * FixedStepClock.MAX_CATCH_UP_STEPS).toFloat()
+        assertEquals(turnedBy(limit), turnedBy(1f), 1e-4f)
+        assertTrue(turnedBy(STEP) < turnedBy(limit))
     }
 
     private companion object {

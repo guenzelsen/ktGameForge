@@ -67,6 +67,24 @@ class GameFlowTest {
     }
 
     @Test
+    fun `settings return to the screen that opened them`() {
+        val flow = GameFlow()
+        flow.openSettings()
+        assertEquals(GameScreen.SETTINGS, flow.screen)
+        assertFalse(flow.running)
+        flow.update(escapePressed = true, completed = false)
+        assertEquals(GameScreen.TITLE, flow.screen)
+
+        flow.play()
+        flow.openSettings()
+        assertEquals(GameScreen.PLAYING, flow.screen)
+        flow.pause()
+        flow.openSettings()
+        flow.closeSettings()
+        assertEquals(GameScreen.PAUSED, flow.screen)
+    }
+
+    @Test
     fun `pause only applies to a running game`() {
         val flow = GameFlow()
         flow.pause()

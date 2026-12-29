@@ -271,3 +271,15 @@ Linux only (Wayland, PipeWire).
 **Smoke.** Under Vulkan and `--legacy`: `--smoke-test --gameplay-smoke-test --game`, `--editor-smoke-test` and `--smoke-test` on the bundled scene, and `--smoke-test --game` on an export of `samples/linked-rooms`. OpenAL Soft's log showed a device on the sound card with the PipeWire backend.
 
 **Not done.** Nothing was checked by ear: music, attenuation, panning and the exit hum are unconfirmed. The editor's sound import, preview and pickers were not used by hand. No real device was unplugged; the tests trigger the disconnect directly. Windows and macOS were not run.
+
+## Milestone 22: settings, gamepad and packaging (December 28, 2026)
+
+Linux, AMD Radeon RX 9070 XT, Wayland.
+
+- `./gradlew test ktlintCheck` passes, including tests for setting precedence and persistence, damaged and unwritable settings files, key capture and conflicts, the walk limit, stick dead zones, camera turning, the settings screen flow and the Vulkan present mode choice. The playthrough tests pass with the walk limit.
+- `./gradlew packageApp` builds a 192 MB app image. Copied out of the checkout and started with an empty `PATH` and no `JAVA_HOME`, it passed `--smoke-test` under Vulkan, with `--legacy --fullscreen`, and with `--fullscreen --vsync`.
+- From the installed distribution, the gameplay and editor smoke runs and sample-project runs with `--vsync` and `--fullscreen` passed under both backends. On Vulkan, V-sync raised the mean frame interval from about 1.2 ms to 4.2 ms.
+- A screenshot of the settings screen was inspected.
+- Code review found that the smoke runs never open a menu, and that the packaged game crashed on the title screen within seconds: imgui-java 1.90.0 frees JVM memory in its gamepad polling. After the workaround, the packaged game stayed on the title screen for 45 seconds under both backends. `MenuNavigationTest` drives the menus with a fake gamepad through ImGui: A on a fresh menu, A held while a menu opens, and the platform backend never seeing the gamepad flag.
+
+Not verified: a physical gamepad (gameplay and menu navigation), clicking through the settings menu and key capture, switching fullscreen at runtime, settings surviving a restart by hand, and the Windows and macOS packages. No Vulkan validation layer was available.

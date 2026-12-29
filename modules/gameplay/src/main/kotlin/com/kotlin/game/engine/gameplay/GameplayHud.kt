@@ -20,7 +20,9 @@ object GameplayHud {
         ImGui.setNextWindowBgAlpha(0.8f)
         ImGui.begin(
             "Gameplay",
-            ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking,
+            // Keyboard and gamepad navigation belong to the menus; during play those presses move the player.
+            ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoCollapse or ImGuiWindowFlags.NoMove or
+                ImGuiWindowFlags.NoDocking or ImGuiWindowFlags.NoNav or ImGuiWindowFlags.NoFocusOnAppearing,
         )
         ImGui.textWrapped(status.objective())
         notice?.let(ImGui::textWrapped)
