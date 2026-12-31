@@ -94,17 +94,71 @@ To give the game to players who have no JDK, build a package on the platform the
 
 The result is in `build/jpackage/kt-game-forge`. Only the Linux package has been run so far; the repository
 `README.md` lists what macOS and Windows still need.
+A game with its own code is packaged from [its repository](#your-own-code).
 
 ## Your own code
 
 A game with code has its own repository next to the engine checkout:
 
 ```text
-my-game/
-  settings.gradle.kts     includeBuild("../kotlin-graphic-engine")
-  build.gradle.kts        implementation("io.github.guenzelsen:runtime")
-  src/main/kotlin/        Main.kt, behaviors, systems
-  game/                   project.json, assets/, scenes/
+projects/
+  kotlin-graphic-engine/
+  my-game/
+    settings.gradle.kts     includes the engine and its Gradle plugin
+    build.gradle.kts        implementation("io.github.guenzelsen:runtime")
+    src/main/kotlin/        Main.kt, behaviors, systems
+    game/                   project.json, assets/, scenes/
+```
+
+The `my-game` repository is the template. To start a new game, copy it without `.git`, `build`, `.gradle`,
+`.kotlin` and `.idea`, then:
+
+1. Set `rootProject.name` in `settings.gradle.kts`. It names the jar and the packaged app.
+2. In `game/project.json`, set `title` and replace `id` with a new UUID (`uuidgen`). Saved progress is stored by
+   this ID.
+3. If the engine is not in `../kotlin-graphic-engine`, set `engineDirectory=<path>` in `gradle.properties`.
+
+The two build files without a copy of the template:
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    includeBuild("../kotlin-graphic-engine/build-logic")
+}
+
+rootProject.name = "my-game"
+
+includeBuild("../kotlin-graphic-engine")
+
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("engine") { from(files("../kotlin-graphic-engine/gradle/libs.versions.toml")) }
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+plugins {
+    alias(engine.plugins.kotlin.jvm)
+    id("io.github.guenzelsen.kt-game-forge")
+}
+
+kotlin {
+    jvmToolchain(25)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("io.github.guenzelsen:runtime")
+}
+
+application {
+    mainClass.set("MainKt")
+}
 ```
 
 `Main.kt` registers what the game adds:
@@ -116,12 +170,20 @@ fun main(args: Array<String>) =
     }
 ```
 
-The build needs the JVM flag `--enable-native-access=ALL-UNNAMED` (and `-XstartOnFirstThread` on macOS) in
-`applicationDefaultJvmArgs`. Start the editor from this repository, because scene loading rejects unknown
-behavior names:
+Run these in the game repository. Start the editor there, because scene loading rejects unknown behavior names.
 
-```sh
-./gradlew run --args="--editor --project=game"
+| Command | What it does |
+| --- | --- |
+| `./gradlew editor` | Opens `game/` in the editor |
+| `./gradlew play` | Plays `game/` |
+| `./gradlew packageApp` | Builds `build/jpackage/my-game` with the game's code and its own Java runtime |
+
+`-PgameProject=<folder>` uses another project folder, and `--args="..."` adds [arguments](getting-started.md#useful-arguments).
+The plugin's settings, if the defaults do not fit:
+
+```kotlin
+ktGameForge {
+    gameDirectory.set(layout.projectDirectory.dir("game"))
+    appName.set("my-game")
+}
 ```
-
-`./gradlew packageApp` in the engine does not include the game's code yet.

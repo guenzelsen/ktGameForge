@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the current multi-module Kotlin/JVM engine. The root project is the application: it holds only the desktop entry point `core/Main.kt` (which calls `KtGameForge.run`), the launch tasks, packaging, and the cross-system tests. The runtime library `modules/runtime` holds the rest of `core` (the frame loop and `Simulation`), `diagnostics`, and the bundled scenes and assets under `modules/runtime/src/main/resources`. Every engine module lives under `modules/<name>/src/main/kotlin/io/github/guenzelsen/ktGameForge`; packages keep the names used below, and the module a package belongs to is listed in the table in "Systems, ports, and layering".
+This document describes the current multi-module Kotlin/JVM engine. The root project is the application: it holds only the desktop entry point `core/Main.kt` (which calls `KtGameForge.run`), the sample launch tasks, and the cross-system tests. The Gradle plugin in the included build `build-logic/` holds the JVM flags, the `editor` and `play` tasks and packaging, for the engine and for games. The runtime library `modules/runtime` holds the rest of `core` (the frame loop and `Simulation`), `diagnostics`, and the bundled scenes and assets under `modules/runtime/src/main/resources`. Every engine module lives under `modules/<name>/src/main/kotlin/io/github/guenzelsen/ktGameForge`; packages keep the names used below, and the module a package belongs to is listed in the table in "Systems, ports, and layering".
 
 ## Runtime structure
 
@@ -117,7 +117,7 @@ Test fakes for these ports (`FakeAudioOutput`, `FakeInputState`, `InMemoryTextSt
 | `:editor` | `gui` | `:content`, `:scene`, `:platform-api`, `:physics-api`, ImGui, gson |
 | `:test-support` | `testing` (port fakes) | `:graphics-api`, `:platform-api`, `:content` |
 | `:runtime` | `core` (without `Main`), `diagnostics`, bundled resources and their `assets.txt` catalog | every engine module above (`:scene`, `:kernel`, `:platform-api` and `:physics-api` as `api`) and the LWJGL natives (`runtimeOnly`) |
-| root application | `core.Main`, launch tasks, distribution, packaging | `:runtime`; its tests see all modules |
+| root application | `core.Main`, launch tasks, distribution | `:runtime`, the `build-logic` plugin; its tests see all modules |
 
 Unit tests live with their module (kernel, physics geometry, Vulkan internals, editor session). Tests that need several systems at once, such as simulation, gameplay, persistence, and `ArchitectureTest`, live in the root project; `ArchitectureTest` reads the imports of every module.
 
@@ -125,7 +125,9 @@ Unit tests live with their module (kernel, physics geometry, Vulkan internals, e
 
 `core.KtGameForge.run(args) { ... }` is the entry point of the engine (`core.Main`) and of a game. The block fills a `GameBuilder` with `behavior(name, factory, settings...)` and `system { scene -> ... }`, which become one `GameModule`. `KtGameForge` registers its behaviors before any mode (editor, game, export, benchmarks) loads a scene, and hands it to `Simulation`, which creates its systems once per scene. They stay installed across level changes and reset their runtime state through `Scene.onCleanup`. A game cannot reuse a built-in behavior name.
 
-A game lives in its own repository next to the engine checkout. Its Gradle build uses `includeBuild("../kotlin-graphic-engine")` and depends on `io.github.guenzelsen:runtime`; every module has that group. `runtime` passes on `scene`, `kernel`, `platform-api` and `physics-api` (and through them `math` and `graphics-api`) as what a game compiles against. The game takes its Kotlin version from the engine's version catalog and sets the JVM flags itself. Nothing is published, and there is no stable API.
+A game lives in its own repository next to the engine checkout. Its Gradle build uses `includeBuild("../kotlin-graphic-engine")` and depends on `io.github.guenzelsen:runtime`; every module has that group. `runtime` passes on `scene`, `kernel`, `platform-api` and `physics-api` (and through them `math` and `graphics-api`) as what a game compiles against. The game takes its Kotlin version from the engine's version catalog. Nothing is published, and there is no stable API.
+
+`build-logic/` is a build of its own, so the engine and a game both include it through `pluginManagement`. Its plugin `io.github.guenzelsen.kt-game-forge` applies Gradle's `application` plugin, sets the JVM flags, passes `-PvulkanValidationLayerPath` to launched processes, and registers `editor`, `play` and `packageApp`. The `ktGameForge` block sets `gameDirectory` (default `game`, in the engine the sample) and `appName` (default the project name); `-PgameProject` overrides the directory for one run. The build script chooses the main class, the toolchain and the dependencies. The root `check`, `ktlintCheck` and `ktlintFormat` also run the plugin's build.
 
 ### Behavior settings
 
@@ -171,7 +173,7 @@ Incremental fixes were sufficient: swept per-axis AABB movement, bottom-up order
 
 `InputState.poll` reads the first joystick with a GLFW gamepad mapping once per frame, unless the open project sets `gamepad` to false in `project.json` (on by default, edited in Project settings), which leaves play, menus and hints as without a gamepad. While the window is unfocused, sticks and buttons read as released, and a button still held when focus returns is ignored until released. Sticks are reported raw; `controls.StickDeadZone` applies a radial dead zone. `PlayerController` adds keys and left stick and limits the sum to walking speed, `CameraController` turns with the right stick (for at most the `FixedStepClock` catch-up time per frame), A jumps, X picks up, the right bumper or trigger throws, and Start pauses. In the standalone game's menus ImGui's gamepad navigation is on (D-pad or left stick moves, A activates, B goes back); it is off while playing, and the HUD ignores navigation. ImGui's own GLFW gamepad polling must never run: in imgui-java (still in 1.92.7.1) it frees memory the JVM owns and crashes the process. `GuiSystem` therefore sets the `NavEnableGamepad` flag only after the platform backend's frame start and `GuiSystem.feedGamepad` forwards the gamepad itself. A jump button still held when a menu closes is ignored until released.
 
-`./gradlew packageApp` exports a game project (`-PgameProject`, by default the sample), places it beside the libraries and runs `jpackage`, giving an app image with its own runtime in `build/jpackage`. The launcher sets `kge.packagedProject`, which `LaunchSettings` treats as `--project` in game mode. jpackage cannot cross-compile, so each platform's image is built on that platform; CI publishes nothing.
+`./gradlew packageApp`, from the Gradle plugin, exports a game project (`-PgameProject`, by default the build's game directory) with the build's own main class, so a game's behaviors are known, places it beside the libraries and runs `jpackage`, giving an app image with its own runtime in `build/jpackage`. The launcher sets `kge.packagedProject`, which `LaunchSettings` treats as `--project` in game mode. jpackage cannot cross-compile, so each platform's image is built on that platform; CI publishes nothing.
 
 ## Audio
 

@@ -17,6 +17,16 @@ object ProjectExports {
     private const val REFERENCE_PREFIX = "asset:"
     private const val LAUNCH_FILE = "game.properties"
     private const val INSTRUCTIONS_FILE = "PLAY.txt"
+    private val INSTRUCTIONS =
+        """
+        Run these in the repository that exported this game, the engine or a game's own (Windows: gradlew.bat).
+
+        Play:                              ./gradlew play -PgameProject=<export folder>
+        Open in the editor:                ./gradlew editor -PgameProject=<export folder>
+        Package for players without a JDK: ./gradlew packageApp -PgameProject=<export folder>
+
+        Restart returns to the last reached checkpoint and resets puzzle objects.
+        """.trimIndent() + "\n"
 
     /** Lists every missing asset, prefab, object target, or objective target in any level. */
     fun validate(project: Project): List<String> = Validator(project).apply { levels() }.issues.distinct()
@@ -176,12 +186,7 @@ object ProjectExports {
             files.forEach(::copy)
             ProjectFiles.write(staging, project.file.copy(assets = included))
             Files.writeString(staging.resolve(LAUNCH_FILE), "mode=game\n")
-            Files.writeString(
-                staging.resolve(INSTRUCTIONS_FILE),
-                "Open in the installed editor: bin/kt-game-forge --editor --project=<export folder>\n" +
-                    "Play with the installed game: bin/kt-game-forge --game --project=<export folder>\n" +
-                    "Restart returns to the last reached checkpoint and resets puzzle objects.\n",
-            )
+            Files.writeString(staging.resolve(INSTRUCTIONS_FILE), INSTRUCTIONS)
             Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE)
             return target
         } catch (error: Exception) {

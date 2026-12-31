@@ -11,6 +11,15 @@ Linux, AMD Ryzen 7 5800X3D, AMD Radeon RX 9070 XT, RADV/radeonsi (Mesa 26.3.3), 
 - Vulkan and OpenGL screenshots of sample level 2 differ by a mean of 0.26 of 255 outside the HUD.
 - Mean GPU scene time at 1280×720: Vulkan 0.121 ms (4x: 0.139 ms), OpenGL 0.114 ms (4x: 0.116 ms).
 
+## Game repository and packaging (December 31, 2026)
+
+Same machine, with the game repository `my-game` next to the engine.
+
+- `./gradlew build` passes in the engine and in `my-game`.
+- In `my-game`, `editor`, `play` and the app from `packageApp` render 60 frames with `--smoke-test` and exit cleanly. A project exported there plays with `play -PgameProject=<folder>`.
+- In the engine, `play`, `playSample` and `gameplaySmokeTest` pass and `packageApp` builds.
+- A copy of `my-game` with another name and `engineDirectory` set builds its package.
+
 ## Feature matrix
 
 OpenGL (`--legacy`) is frozen; new rendering features go into Vulkan only.

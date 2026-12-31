@@ -19,7 +19,7 @@ Use **New Project** in Scene Hierarchy to create a folder with `project.json`, `
 
 Open a relocated project with `--project=/absolute/path/to/project-folder` from an installed distribution, or use Open Project in the editor. `--scene` can override the project's startup scene. Project scenes store `asset:<UUID>` references; bundled classpath paths also work. Save the scene after inserting assets. The project folder contains the files needed to move and reopen it.
 
-Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, sounds, prefab files, and model dependencies. Export copies every level and their required catalog assets and model dependencies to a new folder, with `PLAY.txt` launch instructions. The command-line equivalent is `bin/kt-game-forge --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
+Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, sounds, prefab files, and model dependencies. Export copies every level and their required catalog assets and model dependencies to a new folder, with `PLAY.txt` instructions for playing, editing and packaging it from the repository that exported it. The command-line equivalent is `bin/kt-game-forge --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
@@ -73,7 +73,7 @@ A project can turn gamepad support off under **File → Project settings**. Othe
 
 ## Native package
 
-`./gradlew packageApp` builds `build/jpackage/kt-game-forge`, a folder with the game, its own Java runtime and the sample project; players need no JDK. Start it with `bin/kt-game-forge` on Linux (`kt-game-forge.exe` on Windows, `kt-game-forge.app` on macOS). `-PgameProject=<folder>` packages another project. Build each platform's package on that platform. Only the Linux package has been run. The macOS package does not include a Vulkan loader, so it needs one installed (for example from the Vulkan SDK); the Windows launcher has no console, so a startup error is not shown.
+`./gradlew packageApp` builds `build/jpackage/kt-game-forge`, a folder with the game, its own Java runtime and the sample project; players need no JDK. In a game repository it packages that game and its code under the repository's name. Start it with `bin/kt-game-forge` on Linux (`kt-game-forge.exe` on Windows, `kt-game-forge.app` on macOS). `-PgameProject=<folder>` packages another project. Build each platform's package on that platform. Only the Linux package has been run. The macOS package does not include a Vulkan loader, so it needs one installed (for example from the Vulkan SDK); the Windows launcher has no console, so a startup error is not shown.
 
 ## Levels and saved progress
 

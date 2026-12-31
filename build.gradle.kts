@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktlint)
     application
+    // JVM flags and the editor, play and packageApp tasks, shared with game repositories.
+    id("io.github.guenzelsen.kt-game-forge")
 }
 
 // A game that includes this build depends on modules by these coordinates.
@@ -90,17 +92,16 @@ tasks.test {
 
 application {
     mainClass.set("io.github.guenzelsen.ktGameForge.core.MainKt")
-    // LWJGL and imgui load native libraries, which a later JDK blocks without this flag.
-    applicationDefaultJvmArgs =
-        listOfNotNull(
-            "--enable-native-access=ALL-UNNAMED",
-            "-XstartOnFirstThread".takeIf { System.getProperty("os.name").startsWith("Mac") },
-        )
 }
 
-// Opt in to a locally installed validation-layer manifest for Vulkan desktop checks.
-tasks.named<JavaExec>("run") {
-    providers.gradleProperty("vulkanValidationLayerPath").orNull?.let { environment("VK_LAYER_PATH", it) }
+// The engine's own editor, play and packageApp tasks use the sample game.
+ktGameForge {
+    gameDirectory.set(layout.projectDirectory.dir("samples/linked-rooms"))
+}
+
+// The plugin is an included build, which the engine's checks do not reach by themselves.
+listOf("check", "ktlintCheck", "ktlintFormat").forEach { taskName ->
+    tasks.named(taskName) { dependsOn(gradle.includedBuild("build-logic").task(":$taskName")) }
 }
 
 // Convenience launchers for the sample game and the diagnostics; each forwards fixed arguments to the application.
@@ -120,7 +121,6 @@ fun registerLaunch(
     mainClass.set(application.mainClass)
     jvmArgs(application.applicationDefaultJvmArgs.toList())
     args(*launchArgs)
-    providers.gradleProperty("vulkanValidationLayerPath").orNull?.let { environment("VK_LAYER_PATH", it) }
 }
 
 registerLaunch("playSample", "Starts the sample puzzle game (samples/linked-rooms).", "--game", "--project=$sampleProject")
@@ -161,90 +161,4 @@ tasks.register<JavaExec>("generateSample") {
             .asFile.path,
     )
     dependsOn("testClasses")
-}
-
-// Native app image for this platform, with its own Java runtime and one game project (-PgameProject=<folder>).
-val packageName = "kt-game-forge"
-val packageDirectory = layout.buildDirectory.dir("package")
-val gameProject =
-    providers
-        .gradleProperty("gameProject")
-        .map {
-            layout.projectDirectory
-                .dir(it)
-                .asFile.path
-        }.orElse(sampleProject)
-
-val exportPackagedGame =
-    tasks.register<JavaExec>("exportPackagedGame") {
-        description = "Exports the game project that packageApp bundles."
-        classpath = sourceSets["main"].runtimeClasspath
-        mainClass.set(application.mainClass)
-        val destination = packageDirectory.map { it.dir("game") }
-        val source = gameProject
-        argumentProviders.add(
-            CommandLineArgumentProvider {
-                listOf("--project=${source.get()}", "--export-project=${destination.get().asFile.path}")
-            },
-        )
-        // The export refuses an existing folder.
-        doFirst {
-            destination.get().asFile.deleteRecursively()
-            packageDirectory.get().asFile.mkdirs()
-        }
-    }
-
-val stagePackage =
-    tasks.register<Sync>("stagePackage") {
-        description = "Collects the libraries and the exported game for packageApp."
-        from(tasks.installDist.map { it.destinationDir.resolve("lib") })
-        from(exportPackagedGame.map { packageDirectory.get().dir("game") }) { into("game") }
-        into(packageDirectory.map { it.dir("input") })
-    }
-
-tasks.register<Exec>("packageApp") {
-    group = "distribution"
-    description = "Builds a self-contained app image in build/jpackage with jpackage."
-    dependsOn(stagePackage)
-    val output = layout.buildDirectory.dir("jpackage")
-    val windows = System.getProperty("os.name").startsWith("Windows")
-    val jpackage =
-        javaToolchains
-            .launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
-            .map {
-                it.metadata.installationPath
-                    .file(if (windows) "bin/jpackage.exe" else "bin/jpackage")
-                    .asFile.path
-            }
-    val input = packageDirectory.map { it.dir("input") }
-    val mainJar = tasks.jar.flatMap { it.archiveFileName }
-    val javaOptions = application.applicationDefaultJvmArgs + "-Dkge.packagedProject=\$APPDIR/game"
-    val mainClassName = application.mainClass
-    // Replaced with the toolchain's jpackage just before running.
-    executable = "jpackage"
-    argumentProviders.add(
-        CommandLineArgumentProvider {
-            listOf(
-                "--type",
-                "app-image",
-                "--name",
-                packageName,
-                "--app-version",
-                "1.0",
-                "--input",
-                input.get().asFile.path,
-                "--main-jar",
-                mainJar.get(),
-                "--main-class",
-                mainClassName.get(),
-                "--dest",
-                output.get().asFile.path,
-            ) + javaOptions.flatMap { listOf("--java-options", it) }
-        },
-    )
-    doFirst {
-        // jpackage does not overwrite an image.
-        output.get().asFile.deleteRecursively()
-        executable = jpackage.get()
-    }
 }

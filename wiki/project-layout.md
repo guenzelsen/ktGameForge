@@ -5,6 +5,7 @@ src/main/kotlin     application: only core/Main.kt
 src/test/kotlin     tests that need several systems, ArchitectureTest, sample generator
 modules/<name>      one Gradle module per engine part
 modules/runtime     frame loop, diagnostics, bundled scenes, assets and shaders
+build-logic         Gradle plugin: JVM flags, editor, play and packageApp
 samples/linked-rooms  a portable two-level project
 docs                ARCHITECTURE.md, VERIFICATION.md
 ```

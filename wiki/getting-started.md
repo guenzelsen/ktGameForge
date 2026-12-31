@@ -17,6 +17,7 @@ Run Gradle from the repository root. On Windows use `gradlew.bat`.
 
 | Task | What it does |
 | --- | --- |
+| `editor`, `play` | Opens or plays a project, the sample unless `-PgameProject=<folder>` names one |
 | `editSample` | Opens `samples/linked-rooms` in the editor |
 | `playSample` | Plays `samples/linked-rooms` as a game |
 | `test` | Runs all tests, including the architecture rules |
