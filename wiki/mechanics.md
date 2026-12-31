@@ -7,7 +7,7 @@ behind **adapters** that `core` plugs in.
 
 ```mermaid
 flowchart LR
-    core[core: Main and EngineApplication] --> systems[Systems]
+    core[core: KtGameForge and EngineApplication] --> systems[Systems]
     core --> adapters[Adapters]
     systems --> ports[Ports]
     adapters -.implement.-> ports
@@ -28,7 +28,7 @@ Phases run in this order; steps inside a phase run in registration order.
 | `BEHAVIOR` | All other component updates |
 | `POST` | Camera follows the player |
 
-`core.Simulation` is the only place that knows which systems exist.
+`core.Simulation` installs the engine's systems, then those each `GameModule` provides.
 
 ## How systems talk
 

@@ -3,7 +3,7 @@
 | Problem | What to do |
 | --- | --- |
 | Vulkan does not start | Read the error; try `--legacy` |
-| `Unknown behavior '…'` when loading a scene | Register it in `GameplayModule.register()` |
+| `Unknown behavior '…'` when loading a scene | Add it to `GameplayModule.behaviors`, or with `behavior` in `KtGameForge.run` |
 | `Component override schema does not cover …` | Add the new field to `ComponentProperties` |
 | `Unknown … setting '…'` | The key is not listed for that component type, or the file is outdated |
 | `Unsupported scene version` | The file uses an old format; there is no migration |

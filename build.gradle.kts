@@ -46,16 +46,8 @@ subprojects {
 }
 
 dependencies {
-    // The application is only the entry point; it wires the runtime library to the adapters and the sample game.
-    listOf(
-        "runtime",
-        "content",
-        "gameplay",
-        "input",
-        "render-opengl",
-        "render-vulkan",
-        "editor",
-    ).forEach { implementation(project(":$it")) }
+    // The application is only the entry point of the runtime library.
+    implementation(project(":runtime"))
 
     // The tests here span several systems, so they see the rest of the engine too.
     listOf(
@@ -69,6 +61,12 @@ dependencies {
         "physics",
         "audio",
         "controls",
+        "content",
+        "gameplay",
+        "input",
+        "render-opengl",
+        "render-vulkan",
+        "editor",
         "test-support",
     ).forEach { testImplementation(project(":$it")) }
     testImplementation(platform(libs.lwjgl.bom))

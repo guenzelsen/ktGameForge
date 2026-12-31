@@ -8,6 +8,7 @@ import io.github.guenzelsen.ktGameForge.scene.BodyTypes
 import io.github.guenzelsen.ktGameForge.scene.Collider
 import io.github.guenzelsen.ktGameForge.scene.ComponentFile
 import io.github.guenzelsen.ktGameForge.scene.ComponentTypes
+import io.github.guenzelsen.ktGameForge.scene.GameModule
 import io.github.guenzelsen.ktGameForge.scene.GameObject
 import io.github.guenzelsen.ktGameForge.scene.Scene
 import org.joml.Vector3f
@@ -26,8 +27,8 @@ object PhysicsBenchmark {
     private const val STEP_SECONDS = 1f / 60f
     private const val QUERY_ITERATIONS = 2000
 
-    /** Runs the built-in diagnostic. */
-    fun run() {
+    /** Runs the built-in diagnostic; its scene steps include the systems of [game]. */
+    fun run(game: GameModule) {
         val objects =
             (0 until OBJECT_COUNT).map { index ->
                 GameObject(null).also {
@@ -74,7 +75,7 @@ object PhysicsBenchmark {
                 broadPhase.pairChecks,
             ),
         )
-        measureQueries(objects)
+        measureQueries(objects, game)
         println(
             "Machine: ${System.getProperty(
                 "os.name",
@@ -85,7 +86,10 @@ object PhysicsBenchmark {
     }
 
     /** Times movement queries, raycasts, and whole scene steps over the same colliders plus a few moving bodies. */
-    private fun measureQueries(statics: List<GameObject>) {
+    private fun measureQueries(
+        statics: List<GameObject>,
+        game: GameModule,
+    ) {
         val scene = Scene()
         statics.forEach(scene::add)
         repeat(MOVING_BODY_COUNT) { index ->
@@ -99,7 +103,7 @@ object PhysicsBenchmark {
                 },
             )
         }
-        val simulation = Simulation(scene)
+        val simulation = Simulation(scene, game)
         val probe = AABB(Vector3f(-0.25f), Vector3f(0.25f))
         val ray = Ray(Vector3f(0f, 0.5f, -OBJECT_SPACING), Vector3f(0f, 0f, 1f))
 

@@ -84,13 +84,13 @@ class ScoreSystem(
 
 ## 4. Wire it up
 
-In `core/Simulation.kt`:
+In `GameplayModule`:
 
 ```kotlin
-val score = ScoreSystem(scene)
-// ...
-listOf(lifecycle, animation, physics, puzzle, score).forEach(scheduler::install)
+override fun systems(scene: Scene) = listOf(PuzzleSystem(scene), ScoreSystem(scene))
 ```
+
+A game outside the engine uses `KtGameForge.run(args) { system(::ScoreSystem) }` instead.
 
 A system that needs input or the camera is installed by the application instead, like
 `PlayerControlSystem` in `EngineApplication`.

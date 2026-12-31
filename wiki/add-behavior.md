@@ -46,13 +46,14 @@ class Spinner(
 
 ## 3. Register it
 
-In `GameplayModule.register()`:
+Add it to `GameplayModule.behaviors`:
 
 ```kotlin
-Components.register(BehaviorTypes.SPINNER, ::Spinner)
+BehaviorTypes.SPINNER to ::Spinner,
 ```
 
-Registration must happen before a scene loads; `main` already calls `GameplayModule.register()`.
+`KtGameForge.run` registers the module before a scene loads. A game outside the engine adds its behaviors in the
+block instead: `KtGameForge.run(args) { behavior("spinner", ::Spinner) }`.
 
 ## 4. Use it
 

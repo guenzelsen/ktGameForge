@@ -35,6 +35,7 @@ import io.github.guenzelsen.ktGameForge.persistence.ScenePersistence
 import io.github.guenzelsen.ktGameForge.persistence.UserSettings
 import io.github.guenzelsen.ktGameForge.persistence.UserSettingsStore
 import io.github.guenzelsen.ktGameForge.platform.api.WindowPort
+import io.github.guenzelsen.ktGameForge.scene.GameModule
 import io.github.guenzelsen.ktGameForge.scene.Scene
 import org.joml.Vector3f
 
@@ -49,6 +50,7 @@ class EngineApplication(
     private val gui: GuiSystem,
     private val input: InputState,
     private val graphics: GraphicsPort,
+    game: GameModule,
 ) {
     private companion object {
         const val SAMPLE_SCENE = "scenes/sample.scene.json"
@@ -57,7 +59,7 @@ class EngineApplication(
     private val preferences = EditorPreferences()
     private val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     private val scene = Scene()
-    private val simulation = Simulation(scene)
+    private val simulation = Simulation(scene, game)
     private val assets = AssetManager(graphics)
     private val audio: AudioOutput = OpenAlAudioOutput(assets::file)
     private val sceneAudio = SceneAudio(scene, audio)

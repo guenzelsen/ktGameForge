@@ -30,7 +30,7 @@ The editor's **Reload shaders** recompiles `scene.vert` and `scene.frag` while r
 
 ## Replacing a technology
 
-Implement the port and select your adapter in `core.Main`.
+Implement the port and select your adapter in `core.KtGameForge`.
 
 | Port | Existing adapters |
 | --- | --- |

@@ -7,6 +7,7 @@ import io.github.guenzelsen.ktGameForge.kernel.SystemScheduler
 import io.github.guenzelsen.ktGameForge.physics.PhysicsWorld
 import io.github.guenzelsen.ktGameForge.scene.AnimationSystem
 import io.github.guenzelsen.ktGameForge.scene.ComponentLifecycleSystem
+import io.github.guenzelsen.ktGameForge.scene.GameModule
 import io.github.guenzelsen.ktGameForge.scene.Scene
 
 /**
@@ -15,6 +16,7 @@ import io.github.guenzelsen.ktGameForge.scene.Scene
  */
 class Simulation(
     val scene: Scene,
+    game: GameModule? = null,
 ) {
     private companion object {
         const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
@@ -24,12 +26,16 @@ class Simulation(
     val lifecycle = ComponentLifecycleSystem(scene)
     val animation = AnimationSystem(scene)
     val physics = PhysicsWorld(scene)
-    val puzzle = PuzzleSystem(scene)
+    val puzzle: PuzzleSystem get() = scene.services.require<PuzzleSystem>()
 
     init {
-        GameplayModule.register()
-        // Registration order matters inside a phase: component updates resolve before the puzzle rules read them.
-        listOf(lifecycle, animation, physics, puzzle).forEach(scheduler::install)
+        // Registration order matters inside a phase: component updates resolve before the puzzle rules read them,
+        // and the game's own systems run after the built-in ones.
+        listOf(lifecycle, animation, physics).forEach(scheduler::install)
+        listOfNotNull(GameplayModule, game).forEach { module ->
+            module.register()
+            module.systems(scene).forEach(scheduler::install)
+        }
     }
 
     /** Adds a system that depends on the frontend or input, such as player controls. Phases keep the step order. */

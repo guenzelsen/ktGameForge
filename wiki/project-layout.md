@@ -28,7 +28,7 @@ All code is under the package `io.github.guenzelsen.ktGameForge`. **Package name
 | Vulkan / OpenGL | `render-vulkan` / `render-opengl` | `graphics.vulkan`, `graphics.opengl` |
 | Window, input, audio contracts | `platform-api` | `platform.api`, `input.api`, `audio.api` |
 | Frame loop, wiring the systems | `runtime` | `core`, `diagnostics` |
-| Choosing the adapters at startup | root | `core` (`Main`) |
+| Choosing the adapters at startup | `runtime` | `core` (`KtGameForge`) |
 | Test fakes | `test-support` | `testing` |
 
 ## Layering rule
