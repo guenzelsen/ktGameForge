@@ -1,10 +1,10 @@
 # Project layout
 
 ```text
-src/main/kotlin     application: core (Main, frame loop) and diagnostics
-src/main/resources  bundled scenes, models, textures, sounds, shaders, engine.properties
+src/main/kotlin     application: only core/Main.kt
 src/test/kotlin     tests that need several systems, ArchitectureTest, sample generator
 modules/<name>      one Gradle module per engine part
+modules/runtime     frame loop, diagnostics, bundled scenes, assets and shaders
 samples/linked-rooms  a portable two-level project
 docs                ARCHITECTURE.md, VERIFICATION.md
 ```
@@ -27,7 +27,8 @@ All code is under the package `io.github.guenzelsen.ktGameForge`. **Package name
 | Renderer contracts | `graphics-api` | `graphics.port`, `graphics.resource` |
 | Vulkan / OpenGL | `render-vulkan` / `render-opengl` | `graphics.vulkan`, `graphics.opengl` |
 | Window, input, audio contracts | `platform-api` | `platform.api`, `input.api`, `audio.api` |
-| Wiring everything together | root | `core` |
+| Frame loop, wiring the systems | `runtime` | `core`, `diagnostics` |
+| Choosing the adapters at startup | root | `core` (`Main`) |
 | Test fakes | `test-support` | `testing` |
 
 ## Layering rule

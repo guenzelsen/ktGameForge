@@ -1,13 +1,15 @@
 # KtGameForge
 
 A multi-module Kotlin/JVM 3D engine with a level editor, a Vulkan renderer and a small puzzle game built on it.
-This wiki explains how to work with the code.
+This wiki explains how to make a game with it and how to work with the code.
 
 ## I want to …
 
 | Goal | Page |
 | --- | --- |
 | Build and run the engine | [Getting started](getting-started.md) |
+| Build levels and a game without code | [Make a game](make-a-game.md) |
+| Wire up plates, doors and exits | [Build puzzles](puzzles.md) |
 | Find where something lives | [Project layout](project-layout.md) |
 | Understand a frame and a simulation step | [Core mechanics](mechanics.md) |
 | Make an object do something | [Add a behavior](add-behavior.md) |

@@ -2,14 +2,7 @@
 
 ## A project
 
-```text
-my-game/
-  project.json          id, title, ordered levels, asset catalog
-  assets/               imported models, textures, sounds, prefabs
-  scenes/*.scene.json   the levels
-```
-
-Create one with **New Project** in the editor.
+[Make a game](make-a-game.md) describes the project folder and the editor workflow. The formats behave as follows:
 
 - **Scenes** are versioned JSON. Components are written as `type` plus `settings`.
 - **Assets** are referenced as `asset:<UUID>`; bundled files use classpath paths such as
@@ -28,7 +21,7 @@ them. Do not close a resource from a component or a system.
 There are no migrations. If you change a format:
 
 1. Change the codec and validation (`document`).
-2. Convert the bundled files in `src/main/resources` and `samples/` in the same change.
+2. Convert the bundled files in `modules/runtime/src/main/resources` and `samples/` in the same change.
 3. Old data must fail with a clear error.
 4. Update `docs/ARCHITECTURE.md`.
 

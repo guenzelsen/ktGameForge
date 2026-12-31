@@ -11,7 +11,7 @@ class SampleSceneFormatTest {
     @Test
     fun `every shipped scene and prefab survives encode and decode and then stays stable`() {
         val documents =
-            listOf("samples/linked-rooms", "src/main/resources").flatMap { root ->
+            listOf("samples/linked-rooms", "modules/runtime/src/main/resources").flatMap { root ->
                 Files.walk(Path.of(root)).use { paths ->
                     paths.filter { it.toString().endsWith(".scene.json") || it.toString().endsWith(".prefab.json") }.toList()
                 }

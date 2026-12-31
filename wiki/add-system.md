@@ -8,8 +8,9 @@ The example counts overlaps. It has two modules: `score-api` (what others may us
 
 ## 1. Create the modules
 
-In `settings.gradle.kts` add `"score-api"` and `"score"` to `engineModules`. In the root
-`build.gradle.kts` add both to the list of `implementation(project(...))` dependencies.
+In `settings.gradle.kts` add `"score-api"` and `"score"` to `engineModules`. In
+`modules/runtime/build.gradle.kts` add both to the list of `implementation(project(...))` dependencies. Add them to the
+root `testImplementation` list too if root tests use them.
 
 `modules/score-api/build.gradle.kts`:
 

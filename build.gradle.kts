@@ -46,58 +46,36 @@ subprojects {
 }
 
 dependencies {
-    // The engine modules; only this application project sees the adapters and wires them together.
+    // The application is only the entry point; it wires the runtime library to the adapters and the sample game.
+    listOf(
+        "runtime",
+        "content",
+        "gameplay",
+        "input",
+        "render-opengl",
+        "render-vulkan",
+        "editor",
+    ).forEach { implementation(project(":$it")) }
+
+    // The tests here span several systems, so they see the rest of the engine too.
     listOf(
         "kernel",
         "math",
         "graphics-api",
         "platform-api",
-        "platform-glfw",
         "gameplay-api",
         "scene",
-        "content",
         "physics-api",
         "physics",
-        "input",
         "audio",
-        "render-opengl",
-        "render-vulkan",
         "controls",
-        "gameplay",
-        "editor",
-    ).forEach { implementation(project(":$it")) }
-    testImplementation(project(":test-support"))
-
-    // The Core LWJGL Platform
-    implementation(platform(libs.lwjgl.bom))
-
-    // The Modules
-    implementation(libs.lwjgl.core)
-    implementation(libs.lwjgl.glfw) // Window management
-    implementation(libs.lwjgl.opengl) // The Graphics API
-    implementation(libs.lwjgl.vulkan) // Experimental Vulkan backend
-    implementation(libs.lwjgl.openal) // Audio output
-    implementation(libs.lwjgl.stb)
-    implementation(libs.lwjgl.assimp)
-    implementation(libs.lwjgl.shaderc) // Runtime GLSL compilation for Vulkan shader reload
-
-    // Native Binaries
-    runtimeOnly(variantOf(libs.lwjgl.core) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.glfw) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.opengl) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.openal) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.stb) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.assimp) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.shaderc) { classifier(lwjglNatives) })
-
-    // Math Library
-    implementation(libs.joml)
-    implementation(libs.gson)
-
-    // Gui Framework
-    implementation(libs.imgui.binding)
-    implementation(libs.imgui.lwjgl3)
-    implementation(libs.imgui.app)
+        "test-support",
+    ).forEach { testImplementation(project(":$it")) }
+    testImplementation(platform(libs.lwjgl.bom))
+    testImplementation(libs.lwjgl.core)
+    testImplementation(libs.lwjgl.glfw)
+    testImplementation(libs.imgui.binding)
+    testImplementation(libs.joml)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)
@@ -158,30 +136,6 @@ registerLaunch(
 registerLaunch("physicsBenchmark", "Runs the windowless 1,000-collider physics benchmark.", "--physics-benchmark")
 registerLaunch("editorBenchmark", "Runs the windowless 520-object editor benchmark.", "--editor-benchmark")
 registerLaunch("vulkanProbe", "Runs the Vulkan device and renderer probe.", "--vulkan-probe")
-
-// A classpath catalog also works from installed distributions and JARs.
-val assetCatalog =
-    tasks.register("assetCatalog") {
-        val resources = layout.projectDirectory.dir("src/main/resources")
-        val output = layout.buildDirectory.file("generated/assets/assets.txt")
-        inputs.dir(resources)
-        outputs.file(output)
-        doLast {
-            output.get().asFile.apply {
-                parentFile.mkdirs()
-                writeText(
-                    resources.asFile
-                        .walkTopDown()
-                        .filter { it.isFile }
-                        .map {
-                            it.relativeTo(resources.asFile).invariantSeparatorsPath
-                        }.sorted()
-                        .joinToString("\n"),
-                )
-            }
-        }
-    }
-tasks.processResources { from(assetCatalog) }
 
 // Include launch instructions and verification notes with each platform's native libraries.
 distributions {

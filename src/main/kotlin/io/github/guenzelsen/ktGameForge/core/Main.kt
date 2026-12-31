@@ -15,9 +15,6 @@ import io.github.guenzelsen.ktGameForge.input.GlfwInput
 import io.github.guenzelsen.ktGameForge.persistence.ProjectExports
 import java.nio.file.Path
 
-const val WINDOW_WIDTH = 1920
-const val WINDOW_HEIGHT = 1080
-const val WINDOW_TITLE = "KtGameForge"
 private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
 private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
 private const val VULKAN_PROBE_FLAG = "--vulkan-probe"

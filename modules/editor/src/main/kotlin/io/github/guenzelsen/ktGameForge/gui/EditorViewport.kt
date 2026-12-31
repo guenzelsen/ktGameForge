@@ -51,7 +51,7 @@ class EditorViewport(
     private var colliders = false
     private var rays = false
     private var lights = false
-    private val shaderDirectory = ImString(DEFAULT_SHADER_DIRECTORY, SHADER_DIRECTORY_CAPACITY)
+    private val shaderDirectory = ImString(ShaderSourceDirectory.default(), SHADER_DIRECTORY_CAPACITY)
     private var lastRay: Ray? = null
     private var x = 0f
     private var y = 0f
@@ -446,7 +446,6 @@ class EditorViewport(
         private const val INITIAL_CAMERA_PITCH = 15f
         private const val EDITOR_CAMERA_SPEED = 10f
         private const val SHADER_DIRECTORY_CAPACITY = 512
-        private const val DEFAULT_SHADER_DIRECTORY = "src/main/resources/shaders"
         private const val MINIMUM_VIEWPORT_SIZE = 1f
         private const val MILLISECONDS_PER_SECOND = 1000f
         private const val SNAP_CONTROL_WIDTH = 90f

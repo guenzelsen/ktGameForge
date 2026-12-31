@@ -24,6 +24,7 @@
             <option value="$PROJECT_DIR$/modules/platform-glfw" />
             <option value="$PROJECT_DIR$/modules/render-opengl" />
             <option value="$PROJECT_DIR$/modules/render-vulkan" />
+            <option value="$PROJECT_DIR$/modules/runtime" />
             <option value="$PROJECT_DIR$/modules/scene" />
             <option value="$PROJECT_DIR$/modules/test-support" />
           </set>

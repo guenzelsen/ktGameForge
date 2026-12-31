@@ -20,6 +20,7 @@ val engineModules =
         "controls",
         "gameplay",
         "editor",
+        "runtime",
         "test-support",
     )
 engineModules.forEach { module ->

@@ -47,6 +47,9 @@ nav:
   - Start here:
       - Getting started: getting-started.md
       - Project layout: project-layout.md
+  - Make a game:
+      - Project and workflow: make-a-game.md
+      - Build puzzles: puzzles.md
   - How it works:
       - Core mechanics: mechanics.md
       - Content, scenes and assets: content.md

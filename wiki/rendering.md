@@ -17,7 +17,7 @@ default, so OpenGL needs no implementation.
 
 ## Vulkan shaders
 
-Sources are in `src/main/resources/shaders/vulkan`. The compiled `.spv` files are part of the repository,
+Sources are in `modules/runtime/src/main/resources/shaders/vulkan`. The compiled `.spv` files are part of the repository,
 so rebuild them after every edit:
 
 ```sh
