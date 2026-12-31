@@ -1,6 +1,8 @@
-# Kotlin graphic engine
+# KtGameForge
 
 See [Architecture](docs/ARCHITECTURE.md) for the current runtime structure, package responsibilities, data flow, and resource ownership.
+
+The [wiki](wiki/index.md) explains how to work with the engine and add code. GitLab Pages publishes it (`.gitlab-ci.yml`).
 
 The demo uses JDK 25 and a Vulkan-capable desktop for the editor. From the repository root, run:
 
@@ -17,7 +19,7 @@ Use **New Project** in Scene Hierarchy to create a folder with `project.json`, `
 
 Open a relocated project with `--project=/absolute/path/to/project-folder` from an installed distribution, or use Open Project in the editor. `--scene` can override the project's startup scene. Project scenes store `asset:<UUID>` references; bundled classpath paths also work. Save the scene after inserting assets. The project folder contains the files needed to move and reopen it.
 
-Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, sounds, prefab files, and model dependencies. Export copies every level and their required catalog assets and model dependencies to a new folder, with `PLAY.txt` launch instructions. The command-line equivalent is `bin/kotlin-game-engine --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
+Use **Validate / Export Project** in Scene Hierarchy after saving. Validation reports missing scene targets, objective doors, project assets, sounds, prefab files, and model dependencies. Export copies every level and their required catalog assets and model dependencies to a new folder, with `PLAY.txt` launch instructions. The command-line equivalent is `bin/kt-game-forge --project=/path/to/source --export-project=/path/to/new-folder`; export runs without opening a window. The destination must be new and outside the source project.
 
 To check startup, rendering, and normal resource cleanup on a desktop, run `./gradlew run --args="--smoke-test"` (or `gradlew.bat run --args="--smoke-test"` on Windows). It closes after 60 rendered frames and prints a completion message after cleanup.
 
@@ -29,13 +31,13 @@ In IntelliJ, use the Gradle `run` task to launch the engine. A generated `MainKt
 
 `graphics.port.GraphicsPort` defines frame rendering of a `RenderScene`, diagnostics, screenshots, and viewport creation. `GraphicsResourceFactory` uploads CPU `MeshData` and creates textures and skyboxes. Scene objects keep only `MeshResource`, `TextureResource`, and `SkyboxResource` references; `AssetManager` owns and closes those shared resources. `graphics.port.GuiBackend` handles ImGui frame submission. `core.Main` selects the Vulkan adapters by default for editor and game. Pass `--legacy` to use the OpenGL backend instead.
 
-The Vulkan editor uses a GLFW window without an OpenGL context, a Vulkan scene image, and a local Vulkan ImGui renderer. Launch it with `./gradlew run --args="--project=samples/linked-rooms"` or `bin/kotlin-game-engine --project=/path/to/project`. If Vulkan cannot start, the launch fails with the reason; OpenGL is used only with `--legacy`. Standalone `--game` also runs on Vulkan by default (for example `bin/kotlin-game-engine --game --project=/path/to/project`). The OpenGL backend is frozen: it keeps its current features, including directional/point lights, directional shadows, skybox, selection outline, frustum culling and shader reload, but new rendering features are added to Vulkan only. `docs/VERIFICATION.md` lists the measured differences. Vulkan shader reload reads `vulkan/scene.vert` and `vulkan/scene.frag` from the shader directory and compiles them at runtime with shaderc. `AutoCloseable` gives resource owners an explicit release method; callers close resources before the graphics device is destroyed.
+The Vulkan editor uses a GLFW window without an OpenGL context, a Vulkan scene image, and a local Vulkan ImGui renderer. Launch it with `./gradlew run --args="--project=samples/linked-rooms"` or `bin/kt-game-forge --project=/path/to/project`. If Vulkan cannot start, the launch fails with the reason; OpenGL is used only with `--legacy`. Standalone `--game` also runs on Vulkan by default (for example `bin/kt-game-forge --game --project=/path/to/project`). The OpenGL backend is frozen: it keeps its current features, including directional/point lights, directional shadows, skybox, selection outline, frustum culling and shader reload, but new rendering features are added to Vulkan only. `docs/VERIFICATION.md` lists the measured differences. Vulkan shader reload reads `vulkan/scene.vert` and `vulkan/scene.frag` from the shader directory and compiles them at runtime with shaderc. `AutoCloseable` gives resource owners an explicit release method; callers close resources before the graphics device is destroyed.
 
 The smaller `--vulkan-probe` (`graphics.vulkan.VulkanProbe`) remains available for device and renderer checks. It displays a textured, depth-tested Vulkan mesh and sampled scene image, then exercises resize and restore. Vulkan shaders are compiled from `src/main/resources/shaders/vulkan/*.vert` and `*.frag` into packaged SPIR-V with `scripts/compile-vulkan-shaders.sh` (requires `glslc`); run it after editing a Vulkan shader.
 
 ## Level editor
 
-The application starts in Edit mode with docked Hierarchy, Inspector, Assets, and Viewport panels. Drag panel tabs to rearrange them; the layout is saved in `~/.kotlin-graphic-engine/layout.ini`. Camera position and recent projects are saved in `~/.kotlin-graphic-engine/editor.json`.
+The application starts in Edit mode with docked Hierarchy, Inspector, Assets, and Viewport panels. Drag panel tabs to rearrange them; the layout is saved in `~/.kt-game-forge/layout.ini`. Camera position and recent projects are saved in `~/.kt-game-forge/editor.json`.
 
 - Create an Empty, Cube, or Floor in the hierarchy. Rename it in the Inspector, duplicate or delete it with the hierarchy buttons, and choose its Parent in the Inspector. Use the Preserve world checkbox to keep the world transform when changing Parent or dragging a hierarchy item onto another item or Scene root. Cycles, zero-scale parents, and transforms requiring shear are rejected with a visible error.
 - Click a bundled model in Assets to insert all its meshes as a hierarchy. Bundled OBJ resources remain available beside project imports. Add OBJ/MTL files under `src/main/resources/models` and rebuild only when extending the bundled catalog.
@@ -63,7 +65,7 @@ In the standalone game (`--game`) the title screen starts play, `Escape` opens t
 
 ## Settings and gamepad
 
-**Settings** on the title or pause screen sets the volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing (off, 2x, 4x, as far as the device supports) and the key bindings; `Escape` (or B) returns. Click an action and press its new key, or a mouse button for Throw. Actions sharing a key are marked. Escape and Tab are reserved. Choices are saved in `~/.kotlin-graphic-engine/settings.json`.
+**Settings** on the title or pause screen sets the volumes, mouse sensitivity, fullscreen, V-sync, anti-aliasing (off, 2x, 4x, as far as the device supports) and the key bindings; `Escape` (or B) returns. Click an action and press its new key, or a mouse button for Throw. Actions sharing a key are marked. Escape and Tab are reserved. Choices are saved in `~/.kt-game-forge/settings.json`.
 
 The command line wins over saved settings and is not saved: `--fullscreen` / `--windowed`, `--vsync` / `--no-vsync`, `--msaa=1|2|4`, `--mouse-sensitivity=0.02..0.5`, `--master-volume=`, `--effects-volume=`, `--music-volume=` (0 to 1), and `--input=` for bindings.
 
@@ -71,7 +73,7 @@ A project can turn gamepad support off under **File → Project settings**. Othe
 
 ## Native package
 
-`./gradlew packageApp` builds `build/jpackage/kotlin-game`, a folder with the game, its own Java runtime and the sample project; players need no JDK. Start it with `bin/kotlin-game` on Linux (`kotlin-game.exe` on Windows, `kotlin-game.app` on macOS). `-PgameProject=<folder>` packages another project. Build each platform's package on that platform. Only the Linux package has been run. The macOS package does not include a Vulkan loader, so it needs one installed (for example from the Vulkan SDK); the Windows launcher has no console, so a startup error is not shown.
+`./gradlew packageApp` builds `build/jpackage/kt-game-forge`, a folder with the game, its own Java runtime and the sample project; players need no JDK. Start it with `bin/kt-game-forge` on Linux (`kt-game-forge.exe` on Windows, `kt-game-forge.app` on macOS). `-PgameProject=<folder>` packages another project. Build each platform's package on that platform. Only the Linux package has been run. The macOS package does not include a Vulkan loader, so it needs one installed (for example from the Vulkan SDK); the Windows launcher has no console, so a startup error is not shown.
 
 ## Levels and saved progress
 
@@ -79,7 +81,7 @@ While the engine is in development, file formats change without backward compati
 
 A project plays its levels in order. Set the game title and the level order in the editor under **File → Project settings**; a level is any scene saved in the project's `scenes/` folder.
 
-The game saves the current level and the last checkpoint to `~/.kotlin-graphic-engine/saves/<project ID>.json`. The title screen then offers **Continue** and **New game**, and finishing the last level removes the save. Crates and other objects are not saved: the level is rebuilt from its scene, as a checkpoint restart does. The editor, smoke runs, and runs with `--scene` neither read nor write saves.
+The game saves the current level and the last checkpoint to `~/.kt-game-forge/saves/<project ID>.json`. The title screen then offers **Continue** and **New game**, and finishing the last level removes the save. Crates and other objects are not saved: the level is rebuilt from its scene, as a checkpoint restart does. The editor, smoke runs, and runs with `--scene` neither read nor write saves.
 
 For a headless 520-object edit benchmark, run `./gradlew run --args="--editor-benchmark"`.
 
@@ -89,7 +91,7 @@ For editor layout checks, add `--window=1280x720` or `--window=1920x1080` and op
 
 ## Play the linked rooms sample
 
-The distribution includes `samples/linked-rooms`. Open it with `bin/kotlin-game-engine --editor --project=/path/to/samples/linked-rooms`, or start the game with `--game --project=/path/to/samples/linked-rooms`. Level 1 has two linked room prefabs, each with an independent crate, plate, and gate, and a gold checkpoint after room 1; level 2 has three rooms with a throw over a fence, a crate stack, and a moving platform. **Restart** rebuilds the puzzle objects from the level's scene and places the player at the last checkpoint. The project uses an imported textured OBJ panel and can be exported through the editor or command line.
+The distribution includes `samples/linked-rooms`. Open it with `bin/kt-game-forge --editor --project=/path/to/samples/linked-rooms`, or start the game with `--game --project=/path/to/samples/linked-rooms`. Level 1 has two linked room prefabs, each with an independent crate, plate, and gate, and a gold checkpoint after room 1; level 2 has three rooms with a throw over a fence, a crate stack, and a moving platform. **Restart** rebuilds the puzzle objects from the level's scene and places the player at the last checkpoint. The project uses an imported textured OBJ panel and can be exported through the editor or command line.
 
 ## Play the pressure-plate demo
 
@@ -105,7 +107,7 @@ Optional `--input=/path/actions.properties` overrides `forward`, `back`, `left`,
 
 The Inspector adds/removes meshRenderer, collider, rigidBody, light, interactable, behavior and soundSource components. Colliders expose local center/half-extents and layer/mask bits. A rigid body selects static, dynamic or trigger; trigger volumes emit enter/exit events without blocking movement. MeshRenderer exposes texture, tint, specular strength, shininess and the alpha mode: **opaque**; **mask**, which cuts away pixels below the alpha cutoff, also from the shadow; or **blend**, which mixes the surface with what lies behind and casts no shadow. Opacity scales the texture alpha of masked and blended surfaces, and glTF materials set all three on import. Blended objects are sorted as a whole, so intersecting ones can look wrong. Textures are mipmapped and pixelated close up; tick **Smooth filtering** on a project texture to blend its texels instead. Imported OBJ diffuse textures resolve relative to the model, including MTL references; include their images in resources before rebuilding.
 
-Kotlin behaviors extend `KotlinBehavior` and register a factory with `Components.register` before scene loading. Hooks are `onCreate`, `onUpdate`, `onDestroy`, `onEnter` and `onExit`. Hooks run during simulation, with destruction on removal/replacement. Built-ins are pressurePlate, door, checkpoint, and exit. Set the plate's Target to a door object and set the door's travel distance. Scene Hierarchy → Scene objectives edits ordered instruction text, target doors, exit instruction, and completion text; these scene settings control the gameplay HUD. Component configuration is saved; temporary runtime state is restored through Play/Stop snapshots.
+Behaviors extend `Behavior` and register a factory with `Components.register` before scene loading. Hooks are `onCreate`, `onUpdate`, `onDestroy`, `onEnter` and `onExit`. Hooks run during simulation, with destruction on removal/replacement. Built-ins are pressurePlate, door, checkpoint, and exit. Set the plate's Target to a door object and set the door's travel distance. Scene Hierarchy → Scene objectives edits ordered instruction text, target doors, exit instruction, and completion text; these scene settings control the gameplay HUD. Component configuration is saved; temporary runtime state is restored through Play/Stop snapshots.
 
 Assets offers **Save selected prefab**, **Instantiate linked**, and **Instantiate copy**. For a portable project prefab, save its single-root JSON document under the project's `assets/` folder; it receives a catalog ID and appears as **Insert linked**. Linked instances keep stable source IDs, remap internal door/plate targets independently, and record property overrides in the scene. Select a linked object to see its overrides and use **Revert instance**, **Apply to prefab**, **Refresh linked instances**, or **Unpack**. Apply to prefab and the other instance actions participate in Undo/Redo. Source edits are refreshed when a scene reopens; missing prefab files leave the saved instance visible with a diagnostic. Source changes to a property already overridden by an instance keep the instance value. Use **Instantiate copy** for an independent copy. Reparenting a linked child requires unpacking first.
 
@@ -117,8 +119,8 @@ The viewport reports frame interval, scene physics time, actual scene draw calls
 
 ## Distributions
 
-Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`; the installed launcher is `build/install/kotlin-game-engine/bin/kotlin-game-engine`. Extract the package built for your OS, install JDK 25, and run `bin/kotlin-game-engine --game` (Windows: `bin\kotlin-game-engine.bat --game`). Models, textures, shaders, prefabs, default sounds and scenes are bundled in the JAR; the working directory may be anywhere. The CI matrix builds the packages on each platform (`build` includes `distZip` and `distTar`) but does not publish them; build the archive for your platform locally.
+Run `./gradlew build installDist`. ZIP/TAR packages are in `build/distributions`; the installed launcher is `build/install/kt-game-forge/bin/kt-game-forge`. Extract the package built for your OS, install JDK 25, and run `bin/kt-game-forge --game` (Windows: `bin\kt-game-forge.bat --game`). Models, textures, shaders, prefabs, default sounds and scenes are bundled in the JAR; the working directory may be anywhere. The CI matrix builds the packages on each platform (`build` includes `distZip` and `distTar`) but does not publish them; build the archive for your platform locally.
 
-From the installed directory, run `bin/kotlin-game-engine --smoke-test --gameplay-smoke-test --game` to verify the puzzle, restart, shader recovery, rendering and cleanup. Add `--screenshot=/absolute/path/game.png` to capture the final frame. `--physics-benchmark` runs the reproducible 1,000-collider benchmark without a window.
+From the installed directory, run `bin/kt-game-forge --smoke-test --gameplay-smoke-test --game` to verify the puzzle, restart, shader recovery, rendering and cleanup. Add `--screenshot=/absolute/path/game.png` to capture the final frame. `--physics-benchmark` runs the reproducible 1,000-collider benchmark without a window.
 
 Smoke runs report frame interval, CPU frame work, and GPU scene time as mean/p50/p95/p99/max, plus JVM heap and process RSS. `--frame-samples=N` measures N frames after the 10 warmup frames (default 50). Smoke runs disable V-sync; add `--vsync` to measure with it. `--soak-test` (editor, with `--smoke-test`) cycles Play, Stop, shader reload, and project model reimport every 120 frames; combine it with `--vulkan-resize-smoke`, which resizes the Vulkan window every 40 frames.

@@ -1,4 +1,0 @@
-package com.kotlin.game.engine.io
-
-/** Axis that a model treats as up. glTF is Y-up; some exporters write Z-up. */
-enum class UpAxis { Y, Z }

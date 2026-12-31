@@ -1,4 +1,4 @@
-rootProject.name = "kotlin-game-engine"
+rootProject.name = "kt-game-forge"
 
 // Engine modules live under modules/; the root project is the application that wires them together.
 val engineModules =

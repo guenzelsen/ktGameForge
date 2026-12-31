@@ -5,7 +5,7 @@ description: Implement or debug scene objects, transforms, collisions, gravity, 
 
 # Scene and Physics
 
-Read the relevant classes in `src/main/kotlin/com/kotlin/game/engine/{scene,math,physics,input}` before changing behavior.
+Read the relevant classes in `src/main/kotlin/io/github/guenzelsen/ktGameForge/{scene,math,physics,input}` before changing behavior.
 
 - `Scene.gameObjects` holds roots. `GameObject.addChild` links a child's `Transform.parent`; `Transform.getWorldMatrix()` composes local transforms for rendering. Keep hierarchy and cleanup behavior consistent when adding or removing objects.
 - `GameObject.getAABB()` combines mesh bounds across children using position and scale. It currently does not account for rotation. When changing collision or selection, check the intended world bounds, including nested and negative-scale objects; add focused tests for changed math.

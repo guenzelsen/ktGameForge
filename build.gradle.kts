@@ -4,7 +4,7 @@ plugins {
     application
 }
 
-group = "org.example"
+group = "io.github.guenzelsen"
 version = "1.0-SNAPSHOT"
 
 kotlin {
@@ -110,7 +110,7 @@ tasks.test {
 }
 
 application {
-    mainClass.set("com.kotlin.game.engine.core.MainKt")
+    mainClass.set("io.github.guenzelsen.ktGameForge.core.MainKt")
     // LWJGL and imgui load native libraries, which a later JDK blocks without this flag.
     applicationDefaultJvmArgs =
         listOfNotNull(
@@ -199,7 +199,7 @@ tasks.register<JavaExec>("generateSample") {
     group = "application"
     description = "Extends samples/linked-rooms with the glTF-prop rooms."
     classpath = sourceSets["test"].runtimeClasspath
-    mainClass.set("com.kotlin.game.engine.sample.SampleGenerator")
+    mainClass.set("io.github.guenzelsen.ktGameForge.sample.SampleGenerator")
     args(
         layout.projectDirectory
             .dir("samples/linked-rooms")
@@ -209,7 +209,7 @@ tasks.register<JavaExec>("generateSample") {
 }
 
 // Native app image for this platform, with its own Java runtime and one game project (-PgameProject=<folder>).
-val packageName = "kotlin-game"
+val packageName = "kt-game-forge"
 val packageDirectory = layout.buildDirectory.dir("package")
 val gameProject =
     providers
