@@ -36,10 +36,13 @@ class GuiSystem(
 
     private var layoutInitialized = false
     private var selectDefaultTabs = false
-    private val fontFile: Path?
 
     init {
         require(uiScale in MIN_UI_SCALE..MAX_UI_SCALE) { "UI scale must be between $MIN_UI_SCALE and $MAX_UI_SCALE" }
+        val font =
+            checkNotNull(SystemFont.find()) {
+                "No TrueType font found. Install Noto Sans, DejaVu Sans or Liberation Sans."
+            }
         ImGui.createContext()
         val io = ImGui.getIO()
 
@@ -47,15 +50,7 @@ class GuiSystem(
         io.addConfigFlags(ImGuiConfigFlags.DockingEnable)
 
         ImGui.styleColorsDark()
-        fontFile =
-            javaClass.getResourceAsStream("/fonts/NotoSans-Regular.ttf")?.use { font ->
-                Files
-                    .createTempFile(
-                        "kge-editor-font-",
-                        ".ttf",
-                    ).also { Files.copy(font, it, java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
-            }
-        fontFile?.let { io.fonts.addFontFromFileTTF(it.toString(), FONT_SIZE * uiScale) }
+        io.fonts.addFontFromFileTTF(font.toString(), FONT_SIZE * uiScale)
         val style = ImGui.getStyle()
         style.setWindowPadding(10f, 9f)
         style.setFramePadding(9f, 5f)
@@ -181,7 +176,6 @@ class GuiSystem(
     override fun close() {
         backend.close()
         ImGui.destroyContext()
-        fontFile?.let(Files::deleteIfExists)
     }
 
     /** Loads a user-specific layout without rebuilding the default dock tree. */

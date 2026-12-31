@@ -48,4 +48,4 @@ Limits accepted for that feature. None is planned in changesets yet.
 - **Behavior settings:** they cannot refer to objects or assets. That needs ID remapping, missing-target checks and export support.
 - **Built-in gameplay:** the puzzle rules, menus and HUD stay built in until a game needs to replace them.
 - **API stability:** there is no stable API. A game follows the engine checkout.
-- **Other users:** the engine assumes a single user. Others would need versioned publishing and a license.
+- **Other users:** decided on 2026-12-31 that the engine stays for its author only, with no license for now. Revisit when someone else wants to use it; that needs a license and versioned releases.
