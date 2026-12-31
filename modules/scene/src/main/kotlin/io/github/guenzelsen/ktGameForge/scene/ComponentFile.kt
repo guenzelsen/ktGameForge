@@ -21,6 +21,8 @@ data class ComponentFile(
     val lightKind: String = LightKinds.POINT,
     val behavior: String = BehaviorTypes.PRESSURE_PLATE,
     val target: String? = null,
+    /** Values of the settings a behavior declares, by name; a missing one has its [BehaviorSetting.default]. */
+    val custom: Map<String, Any> = emptyMap(),
     val distance: Float = 4f,
     val travel: Float = 3f,
     val texture: String? = null,

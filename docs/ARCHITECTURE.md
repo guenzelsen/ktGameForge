@@ -77,7 +77,7 @@ Test fakes for these ports (`FakeAudioOutput`, `FakeInputState`, `InMemoryTextSt
 | `kernel` | `EngineSystem`, `SystemScheduler`, `Phase`, `EventBus`, `ServiceRegistry`, `RunState`/`RunMode`, `FixedStepClock`, `Time`. No engine dependencies. |
 | `math` | `Transform`, `AABB`, `Bounds`, `Ray`, `Camera`. |
 | `graphics.resource`, `graphics.port` | GPU resource interfaces, CPU `MeshData`, and the renderer-facing ports above. |
-| `scene` | Scene graph, `GameObject`, data components, `Component` lifecycle hooks, `ComponentLifecycleSystem`, scene/object/component file records, settings, `SceneRenderView`, `OverlapEvent`, `SimulationStats`, `GameModule` (what a game adds: behaviors and systems). |
+| `scene` | Scene graph, `GameObject`, data components, `Component` lifecycle hooks, `ComponentLifecycleSystem`, scene/object/component file records, settings, `SceneRenderView`, `OverlapEvent`, `SimulationStats`, `GameModule` (what a game adds: behaviors with their `BehaviorSetting` declarations, and systems). |
 | `io`, `data` | Assimp model loading, atomic file writes and `TextStore`, built-in geometry. |
 | `document` | Versioned scene document codec and validation (`SceneFiles`, component codec, property and reference rules). |
 | `assets` | `AssetManager` (GPU cache and model objects), `AssetSource`, project catalog and import (`Project`, `ProjectFiles`), model dependency checks. |
@@ -116,14 +116,20 @@ Test fakes for these ports (`FakeAudioOutput`, `FakeInputState`, `InMemoryTextSt
 | `:gameplay` | `gameplay` | `:scene`, `:gameplay-api`, `:platform-api`, `:physics-api`, ImGui |
 | `:editor` | `gui` | `:content`, `:scene`, `:platform-api`, `:physics-api`, ImGui, gson |
 | `:test-support` | `testing` (port fakes) | `:graphics-api`, `:platform-api`, `:content` |
-| `:runtime` | `core` (without `Main`), `diagnostics`, bundled resources and their `assets.txt` catalog | every engine module above and the LWJGL natives (`runtimeOnly`) |
+| `:runtime` | `core` (without `Main`), `diagnostics`, bundled resources and their `assets.txt` catalog | every engine module above (`:scene`, `:kernel`, `:platform-api` and `:physics-api` as `api`) and the LWJGL natives (`runtimeOnly`) |
 | root application | `core.Main`, launch tasks, distribution, packaging | `:runtime`; its tests see all modules |
 
 Unit tests live with their module (kernel, physics geometry, Vulkan internals, editor session). Tests that need several systems at once, such as simulation, gameplay, persistence, and `ArchitectureTest`, live in the root project; `ArchitectureTest` reads the imports of every module.
 
 ### Entry point and game modules
 
-`core.KtGameForge.run(args) { ... }` is the entry point of the engine (`core.Main`) and of a game. The block fills a `GameBuilder` with `behavior(name, factory)` and `system { scene -> ... }`, which become one `GameModule`. `KtGameForge` registers its behaviors before any mode (editor, game, export, benchmarks) loads a scene, and hands it to `Simulation`, which creates its systems once per scene. They stay installed across level changes and reset their runtime state through `Scene.onCleanup`. A game cannot reuse a built-in behavior name.
+`core.KtGameForge.run(args) { ... }` is the entry point of the engine (`core.Main`) and of a game. The block fills a `GameBuilder` with `behavior(name, factory, settings...)` and `system { scene -> ... }`, which become one `GameModule`. `KtGameForge` registers its behaviors before any mode (editor, game, export, benchmarks) loads a scene, and hands it to `Simulation`, which creates its systems once per scene. They stay installed across level changes and reset their runtime state through `Scene.onCleanup`. A game cannot reuse a built-in behavior name.
+
+A game lives in its own repository next to the engine checkout. Its Gradle build uses `includeBuild("../kotlin-graphic-engine")` and depends on `io.github.guenzelsen:runtime`; every module has that group. `runtime` passes on `scene`, `kernel`, `platform-api` and `physics-api` (and through them `math` and `graphics-api`) as what a game compiles against. The game takes its Kotlin version from the engine's version catalog and sets the JVM flags itself. Nothing is published, and there is no stable API.
+
+### Behavior settings
+
+A `BehaviorSetting` is plain data: name, `SettingType` (number, boolean or text) and default. `Components.register` keeps the declarations per behavior, and `Behavior.number`, `boolean` and `text` read an object's value or the default. `ComponentFile.custom` stores only values that differ from the default (numbers as `Double`), and the codec omits it when empty, so older scenes need no change. `SceneFiles` rejects undeclared names and wrong types. Prefab overrides, conflicts and refresh treat each entry as its own property (`behavior/custom/<name>`); when the instance or the source changes to another behavior, only the winning side's values apply. `ComponentInspector` draws one control per declaration, and choosing another behavior clears the values. Settings cannot refer to objects or assets.
 
 ### Adding a system
 

@@ -4,13 +4,21 @@ package io.github.guenzelsen.ktGameForge.scene
 object Components {
     private val behaviors = mutableMapOf<String, (ComponentFile) -> Behavior>()
 
-    /** Registers a behavior factory for scene loading. */
+    private val declaredSettings = mutableMapOf<String, List<BehaviorSetting>>()
+
+    /** Registers a behavior factory and the settings it declares for scene loading. */
     fun register(
         name: String,
         factory: (ComponentFile) -> Behavior,
+        settings: List<BehaviorSetting> = emptyList(),
     ) {
+        require(settings.map { it.name }.distinct().size == settings.size) { "Behavior '$name' declares a setting twice" }
         behaviors[name] = factory
+        declaredSettings[name] = settings
     }
+
+    /** The settings declared by a behavior, in declaration order. */
+    fun settings(behavior: String): List<BehaviorSetting> = declaredSettings[behavior].orEmpty()
 
     /** Returns names available to the editor. */
     fun behaviorNames(): List<String> = behaviors.keys.toList()

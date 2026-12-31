@@ -25,6 +25,7 @@ object ComponentFileCodec : JsonSerializer<ComponentFile>, JsonDeserializer<Comp
         val properties = plain.toJsonTree(src).asJsonObject
         val settings = JsonObject()
         ComponentProperties.keys(src.type).forEach { key -> settings.add(key, properties.get(key)?.deepCopy()) }
+        if (src.custom.isEmpty()) settings.remove(ComponentProperties.CUSTOM)
         return JsonObject().also {
             it.addProperty(TYPE, src.type)
             it.add(SETTINGS, settings)

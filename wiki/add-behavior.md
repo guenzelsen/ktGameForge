@@ -106,7 +106,17 @@ class SpinnerTest {
 | Read the target picked in the Inspector | `scene.find(config.target)` |
 | Run before the puzzle rules | `override val updatePhase = Phase.GAMEPLAY` |
 
-A behavior can only use settings that already exist on the behavior component (`target`, `travel`,
-`sound`). For a new one, see [Add a component or setting](add-component.md).
+## Settings
+
+A behavior declares the values each object can choose when it is registered. They appear in the Inspector:
+
+```kotlin
+behavior("spinner", ::Spinner, BehaviorSetting.number("speed", 90f))
+```
+
+Read them in the behavior with `number("speed")`, `boolean(...)` or `text(...)`. Scenes store only values that
+differ from the default. A scene that stores a setting the behavior no longer declares does not load.
+Built-in behaviors declare them in `GameplayModule.behaviorSettings`. Settings cannot refer to objects or assets;
+use `target` for one object.
 
 `Exit.kt`, `Door.kt` and `PressurePlate.kt` are good examples to read.

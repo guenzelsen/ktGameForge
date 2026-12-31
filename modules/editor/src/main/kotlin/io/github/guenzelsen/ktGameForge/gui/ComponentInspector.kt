@@ -2,9 +2,11 @@ package io.github.guenzelsen.ktGameForge.gui
 
 import imgui.ImGui
 import imgui.type.ImInt
+import imgui.type.ImString
 import io.github.guenzelsen.ktGameForge.assets.AssetManager
 import io.github.guenzelsen.ktGameForge.assets.ProjectFiles
 import io.github.guenzelsen.ktGameForge.graphics.resource.AlphaMode
+import io.github.guenzelsen.ktGameForge.scene.BehaviorSetting
 import io.github.guenzelsen.ktGameForge.scene.BehaviorTypes
 import io.github.guenzelsen.ktGameForge.scene.BodyTypes
 import io.github.guenzelsen.ktGameForge.scene.ColliderShapes
@@ -14,6 +16,7 @@ import io.github.guenzelsen.ktGameForge.scene.Components
 import io.github.guenzelsen.ktGameForge.scene.GameObject
 import io.github.guenzelsen.ktGameForge.scene.LightKinds
 import io.github.guenzelsen.ktGameForge.scene.Scene
+import io.github.guenzelsen.ktGameForge.scene.SettingType
 
 /** Draws controls for the selected object’s components. */
 class ComponentInspector(
@@ -183,7 +186,10 @@ class ComponentInspector(
                     }
                     ComponentTypes.BEHAVIOR -> {
                         if (ImGui.beginCombo("Behavior", c.behavior)) {
-                            for (name in Components.behaviorNames()) if (ImGui.selectable(name)) c = c.copy(behavior = name)
+                            for (name in Components.behaviorNames()) {
+                                // Settings belong to one behavior, so another one starts with its own defaults.
+                                if (ImGui.selectable(name) && name != c.behavior) c = c.copy(behavior = name, custom = emptyMap())
+                            }
                             ImGui.endCombo()
                         }
                         if (ImGui.beginCombo(
@@ -204,6 +210,7 @@ class ComponentInspector(
                         if (c.behavior == BehaviorTypes.DOOR || c.behavior == BehaviorTypes.EXIT) {
                             c = c.copy(sound = sounds.combo("Sound", c.sound, "Default"))
                         }
+                        c = behaviorSettings(c)
                     }
                 }
             }
@@ -238,6 +245,38 @@ class ComponentInspector(
         return changed
     }
 
+    /** Draws the settings the behavior declares; a value equal to the default is not stored. */
+    private fun behaviorSettings(config: ComponentFile): ComponentFile {
+        var custom = config.custom
+        for (setting in Components.settings(config.behavior)) {
+            val current = custom[setting.name] ?: setting.default
+            val value = settingControl(setting, current)
+            if (value != current) {
+                custom = if (value == setting.default) custom - setting.name else custom + (setting.name to value)
+            }
+        }
+        return config.copy(custom = custom)
+    }
+
+    private fun settingControl(
+        setting: BehaviorSetting,
+        current: Any,
+    ): Any {
+        // The suffix keeps a setting from sharing its ImGui ID with a built-in control of the same name.
+        val label = "${setting.name}##setting"
+        return when (setting.type) {
+            SettingType.NUMBER -> {
+                val values = floatArrayOf((current as Double).toFloat())
+                if (ImGui.dragFloat(label, values, 0.1f) && values[0].isFinite()) BehaviorSetting.stored(values[0]) else current
+            }
+            SettingType.BOOLEAN -> if (ImGui.checkbox(label, current as Boolean)) !current else current
+            SettingType.TEXT -> {
+                val input = ImString(current as String, current.toByteArray().size + TEXT_HEADROOM)
+                if (ImGui.inputText(label, input)) input.get() else current
+            }
+        }
+    }
+
     private fun alphaControls(config: ComponentFile): ComponentFile {
         var c = config
         if (ImGui.beginCombo("Alpha mode", c.alphaMode.name.lowercase())) {
@@ -252,6 +291,9 @@ class ComponentInspector(
     }
 
     companion object {
+        /** Bytes a text setting can grow by within one frame. */
+        private const val TEXT_HEADROOM = 256
+
         fun number(
             label: String,
             value: Float,

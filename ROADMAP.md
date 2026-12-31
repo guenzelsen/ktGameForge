@@ -26,7 +26,6 @@ The editor has to start from the game repository, because scene loading rejects 
 
 #### Current blockers
 
-- A behavior only has `target`, `travel` and `sound` as settings.
 - JVM flags and `packageApp` are set up only in the root build script.
 
 #### Changesets
@@ -46,16 +45,16 @@ Each item is one changeset that builds, passes `./gradlew test ktlintCheck`, kee
 
 **3. Consume it**
 
-- [ ] 6. Give all modules a group, and let `runtime` expose what a game compiles against as `api`: at least `scene`, `kernel`, `platform-api` and `physics-api`.
-- [ ] 7. Build a minimal game repository outside this one: `includeBuild`, JVM flags and an empty `Main`.
-- [ ] 8. Add a `Spinner` behavior to it; fix whatever stops it in the editor and game.
+- [x] 6. Give all modules a group, and let `runtime` expose what a game compiles against as `api`: at least `scene`, `kernel`, `platform-api` and `physics-api`.
+- [x] 7. Build a minimal game repository outside this one: `includeBuild`, JVM flags and an empty `Main`.
+- [x] 8. Add a `Spinner` behavior to it; fix whatever stops it in the editor and game.
 
 **4. Own behavior settings**
 
-- [ ] 9. Let a behavior declare its settings with name, type (number, boolean or text) and default when it registers. Keep the declaration plain data, so [annotations](#annotation-based-registration) can generate it later.
-- [ ] 10. Store the settings in `ComponentFile`, with scene loading, saving and validation against the declaration.
-- [ ] 11. Support them in prefab overrides, merged per setting.
-- [ ] 12. Show the declared settings in the Inspector, including Undo and Redo.
+- [x] 9. Let a behavior declare its settings with name, type (number, boolean or text) and default when it registers. Keep the declaration plain data, so [annotations](#annotation-based-registration) can generate it later.
+- [x] 10. Store the settings in `ComponentFile`, with scene loading, saving and validation against the declaration.
+- [x] 11. Support them in prefab overrides, merged per setting.
+- [x] 12. Show the declared settings in the Inspector, including Undo and Redo.
 
 **5. Template and packaging**
 

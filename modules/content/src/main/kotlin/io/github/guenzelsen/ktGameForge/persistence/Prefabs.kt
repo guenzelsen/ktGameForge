@@ -1,6 +1,8 @@
 package io.github.guenzelsen.ktGameForge.persistence
 
 import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import io.github.guenzelsen.ktGameForge.assets.Project
 import io.github.guenzelsen.ktGameForge.document.ComponentProperties
 import io.github.guenzelsen.ktGameForge.document.ComponentReferences
@@ -15,6 +17,7 @@ import kotlin.uuid.Uuid
 
 /** Instantiation and three-way synchronization for single-root prefabs. */
 object Prefabs {
+    private const val CUSTOM_PREFIX = "${ComponentProperties.CUSTOM}/"
     private val gson = Gson()
     private val objectProperties = listOf("name", "position", "rotation", "scale", "geometry", "texture")
 
@@ -144,11 +147,11 @@ object Prefabs {
                 if (old == null || live == null) {
                     paths += "${source.id}/components/$type"
                 } else {
-                    val oldJson = gson.toJsonTree(old).asJsonObject
-                    val liveJson = gson.toJsonTree(live).asJsonObject
-                    ComponentProperties.keys(type).forEach { key ->
-                        val aValue = if (key == "target") sourceTarget(liveJson.get(key), root) else liveJson.get(key)
-                        if (aValue != oldJson.get(key)) paths += "${source.id}/components/$type/$key"
+                    val oldValues = properties(old)
+                    val liveValues = properties(live)
+                    keys(type, oldValues, liveValues).forEach { key ->
+                        val value = if (key == "target") sourceTarget(liveValues[key], root) else liveValues[key]
+                        if (value != oldValues[key]) paths += "${source.id}/components/$type/$key"
                     }
                 }
             }
@@ -190,12 +193,12 @@ object Prefabs {
             beforeComponents.forEach { (type, oldComponent) ->
                 val liveComponent = liveComponents[type] ?: return@forEach
                 val afterComponent = afterComponents[type] ?: return@forEach
-                val oldJson = gson.toJsonTree(oldComponent).asJsonObject
-                val liveJson = gson.toJsonTree(liveComponent).asJsonObject
-                val afterJson = gson.toJsonTree(afterComponent).asJsonObject
-                ComponentProperties.keys(type).forEach { key ->
-                    val liveValue = if (key == "target") sourceTarget(liveJson.get(key), root) else liveJson.get(key)
-                    if (oldJson.get(key) != liveValue && oldJson.get(key) != afterJson.get(key) && liveValue != afterJson.get(key)) {
+                val oldValues = properties(oldComponent)
+                val liveValues = properties(liveComponent)
+                val afterValues = properties(afterComponent)
+                keys(type, oldValues, liveValues, afterValues).forEach { key ->
+                    val liveValue = if (key == "target") sourceTarget(liveValues[key], root) else liveValues[key]
+                    if (oldValues[key] != liveValue && oldValues[key] != afterValues[key] && liveValue != afterValues[key]) {
                         conflicts += "$id/components/$type/$key"
                     }
                 }
@@ -266,16 +269,7 @@ object Prefabs {
                     output += newComponent
                     return@forEach
                 }
-                val a = gson.toJsonTree(oldComponent).asJsonObject
-                val b = gson.toJsonTree(liveComponent).asJsonObject
-                val c = gson.toJsonTree(newComponent).asJsonObject
-                ComponentProperties.keys(type).forEach { key ->
-                    val currentValue = if (key == "target") sourceTarget(b.get(key), root) else b.get(key)
-                    if (currentValue != a.get(key)) {
-                        c.add(key, b.get(key)?.deepCopy())
-                    }
-                }
-                output += gson.fromJson(c, ComponentFile::class.java)
+                output += merge(root, oldComponent, liveComponent, newComponent)
             }
             currentComponents.filterKeys { it !in oldComponents && it !in nextComponents }.values.forEach(output::add)
             merged.add("components", gson.toJsonTree(output))
@@ -290,6 +284,54 @@ object Prefabs {
         val result = merge(source)
         return result
     }
+
+    /** Puts the properties the instance changed from [old] over the revised source component. */
+    private fun merge(
+        root: ObjectFile,
+        old: ComponentFile,
+        live: ComponentFile,
+        next: ComponentFile,
+    ): ComponentFile {
+        val oldValues = properties(old)
+        val liveValues = properties(live)
+        val merged = properties(next).toMutableMap()
+        // Settings belong to one behavior, so after a switch on either side only the winning side's settings apply.
+        val switched = old.behavior != live.behavior || old.behavior != next.behavior
+        keys(next.type, oldValues, liveValues, merged)
+            .filterNot { switched && it.startsWith(CUSTOM_PREFIX) }
+            .forEach { key ->
+                val liveValue = if (key == "target") sourceTarget(liveValues[key], root) else liveValues[key]
+                if (liveValue != oldValues[key]) {
+                    // A setting the instance no longer stores is back at its default.
+                    val value = liveValues[key]
+                    if (value == null) merged.remove(key) else merged[key] = value.deepCopy()
+                }
+            }
+        val json = JsonObject()
+        val custom = JsonObject()
+        merged.forEach { (key, value) ->
+            if (key.startsWith(CUSTOM_PREFIX)) custom.add(key.removePrefix(CUSTOM_PREFIX), value) else json.add(key, value)
+        }
+        json.add(ComponentProperties.CUSTOM, custom)
+        val result = gson.fromJson(json, ComponentFile::class.java)
+        return if (old.behavior != live.behavior) result.copy(custom = live.custom) else result
+    }
+
+    /** The serialized properties of a component, with each declared behavior setting as its own entry. */
+    private fun properties(component: ComponentFile): Map<String, JsonElement> {
+        val json = gson.toJsonTree(component).asJsonObject
+        val custom = json.remove(ComponentProperties.CUSTOM)?.asJsonObject
+        return json.entrySet().associate { it.key to it.value } +
+            custom?.entrySet().orEmpty().associate { CUSTOM_PREFIX + it.key to it.value }
+    }
+
+    /** The override keys of a component type, including every setting any of [values] stores. */
+    private fun keys(
+        type: String,
+        vararg values: Map<String, JsonElement>,
+    ): List<String> =
+        ComponentProperties.keys(type).filterNot { it == ComponentProperties.CUSTOM } +
+            values.flatMap { map -> map.keys.filter { it.startsWith(CUSTOM_PREFIX) } }.distinct()
 
     private fun clean(obj: ObjectFile): ObjectFile =
         obj.copy(
@@ -311,9 +353,9 @@ object Prefabs {
             }.toMap()
 
     private fun sourceTarget(
-        value: com.google.gson.JsonElement?,
+        value: JsonElement?,
         root: ObjectFile,
-    ): com.google.gson.JsonElement? {
+    ): JsonElement? {
         if (value == null || value.isJsonNull) return value
         val target = flatten(root).firstOrNull { it.id == value.asString }?.prefabSourceId ?: return value
         return gson.toJsonTree(target)

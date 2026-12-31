@@ -4,8 +4,11 @@ plugins {
     application
 }
 
-group = "io.github.guenzelsen"
-version = "1.0-SNAPSHOT"
+// A game that includes this build depends on modules by these coordinates.
+allprojects {
+    group = "io.github.guenzelsen"
+    version = "1.0-SNAPSHOT"
+}
 
 kotlin {
     jvmToolchain(25)

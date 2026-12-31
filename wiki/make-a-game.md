@@ -3,8 +3,8 @@
 A game is a **project folder**. It holds data only, so you can build levels without writing Kotlin.
 
 !!! note "Your own code"
-    A project cannot contain code. New object logic is a [behavior](add-behavior.md) inside the engine
-    repository.
+    A project cannot contain code. For your own behaviors and systems, put the project in a
+    [game repository](#your-own-code).
 
 ## Project structure
 
@@ -94,3 +94,34 @@ To give the game to players who have no JDK, build a package on the platform the
 
 The result is in `build/jpackage/kt-game-forge`. Only the Linux package has been run so far; the repository
 `README.md` lists what macOS and Windows still need.
+
+## Your own code
+
+A game with code has its own repository next to the engine checkout:
+
+```text
+my-game/
+  settings.gradle.kts     includeBuild("../kotlin-graphic-engine")
+  build.gradle.kts        implementation("io.github.guenzelsen:runtime")
+  src/main/kotlin/        Main.kt, behaviors, systems
+  game/                   project.json, assets/, scenes/
+```
+
+`Main.kt` registers what the game adds:
+
+```kotlin
+fun main(args: Array<String>) =
+    KtGameForge.run(args) {
+        behavior("spinner", ::Spinner, BehaviorSetting.number("speed", 90f))
+    }
+```
+
+The build needs the JVM flag `--enable-native-access=ALL-UNNAMED` (and `-XstartOnFirstThread` on macOS) in
+`applicationDefaultJvmArgs`. Start the editor from this repository, because scene loading rejects unknown
+behavior names:
+
+```sh
+./gradlew run --args="--editor --project=game"
+```
+
+`./gradlew packageApp` in the engine does not include the game's code yet.

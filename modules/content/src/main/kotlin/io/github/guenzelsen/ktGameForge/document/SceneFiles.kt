@@ -222,11 +222,7 @@ object SceneFiles {
                         listOf(c.range, c.distance, c.shininess).all { it.isFinite() && it > 0f },
                     ) { "Component ranges must be positive" }
                     require(listOf(c.intensity, c.specular, c.travel).all { it.isFinite() && it >= 0f }) { "Invalid component value" }
-                    if (c.type ==
-                        ComponentTypes.BEHAVIOR
-                    ) {
-                        require(Components.knownBehavior(c.behavior)) { "Unknown behavior '${c.behavior}'" }
-                    }
+                    if (c.type == ComponentTypes.BEHAVIOR) validateBehavior(c)
                     if (c.type == ComponentTypes.ANIMATOR) validateAnimator(c)
                     validateAlpha(c)
                     c.target?.let { val _ = Uuid.parse(it) }
@@ -258,6 +254,18 @@ object SceneFiles {
         file.skybox?.let { paths ->
             require(paths.size == SKYBOX_FACES) { "Skybox needs six image paths" }
             paths.forEach(::assetPath)
+        }
+    }
+
+    private fun validateBehavior(c: ComponentFile) {
+        require(Components.knownBehavior(c.behavior)) { "Unknown behavior '${c.behavior}'" }
+        // Gson leaves an explicit null in place despite the declared type.
+        @Suppress("SENSELESS_COMPARISON")
+        require(c.custom != null) { "Behavior settings must be an object" }
+        val declared = Components.settings(c.behavior).associateBy { it.name }
+        c.custom.forEach { (name, value) ->
+            val setting = requireNotNull(declared[name]) { "Behavior '${c.behavior}' has no setting '$name'" }
+            require(setting.accepts(value)) { "Setting '$name' of '${c.behavior}' needs a ${setting.type.name.lowercase()}" }
         }
     }
 

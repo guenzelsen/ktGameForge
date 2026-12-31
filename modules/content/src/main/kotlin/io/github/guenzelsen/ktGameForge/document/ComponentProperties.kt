@@ -5,6 +5,9 @@ import io.github.guenzelsen.ktGameForge.scene.ComponentTypes
 
 /** Stable serialized property names used for component overrides. Renaming one needs the shipped files converted. */
 object ComponentProperties {
+    /** The property holding a behavior's declared settings; prefabs override each of its entries separately. */
+    const val CUSTOM = "custom"
+
     private val keysByType =
         mapOf(
             ComponentTypes.MESH_RENDERER to listOf("color", "texture", "normalTexture", "specular", "shininess") +
@@ -13,7 +16,7 @@ object ComponentProperties {
             ComponentTypes.RIGID_BODY to listOf("body", "gravity"),
             ComponentTypes.LIGHT to listOf("color", "intensity", "range", "lightKind"),
             ComponentTypes.INTERACTABLE to listOf("distance"),
-            ComponentTypes.BEHAVIOR to listOf("behavior", "target", "travel", "sound"),
+            ComponentTypes.BEHAVIOR to listOf("behavior", "target", "travel", "sound", CUSTOM),
             ComponentTypes.ANIMATOR to listOf("clips", "clip", "loopMode", "speed", "autoPlay"),
             ComponentTypes.SOUND_SOURCE to listOf("sound", "volume", "range", "loop"),
         )

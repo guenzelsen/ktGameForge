@@ -4,6 +4,7 @@ Implemented features, newest first. All dates are in 2026.
 
 ## December
 
+- Games in their own repository: `includeBuild`, own behaviors and systems, and behavior settings edited in the Inspector
 - Mipmaps, MSAA (2x, 4x), and opaque, mask and blend transparency
 - Settings menu, rebindable keys, gamepad, fullscreen, V-sync, and a `jpackage` app image
 - OpenAL audio: WAV and Ogg Vorbis, positional sound, volumes, level music

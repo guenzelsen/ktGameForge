@@ -2,17 +2,16 @@
 val lwjglNatives = rootProject.extra["lwjglNatives"] as String
 
 dependencies {
+    // What a game compiles against.
+    listOf("scene", "kernel", "platform-api", "physics-api").forEach { api(project(":$it")) }
+
     // Only this library and the application see the adapters and wire them together.
     listOf(
-        "kernel",
         "math",
         "graphics-api",
-        "platform-api",
         "platform-glfw",
         "gameplay-api",
-        "scene",
         "content",
-        "physics-api",
         "physics",
         "input",
         "audio",
