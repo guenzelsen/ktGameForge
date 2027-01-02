@@ -18,8 +18,7 @@ internal class GameModuleSource(
             this@GameModuleSource.behaviors.mapTo(this) { it.className }
             this@GameModuleSource.systems.mapTo(this) { it.className }
             this@GameModuleSource.actions.mapTo(this) { it.enumName }
-        }
-            .distinct()
+        }.distinct()
             .withIndex()
             .associate { (index, name) -> name to "${identifier(name.substringAfterLast('.').replace(NOT_IDENTIFIER, ""))}_$index" }
 

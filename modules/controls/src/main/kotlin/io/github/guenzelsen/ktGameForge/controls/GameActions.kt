@@ -67,9 +67,9 @@ class GameActions(
     override fun justPressed(action: Enum<*>): Boolean = state(action).pressed
 
     override fun label(action: Enum<*>): String {
-        (val id, val gamepad) = declaration(action)
-        val key = bindings.label(id)
-        return if (input.gamepadConnected && gamepad != GamepadButton.NONE) "$key / ${gamepad.label}" else key
+        val declaration = declaration(action)
+        val key = bindings.label(declaration.id)
+        return if (input.gamepadConnected && declaration.gamepad != GamepadButton.NONE) "$key / ${declaration.gamepad.label}" else key
     }
 
     private fun isHeld(action: InputActionDeclaration): Boolean {

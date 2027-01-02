@@ -41,11 +41,12 @@ class GameProcessor(
 
         val source = GameModuleSource(game, behaviors, systems, actions)
         // Any change can affect the module, because it lists every annotated class.
-        val files = buildList {
-            behaviors.mapTo(this) { it.file }
-            systems.mapTo(this) { it.file }
-            actions.mapTo(this) { it.file }
-        }.filterNotNull().distinct()
+        val files =
+            buildList {
+                behaviors.mapTo(this) { it.file }
+                systems.mapTo(this) { it.file }
+                actions.mapTo(this) { it.file }
+            }.filterNotNull().distinct()
         val dependencies = Dependencies(aggregating = true, *files.toTypedArray())
         codeGenerator
             .createNewFile(dependencies, GameModuleSource.PACKAGE, source.className)
