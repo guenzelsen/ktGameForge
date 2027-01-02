@@ -74,6 +74,8 @@ dependencies {
         "editor",
         "test-support",
     ).forEach { testImplementation(project(":$it")) }
+    // The annotated classes in the tests become a module that KtGameForge.run finds like a game's.
+    kspTest(project(":game-processor"))
     testImplementation(platform(libs.lwjgl.bom))
     testImplementation(libs.lwjgl.core)
     testImplementation(libs.lwjgl.glfw)
@@ -97,6 +99,11 @@ application {
 // The engine's own editor, play and packageApp tasks use the sample game.
 ktGameForge {
     gameDirectory.set(layout.projectDirectory.dir("samples/linked-rooms"))
+}
+
+// KSP writes its code into source sets, which ktlint would check.
+ktlint {
+    filter { exclude { it.file.startsWith(layout.buildDirectory.get().asFile) } }
 }
 
 // The plugin is an included build, which the engine's checks do not reach by themselves.

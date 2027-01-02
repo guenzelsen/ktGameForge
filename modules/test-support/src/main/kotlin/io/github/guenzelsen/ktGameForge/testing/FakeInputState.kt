@@ -9,8 +9,8 @@ import io.github.guenzelsen.ktGameForge.math.Camera
 class FakeInputState : InputState {
     private val keys = mutableSetOf<Int>()
     private val buttons = mutableSetOf<Int>()
-    private var keysLast = setOf<Int>()
-    private var buttonsLast = setOf<Int>()
+    private val keysPressed = mutableSetOf<Int>()
+    private val buttonsPressed = mutableSetOf<Int>()
     override var isCursorLocked = true
         private set
 
@@ -38,12 +38,12 @@ class FakeInputState : InputState {
 
     override fun isGamepadJustPressed(button: GamepadButton) = gamepadEnabled && button in pad && button !in padLast
 
-    override fun justPressedKey() = keys.firstOrNull { it !in keysLast }
+    override fun justPressedKey() = keysPressed.firstOrNull()
 
-    override fun justPressedMouseButton() = buttons.firstOrNull { it !in buttonsLast }
+    override fun justPressedMouseButton() = buttonsPressed.firstOrNull()
 
     fun press(key: Int) {
-        keys.add(key)
+        if (keys.add(key)) keysPressed.add(key)
     }
 
     fun release(key: Int) {
@@ -51,12 +51,12 @@ class FakeInputState : InputState {
     }
 
     fun pressButton(button: Int) {
-        buttons.add(button)
+        if (buttons.add(button)) buttonsPressed.add(button)
     }
 
     override fun update() {
-        keysLast = keys.toSet()
-        buttonsLast = buttons.toSet()
+        keysPressed.clear()
+        buttonsPressed.clear()
         padLast = pad.toSet()
     }
 
@@ -68,7 +68,7 @@ class FakeInputState : InputState {
     override fun isKeyJustPressed(
         key: Int,
         guiCaptures: Boolean,
-    ) = !guiCaptures && key in keys && key !in keysLast
+    ) = !guiCaptures && key in keysPressed
 
     override fun isEscapeJustPressed() = isKeyJustPressed(ESCAPE_KEY, false)
 
@@ -80,7 +80,7 @@ class FakeInputState : InputState {
     override fun isMouseButtonJustPressed(
         button: Int,
         guiCaptures: Boolean,
-    ) = !guiCaptures && button in buttons && button !in buttonsLast
+    ) = !guiCaptures && button in buttonsPressed
 
     override fun isPrimaryMouseButtonJustPressed(guiCaptures: Boolean) = isMouseButtonJustPressed(PRIMARY_BUTTON, guiCaptures)
 

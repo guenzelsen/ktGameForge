@@ -2,12 +2,13 @@ package io.github.guenzelsen.ktGameForge.core
 
 import io.github.guenzelsen.ktGameForge.audio.api.AudioOutput
 import io.github.guenzelsen.ktGameForge.audio.api.VolumeGroup
-import io.github.guenzelsen.ktGameForge.controls.InputActionNames
 import io.github.guenzelsen.ktGameForge.controls.InputActions
 import io.github.guenzelsen.ktGameForge.gameplay.BindingRow
 import io.github.guenzelsen.ktGameForge.gameplay.SettingsMenuActions
 import io.github.guenzelsen.ktGameForge.gameplay.SettingsMenuState
 import io.github.guenzelsen.ktGameForge.graphics.port.AntiAliasing
+import io.github.guenzelsen.ktGameForge.input.api.InputActionDeclaration
+import io.github.guenzelsen.ktGameForge.input.api.InputDevice
 import io.github.guenzelsen.ktGameForge.input.api.InputState
 import io.github.guenzelsen.ktGameForge.math.Camera
 import io.github.guenzelsen.ktGameForge.persistence.UserSettings
@@ -30,21 +31,8 @@ class SettingsController(
     private val antiAliasing: AntiAliasing,
     private val fullscreenAllowed: Boolean,
 ) {
-    private companion object {
-        val ACTION_NAMES =
-            mapOf(
-                InputActionNames.FORWARD to "Move forward",
-                InputActionNames.BACK to "Move back",
-                InputActionNames.LEFT to "Move left",
-                InputActionNames.RIGHT to "Move right",
-                InputActionNames.JUMP to "Jump",
-                InputActionNames.INTERACT to "Pick up / drop",
-                InputActionNames.THROW_BUTTON to "Throw",
-            )
-    }
-
     private var applied: UserSettings? = null
-    private var capturing: String? = null
+    private var capturing: InputActionDeclaration? = null
     private var locked = false
     private var rejected: String? = null
 
@@ -102,11 +90,11 @@ class SettingsController(
         if (action == null) return false
         if (cancel) {
             endCapture()
-        } else if (action == InputActionNames.THROW_BUTTON) {
+        } else if (action.device == InputDevice.MOUSE) {
             input.justPressedMouseButton()?.let { bind(action, it) }
         } else {
             input.justPressedKey()?.let { key ->
-                if (key in InputActions.RESERVED_KEYS) {
+                if (InputActions.isReserved(key)) {
                     rejected = "That key is reserved by the game."
                     endCapture()
                 } else {
@@ -137,8 +125,8 @@ class SettingsController(
             vsync = settings.vsync,
             antiAliasing = antiAliasing.sampleCount,
             sampleCounts = antiAliasing.supportedSampleCounts,
-            bindings = ACTION_NAMES.map { (action, name) -> row(action, name) },
-            capturing = capturing,
+            bindings = actions.declarations.map(::row),
+            capturing = capturing?.id,
             locked = locked,
             notice = listOfNotNull(rejected, notice).joinToString("\n").ifEmpty { null },
         )
@@ -156,33 +144,32 @@ class SettingsController(
                 antiAliasingProblem = null
                 session.change { it.copy(antiAliasing = value) }
             },
-            rebind = {
-                capturing = it
+            rebind = { id ->
+                capturing = actions.declarations.first { it.id == id }
                 rejected = null
             },
             resetBindings = {
-                ACTION_NAMES.keys.forEach(actions::releaseFileBinding)
-                session.change { it.copy(bindings = emptyMap()) }
+                val ids = actions.declarations.map { it.id }.toSet()
+                ids.forEach(actions::releaseFileBinding)
+                // The file is shared by all games, so what other games bound stays.
+                session.change { it.copy(bindings = it.bindings - ids) }
                 // Clearing already empty saved bindings changes nothing, so the ports are refreshed regardless.
                 applied = null
             },
             back = back,
         )
 
-    private fun row(
-        action: String,
-        name: String,
-    ): BindingRow {
-        val others = actions.conflicts(action).map(ACTION_NAMES::getValue)
-        return BindingRow(action, name, actions.label(action), others.joinToString().ifEmpty { null })
+    private fun row(action: InputActionDeclaration): BindingRow {
+        val others = actions.conflicts(action).joinToString { it.label }
+        return BindingRow(action.id, action.label, actions.label(action.id), others.ifEmpty { null })
     }
 
     private fun bind(
-        action: String,
+        action: InputActionDeclaration,
         code: Int,
     ) {
-        actions.releaseFileBinding(action)
-        session.change { it.copy(bindings = it.bindings + (action to code)) }
+        actions.releaseFileBinding(action.id)
+        session.change { it.copy(bindings = it.bindings + (action.id to code)) }
         applied = null
         endCapture()
     }

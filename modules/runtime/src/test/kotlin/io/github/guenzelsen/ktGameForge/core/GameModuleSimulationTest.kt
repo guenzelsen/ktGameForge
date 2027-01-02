@@ -11,6 +11,7 @@ import io.github.guenzelsen.ktGameForge.scene.Scene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 class GameModuleSimulationTest {
@@ -59,6 +60,21 @@ class GameModuleSimulationTest {
 
         assertFailsWith<IllegalArgumentException> { builder.behavior("own", ::TestBehavior) }
         assertFailsWith<IllegalArgumentException> { builder.behavior("door", ::TestBehavior) }
+    }
+
+    @Test
+    fun `several generated modules are rejected by name`() {
+        val modules = List(2) { GameBuilder().build() }
+
+        assertFailsWith<IllegalArgumentException> { GeneratedGameModule.single(modules) }
+        assertEquals(modules.first(), GeneratedGameModule.single(modules.take(1)))
+    }
+
+    @Test
+    fun `actions are idle in a simulation without a player`() {
+        val scene = Scene()
+
+        assertFalse(scene.actions.isDown(Phase.GAMEPLAY))
     }
 
     private companion object {

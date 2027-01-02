@@ -25,6 +25,7 @@ val engineModules =
         "gameplay",
         "editor",
         "runtime",
+        "game-processor",
         "test-support",
     )
 engineModules.forEach { module ->

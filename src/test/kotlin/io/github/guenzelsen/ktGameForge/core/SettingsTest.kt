@@ -4,6 +4,8 @@ import io.github.guenzelsen.ktGameForge.audio.api.VolumeGroup
 import io.github.guenzelsen.ktGameForge.controls.InputActionNames
 import io.github.guenzelsen.ktGameForge.controls.InputActions
 import io.github.guenzelsen.ktGameForge.graphics.port.AntiAliasing
+import io.github.guenzelsen.ktGameForge.input.api.InputActionDeclaration
+import io.github.guenzelsen.ktGameForge.input.api.Key
 import io.github.guenzelsen.ktGameForge.math.Camera
 import io.github.guenzelsen.ktGameForge.persistence.UserSettings
 import io.github.guenzelsen.ktGameForge.persistence.UserSettingsStore
@@ -205,6 +207,27 @@ class SettingsTest {
                 .isEmpty(),
         )
         assertNotNull(rig.controller.menuState().notice)
+    }
+
+    @Test
+    fun `a game's own action is listed, rebound and reset without touching other games`() {
+        val session = session()
+        session.change { it.copy(bindings = mapOf("other/BOOST" to GLFW_KEY_K)) }
+        val boost = InputActionDeclaration.key("test/BOOST", "Boost", Key.F)
+        val rig = Rig(session, InputActions(gameActions = listOf(boost)))
+        assertEquals("Boost", rig.row(boost.id).name)
+
+        rig.menu.rebind(boost.id)
+        rig.input.press(GLFW_KEY_S)
+        rig.frame()
+        assertEquals(GLFW_KEY_S, rig.actions.key(boost.id))
+        assertEquals("Move back", rig.row(boost.id).conflict)
+        assertEquals("Boost", rig.row(InputActionNames.BACK).conflict)
+
+        rig.menu.resetBindings()
+        rig.controller.apply()
+        assertEquals(Key.F.code, rig.actions.key(boost.id))
+        assertEquals(mapOf("other/BOOST" to GLFW_KEY_K), session.current.bindings)
     }
 
     @Test

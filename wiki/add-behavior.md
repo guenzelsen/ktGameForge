@@ -2,6 +2,10 @@
 
 A behavior is the quickest way to make an object do something. This example turns an object.
 
+!!! tip "In a game repository"
+    Mark the class with `@GameBehavior("spinner")` and it is registered. Skip steps 1 and 3, and declare
+    [settings](#settings) with `@Setting`. The steps below add a built-in behavior to the engine itself.
+
 ## 1. Name it
 
 In `modules/scene/src/main/kotlin/io/github/guenzelsen/ktGameForge/scene/BehaviorTypes.kt`:
@@ -52,8 +56,7 @@ Add it to `GameplayModule.behaviors`:
 BehaviorTypes.SPINNER to ::Spinner,
 ```
 
-`KtGameForge.run` registers the module before a scene loads. A game outside the engine adds its behaviors in the
-block instead: `KtGameForge.run(args) { behavior("spinner", ::Spinner) }`.
+`KtGameForge.run` registers the module before a scene loads.
 
 ## 4. Use it
 
@@ -101,6 +104,7 @@ class SpinnerTest {
 | Need | How |
 | --- | --- |
 | Play a sound | `scene.events.publish(SoundRequested(SoundRequest("audio/door.wav")))` |
+| React to a key or button | [Add an input action](add-input.md) |
 | Find the player | `scene.services.require<PlayerBody>()` |
 | React to touching | Override `onEnter` / `onExit`; the objects need colliders |
 | Read the target picked in the Inspector | `scene.find(config.target)` |
@@ -108,15 +112,37 @@ class SpinnerTest {
 
 ## Settings
 
-A behavior declares the values each object can choose when it is registered. They appear in the Inspector:
+A setting is a value each object can choose in the Inspector. In a game repository, mark a property:
 
 ```kotlin
-behavior("spinner", ::Spinner, BehaviorSetting.number("speed", 90f))
+@GameBehavior("spinner")
+class Spinner(
+    config: ComponentFile,
+) : Behavior(config) {
+    @Setting
+    var speed = 90f
+}
 ```
 
-Read them in the behavior with `number("speed")`, `boolean(...)` or `text(...)`. Scenes store only values that
-differ from the default. A scene that stores a setting the behavior no longer declares does not load.
-Built-in behaviors declare them in `GameplayModule.behaviorSettings`. Settings cannot refer to objects or assets;
-use `target` for one object.
+- The property is a `var` of type `Float`, `Boolean` or `String`. Its initial value is the default.
+- The object's value is set after construction, so read it in `onCreate` or later, not in an initializer.
+- The constructor also runs once without an object, to find the defaults. It must not need `config.target` or have side
+  effects; otherwise the game stops at startup and names the behavior. Use `onCreate` for that.
+- Settings of an open base class count for every behavior that extends it, also when a behavior overrides the property.
+- The property and its setter are public or `internal`. In a base class from another Gradle module they must be public.
+- Scenes store the value under the property's name. To rename the property, keep the old name with
+  `@Setting("speed")`.
+
+Scenes store only values that differ from the default. A scene that stores a setting the behavior no longer
+declares does not load. Settings cannot refer to objects or assets; use `target` for one object.
+
+Without annotations, declare settings when registering and read them with `number("speed")`, `boolean(...)` or
+`text(...)`:
+
+```kotlin
+KtGameForge.run(args) { behavior("spinner", ::Spinner, BehaviorSetting.number("speed", 90f)) }
+```
+
+Built-in behaviors declare them in `GameplayModule.behaviorSettings`.
 
 `Exit.kt`, `Door.kt` and `PressurePlate.kt` are good examples to read.

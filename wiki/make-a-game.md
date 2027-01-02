@@ -161,14 +161,22 @@ application {
 }
 ```
 
-`Main.kt` registers what the game adds:
+`Main.kt` starts the engine:
 
 ```kotlin
-fun main(args: Array<String>) =
-    KtGameForge.run(args) {
-        behavior("spinner", ::Spinner, BehaviorSetting.number("speed", 90f))
-    }
+fun main(args: Array<String>) = KtGameForge.run(args)
 ```
+
+It needs no list of your classes. The build finds them by their annotations, and mistakes such as two behaviors with
+one name fail the build:
+
+| Annotation | Marks |
+| --- | --- |
+| `@GameBehavior("name")`, `@Setting` | A [behavior](add-behavior.md) and its settings |
+| `@GameSystem(order = 10)` | A [system](add-system.md) |
+| `@GameInput`, `@Binding` | The game's [input actions](add-input.md) |
+
+Annotations work in one Gradle module of the game. `KtGameForge.run(args) { ... }` still registers things by hand.
 
 Run these in the game repository. Start the editor there, because scene loading rejects unknown behavior names.
 

@@ -7,6 +7,10 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    implementation(libs.ksp.gradle)
+}
+
 kotlin {
     jvmToolchain(25)
 }

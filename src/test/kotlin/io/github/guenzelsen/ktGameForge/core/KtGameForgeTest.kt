@@ -1,6 +1,7 @@
 package io.github.guenzelsen.ktGameForge.core
 
 import io.github.guenzelsen.ktGameForge.assets.ProjectFiles
+import io.github.guenzelsen.ktGameForge.core.annotated.AnnotatedExport
 import io.github.guenzelsen.ktGameForge.persistence.ProjectExports
 import io.github.guenzelsen.ktGameForge.scene.Behavior
 import io.github.guenzelsen.ktGameForge.scene.BehaviorTypes
@@ -23,23 +24,29 @@ class KtGameForgeTest {
     ) : Behavior(config)
 
     @Test
-    fun `export accepts a scene that names a behavior of the game`() {
+    fun `export accepts a scene that names a behavior of the game`() = assertExports(OWN_BEHAVIOR) { arguments -> KtGameForge.run(arguments) { behavior(OWN_BEHAVIOR, ::ExportedBehavior) } }
+
+    @Test
+    fun `export finds an annotated behavior without any registration`() = assertExports(AnnotatedExport.NAME) { KtGameForge.run(it) }
+
+    private fun assertExports(
+        behavior: String,
+        export: (Array<String>) -> Unit,
+    ) {
         val source = ProjectExports.export(ProjectFiles.open(Path.of(SAMPLE_PROJECT)), temporary.resolve("source"))
         val renamed =
             Files.walk(source).use { paths ->
                 paths
                     .filter { it.name.endsWith(SCENE_SUFFIX) && "\"${BehaviorTypes.MOVING_PLATFORM}\"" in it.readText() }
                     .toList()
-                    .onEach { it.writeText(it.readText().replace("\"${BehaviorTypes.MOVING_PLATFORM}\"", "\"$OWN_BEHAVIOR\"")) }
+                    .onEach { it.writeText(it.readText().replace("\"${BehaviorTypes.MOVING_PLATFORM}\"", "\"$behavior\"")) }
             }
         assertTrue(renamed.isNotEmpty())
         val target = temporary.resolve("exported")
 
-        KtGameForge.run(arrayOf("--project=$source", "--export-project=$target")) {
-            behavior(OWN_BEHAVIOR, ::ExportedBehavior)
-        }
+        export(arrayOf("--project=$source", "--export-project=$target"))
 
-        assertTrue(Files.walk(target).use { paths -> paths.anyMatch { it.name.endsWith(SCENE_SUFFIX) && OWN_BEHAVIOR in it.readText() } })
+        assertTrue(Files.walk(target).use { paths -> paths.anyMatch { it.name.endsWith(SCENE_SUFFIX) && behavior in it.readText() } })
     }
 
     private companion object {

@@ -58,7 +58,11 @@ class PlayerController(
     }
 
     /** Describes current gameplay bindings. */
-    fun controlLabels(): String = if (input.gamepadConnected) "${actions.controls()}\n$GAMEPAD_CONTROLS" else actions.controls()
+    fun controlLabels(): String {
+        if (!input.gamepadConnected) return actions.controls()
+        val gamepad = listOf(GAMEPAD_CONTROLS, actions.gamepadControls()).filter { it.isNotEmpty() }.joinToString()
+        return "${actions.controls()}\n$gamepad"
+    }
 
     /** Releases a held object after loading a scene. Movement state is reset by [teleport]. */
     fun resetSceneState() {

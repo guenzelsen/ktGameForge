@@ -1,5 +1,6 @@
 package io.github.guenzelsen.ktGameForge.scene
 
+import io.github.guenzelsen.ktGameForge.input.api.ActionInput
 import io.github.guenzelsen.ktGameForge.kernel.EventBus
 import io.github.guenzelsen.ktGameForge.kernel.ServiceRegistry
 
@@ -20,6 +21,9 @@ class Scene {
 
     /** Lets systems find each other through interfaces, for example the player body. */
     val services = ServiceRegistry()
+
+    /** The state of the game's own input actions; nothing is down when the simulation runs without a player. */
+    val actions: ActionInput get() = services.find<ActionInput>() ?: ActionInput.IDLE
 
     /** Timing and counters of the latest simulation step. */
     val stats = SimulationStats()

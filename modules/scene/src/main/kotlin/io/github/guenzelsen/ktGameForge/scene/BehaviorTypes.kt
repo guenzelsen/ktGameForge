@@ -7,4 +7,7 @@ object BehaviorTypes {
     const val EXIT = "exit"
     const val CHECKPOINT = "checkpoint"
     const val MOVING_PLATFORM = "movingPlatform"
+
+    /** Every built-in name; a game cannot reuse them. */
+    val BUILT_IN = setOf(PRESSURE_PLATE, DOOR, EXIT, CHECKPOINT, MOVING_PLATFORM)
 }

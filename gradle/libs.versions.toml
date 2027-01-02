@@ -2,6 +2,7 @@
 [versions]
 kotlin = "2.5.0"
 ktlintGradle = "15.0.1"
+ksp = "2.3.16"
 lwjgl = "3.4.3"
 joml = "1.10.9"
 imgui = "1.92.7.1"
@@ -27,6 +28,11 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 # Version comes from JUnit's own metadata.
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+# KSP: the processor API, the Gradle plugin that build-logic applies, and the runner the processor's tests use.
+ksp-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
+ksp-gradle = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
+ksp-common = { module = "com.google.devtools.ksp:symbol-processing-common-deps", version.ref = "ksp" }
+ksp-embeddable = { module = "com.google.devtools.ksp:symbol-processing-aa-embeddable", version.ref = "ksp" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

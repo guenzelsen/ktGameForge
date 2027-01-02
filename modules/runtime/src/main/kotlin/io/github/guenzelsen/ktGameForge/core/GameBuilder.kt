@@ -1,6 +1,7 @@
 package io.github.guenzelsen.ktGameForge.core
 
 import io.github.guenzelsen.ktGameForge.gameplay.GameplayModule
+import io.github.guenzelsen.ktGameForge.input.api.InputActionDeclaration
 import io.github.guenzelsen.ktGameForge.kernel.EngineSystem
 import io.github.guenzelsen.ktGameForge.scene.Behavior
 import io.github.guenzelsen.ktGameForge.scene.BehaviorSetting
@@ -12,7 +13,8 @@ import io.github.guenzelsen.ktGameForge.scene.Scene
 class GameBuilder {
     private val behaviors = LinkedHashMap<String, (ComponentFile) -> Behavior>()
     private val behaviorSettings = LinkedHashMap<String, List<BehaviorSetting>>()
-    private val systems = mutableListOf<(Scene) -> EngineSystem>()
+    private val systems = mutableListOf<(Scene) -> List<EngineSystem>>()
+    private val inputActions = LinkedHashMap<Enum<*>, InputActionDeclaration>()
 
     /**
      * Adds a behavior that scene files and the editor know as [name]. The name must not be taken yet. Each of
@@ -32,20 +34,42 @@ class GameBuilder {
 
     /** Adds a simulation system, created once for the running scene and run after the built-in systems. */
     fun system(factory: (Scene) -> EngineSystem) {
-        systems.add(factory)
+        systems.add { scene -> listOf(factory(scene)) }
     }
 
-    /** The behaviors and systems added so far. */
+    /** Adds an input action that game code reads as [action] through [Scene.actions] and the player can rebind. */
+    fun inputAction(
+        action: Enum<*>,
+        declaration: InputActionDeclaration,
+    ) {
+        require(action !in inputActions) { "Input action '${action.name}' already exists" }
+        require(inputActions.values.none { it.id == declaration.id }) { "Input action ID '${declaration.id}' already exists" }
+        inputActions[action] = declaration
+    }
+
+    /** Adds everything in [module], under the same rules as adding it piece by piece. */
+    fun include(module: GameModule) {
+        module.behaviors.forEach { (name, factory) ->
+            behavior(name, factory, *module.behaviorSettings[name].orEmpty().toTypedArray())
+        }
+        module.inputActions.forEach(::inputAction)
+        systems.add(module::systems)
+    }
+
+    /** Everything added so far. */
     fun build(): GameModule {
         val addedBehaviors = behaviors.toMap()
         val addedSettings = behaviorSettings.toMap()
         val addedSystems = systems.toList()
+        val addedInputActions = inputActions.toMap()
         return object : GameModule {
             override val behaviors = addedBehaviors
 
             override val behaviorSettings = addedSettings
 
-            override fun systems(scene: Scene) = addedSystems.map { it(scene) }
+            override val inputActions = addedInputActions
+
+            override fun systems(scene: Scene) = addedSystems.flatMap { it(scene) }
         }
     }
 }

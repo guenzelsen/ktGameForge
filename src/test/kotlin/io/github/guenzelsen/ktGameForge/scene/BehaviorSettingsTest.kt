@@ -4,6 +4,7 @@ import io.github.guenzelsen.ktGameForge.document.SceneFiles
 import io.github.guenzelsen.ktGameForge.persistence.Prefabs
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -107,6 +108,16 @@ class BehaviorSettingsTest {
 
         val own = behavior(SPEED to 5.0, name = OTHER)
         assertEquals(own, Prefabs.refresh(linked.copy(components = listOf(own)), source).components.single())
+    }
+
+    @Test
+    fun `a behavior that cannot be created without an object is named in the error`() {
+        val error =
+            assertFailsWith<IllegalArgumentException> {
+                BehaviorSetting.fromDefaults("needy", { config -> Tunable(config).also { requireNotNull(config.target) { "no target" } } }) { emptyList() }
+            }
+
+        assertContains(error.message.orEmpty(), "'needy': no target")
     }
 
     private companion object {

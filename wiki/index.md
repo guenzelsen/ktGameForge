@@ -14,6 +14,7 @@ This wiki explains how to make a game with it and how to work with the code.
 | Understand a frame and a simulation step | [Core mechanics](mechanics.md) |
 | Make an object do something | [Add a behavior](add-behavior.md) |
 | Save a new setting on objects | [Add a component or setting](add-component.md) |
+| React to a key or button | [Add an input action](add-input.md) |
 | Add a whole feature area | [Add a system or module](add-system.md) |
 | Change rendering or swap a technology | [Rendering and ports](rendering.md) |
 | Test a change | [Testing](testing.md) |

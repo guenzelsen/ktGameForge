@@ -2,4 +2,5 @@
 dependencies {
     api(project(":kernel"))
     api(project(":graphics-api"))
+    api(project(":platform-api"))
 }

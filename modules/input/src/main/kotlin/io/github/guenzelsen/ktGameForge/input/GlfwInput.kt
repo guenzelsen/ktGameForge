@@ -28,10 +28,8 @@ class GlfwInput(
     private val windowHandle: Long,
 ) : InputState,
     AutoCloseable {
-    private val keys = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
-    private val buttons = BooleanArray(GLFW.GLFW_MOUSE_BUTTON_LAST + 1)
-    private val keysLast = BooleanArray(GLFW.GLFW_KEY_LAST + 1)
-    private val buttonsLast = BooleanArray(GLFW.GLFW_MOUSE_BUTTON_LAST + 1)
+    private val keys = PressStates(GLFW.GLFW_KEY_LAST)
+    private val buttons = PressStates(GLFW.GLFW_MOUSE_BUTTON_LAST)
     private var lastMouseX = 0.0
     private var lastMouseY = 0.0
     private var firstMouse = true
@@ -69,17 +67,13 @@ class GlfwInput(
                 setCursorMode(!isCursorLocked)
             }
 
-            if (key in keys.indices) {
-                keys[key] = (action != GLFW_RELEASE)
-            }
+            keys.set(key, action != GLFW_RELEASE)
             prevKeyCallback?.invoke(window, key, scancode, action, mods)
         }
 
         prevMouseCallback = glfwSetMouseButtonCallback(windowHandle, null)
         glfwSetMouseButtonCallback(windowHandle) { window, button, action, mods ->
-            if (button in buttons.indices) {
-                buttons[button] = (action != GLFW_RELEASE)
-            }
+            buttons.set(button, action != GLFW_RELEASE)
             prevMouseCallback?.invoke(window, button, action, mods)
         }
 
@@ -129,16 +123,23 @@ class GlfwInput(
     private fun isDown(button: GamepadButton): Boolean {
         val code =
             when (button) {
+                GamepadButton.NONE -> return false
                 GamepadButton.A -> GLFW.GLFW_GAMEPAD_BUTTON_A
                 GamepadButton.B -> GLFW.GLFW_GAMEPAD_BUTTON_B
                 GamepadButton.X -> GLFW.GLFW_GAMEPAD_BUTTON_X
+                GamepadButton.Y -> GLFW.GLFW_GAMEPAD_BUTTON_Y
+                GamepadButton.BACK -> GLFW.GLFW_GAMEPAD_BUTTON_BACK
                 GamepadButton.START -> GLFW.GLFW_GAMEPAD_BUTTON_START
+                GamepadButton.LEFT_BUMPER -> GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER
                 GamepadButton.RIGHT_BUMPER -> GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER
+                GamepadButton.LEFT_STICK -> GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB
+                GamepadButton.RIGHT_STICK -> GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB
                 GamepadButton.DPAD_UP -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP
                 GamepadButton.DPAD_DOWN -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN
                 GamepadButton.DPAD_LEFT -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT
                 GamepadButton.DPAD_RIGHT -> GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT
-                // The trigger is an axis resting at -1.
+                // The triggers are axes resting at -1.
+                GamepadButton.LEFT_TRIGGER -> return padState.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) > TRIGGER_THRESHOLD
                 GamepadButton.RIGHT_TRIGGER -> return padState.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > TRIGGER_THRESHOLD
             }
         return padState.buttons(code).toInt() == GLFW_PRESS
@@ -148,14 +149,14 @@ class GlfwInput(
 
     override fun isGamepadJustPressed(button: GamepadButton): Boolean = pad.isJustPressed(button)
 
-    override fun justPressedKey(): Int? = keys.indices.firstOrNull { keys[it] && !keysLast[it] }
+    override fun justPressedKey(): Int? = keys.firstJustPressed()
 
-    override fun justPressedMouseButton(): Int? = buttons.indices.firstOrNull { buttons[it] && !buttonsLast[it] }
+    override fun justPressedMouseButton(): Int? = buttons.firstJustPressed()
 
-    /** Saves current input as the previous frame state. */
+    /** Ends the frame, so its presses are no longer new. */
     override fun update() {
-        System.arraycopy(keys, 0, keysLast, 0, keysLast.size)
-        System.arraycopy(buttons, 0, buttonsLast, 0, buttonsLast.size)
+        keys.endFrame()
+        buttons.endFrame()
         pad.endFrame()
     }
 
@@ -165,7 +166,7 @@ class GlfwInput(
         guiCaptures: Boolean,
     ): Boolean {
         if (guiCaptures) return false
-        return if (key in keys.indices) keys[key] else false
+        return keys.isDown(key)
     }
 
     /** Returns whether a key went down this frame. */
@@ -174,7 +175,7 @@ class GlfwInput(
         guiCaptures: Boolean,
     ): Boolean {
         if (guiCaptures) return false
-        return if (key in keys.indices) keys[key] && !keysLast[key] else false
+        return keys.isJustPressed(key)
     }
 
     /** Reports a new Escape key press. */
@@ -186,7 +187,7 @@ class GlfwInput(
         guiCaptures: Boolean,
     ): Boolean {
         if (guiCaptures) return false
-        return if (button in buttons.indices) buttons[button] else false
+        return buttons.isDown(button)
     }
 
     /** Returns whether a mouse button went down this frame. */
@@ -195,7 +196,7 @@ class GlfwInput(
         guiCaptures: Boolean,
     ): Boolean {
         if (guiCaptures) return false
-        return if (button in buttons.indices) buttons[button] && !buttonsLast[button] else false
+        return buttons.isJustPressed(button)
     }
 
     /** Reports a new primary mouse button press. */

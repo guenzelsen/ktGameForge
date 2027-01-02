@@ -90,9 +90,18 @@ In `GameplayModule`:
 override fun systems(scene: Scene) = listOf(PuzzleSystem(scene), ScoreSystem(scene))
 ```
 
-A game outside the engine uses `KtGameForge.run(args) { system(::ScoreSystem) }` instead.
+In a game repository, mark the class instead. No module or wiring is needed:
 
-A system that needs input or the camera is installed by the application instead, like
+```kotlin
+@GameSystem(order = 10)
+class ScoreSystem(private val scene: Scene) : EngineSystem
+```
+
+The constructor takes the `Scene` or nothing. Inside a phase, a game's systems run after the built-in ones by
+ascending `order`, and two systems cannot share one. `KtGameForge.run(args) { system(::ScoreSystem) }` also works;
+such systems run last.
+
+A system reads the game's own [input actions](add-input.md) from `scene.actions`. One that needs raw input or the camera is installed by the application instead, like
 `PlayerControlSystem` in `EngineApplication`.
 
 Other systems now use `scene.services.require<ScoreStatus>()` and depend only on `:score-api`.

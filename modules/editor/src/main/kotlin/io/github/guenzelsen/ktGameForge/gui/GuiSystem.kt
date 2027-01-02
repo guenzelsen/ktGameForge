@@ -46,7 +46,6 @@ class GuiSystem(
         ImGui.createContext()
         val io = ImGui.getIO()
 
-        io.addConfigFlags(ImGuiConfigFlags.NavEnableKeyboard)
         io.addConfigFlags(ImGuiConfigFlags.DockingEnable)
 
         ImGui.styleColorsDark()
@@ -76,6 +75,12 @@ class GuiSystem(
 
     /** Lets a gamepad move through and activate widgets, from the next frame on. */
     var gamepadNavigation = false
+
+    /**
+     * Lets the keyboard move through and activate widgets, from the next frame on. Turn it off while the keys belong to
+     * the game, or an arrow key and Space would press the editor's buttons.
+     */
+    var keyboardNavigation = true
 
     /**
      * Forwards the gamepad to ImGui; call before the new frame starts. ImGui's GLFW backend must not do this: imgui-java
@@ -119,6 +124,11 @@ class GuiSystem(
         ImGui.getIO().removeConfigFlags(ImGuiConfigFlags.NavEnableGamepad)
         backend.beginFrame()
         if (gamepadNavigation) ImGui.getIO().addConfigFlags(ImGuiConfigFlags.NavEnableGamepad)
+        if (keyboardNavigation) {
+            ImGui.getIO().addConfigFlags(ImGuiConfigFlags.NavEnableKeyboard)
+        } else {
+            ImGui.getIO().removeConfigFlags(ImGuiConfigFlags.NavEnableKeyboard)
+        }
         beforeNewFrame()
         ImGui.newFrame()
         imgui.extension.imguizmo.ImGuizmo

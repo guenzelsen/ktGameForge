@@ -20,6 +20,16 @@ Same machine, with the game repository `my-game` next to the engine.
 - In the engine, `play`, `playSample` and `gameplaySmokeTest` pass and `packageApp` builds.
 - A copy of `my-game` with another name and `engineDirectory` set builds its package.
 
+## Annotations and input actions (January 1, 2027)
+
+Same machine.
+
+- `./gradlew build` passes in the engine and in `my-game`, whose `KtGameForge.run(args)` has no block.
+- `my-game` renders 60 frames with `--smoke-test` in the editor, the game and the packaged app, and so does a copy with a system and six actions. Its system runs in the game and the packaged app.
+- A duplicate behavior name fails the build and names the file, line and other class.
+- A behavior whose constructor needs an object stops the start with a message that names it. A game in a subproject `app` runs and gets its own action IDs.
+- In the engine, `gameplaySmokeTest`, `editorSmokeTest`, `physicsBenchmark` and a `--legacy` smoke run pass.
+
 ## Feature matrix
 
 OpenGL (`--legacy`) is frozen; new rendering features go into Vulkan only.
@@ -43,7 +53,7 @@ ImGui translucency and text antialiasing blend in a different color space on the
 
 - **Platforms:** Windows and macOS (MoltenVK), including exported games and packaged app images.
 - **Editor:** hands-on gestures (gizmo drag, thumbnail clicks, import forms, prefab actions, timeline, Project settings dialog) and window minimization.
-- **Game:** a playtest by someone else; clicking through the title, pause, level and settings screens; switching fullscreen, V-sync and anti-aliasing while running; settings surviving a restart.
+- **Game:** a playtest by someone else; clicking through the title, pause, level and settings screens; rebinding and using a game's own input action; switching fullscreen, V-sync and anti-aliasing while running; settings surviving a restart.
 - **Devices:** audible output, a physical gamepad, GPUs other than the one above.
 - **Visuals:** shimmer and edge quality in motion.
 

@@ -24,6 +24,7 @@
             <option value="$PROJECT_DIR$/modules/content" />
             <option value="$PROJECT_DIR$/modules/controls" />
             <option value="$PROJECT_DIR$/modules/editor" />
+            <option value="$PROJECT_DIR$/modules/game-processor" />
             <option value="$PROJECT_DIR$/modules/gameplay" />
             <option value="$PROJECT_DIR$/modules/gameplay-api" />
             <option value="$PROJECT_DIR$/modules/graphics-api" />

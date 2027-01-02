@@ -7,6 +7,7 @@ object SettingsMenu {
     private const val SLIDER_WIDTH = 240f
     private const val BUTTON_WIDTH = 140f
     private const val KEY_COLUMN = 170f
+    private const val LABEL_GAP = 16f
     private const val PERCENT = 100f
 
     /** Draws the menu and reports changes through [actions]. */
@@ -25,7 +26,10 @@ object SettingsMenu {
         if (ImGui.checkbox("V-sync", state.vsync)) actions.setVsync(!state.vsync)
         antiAliasing(state, actions)
         ImGui.separator()
-        state.bindings.forEach { row -> binding(row, state.capturing, actions) }
+        // Games name their own actions, so a label can be longer than the built-in ones.
+        val widest = state.bindings.maxOfOrNull { ImGui.calcTextSize(it.name).x } ?: 0f
+        val keyColumn = maxOf(MenuPanel.scaled(KEY_COLUMN), widest + MenuPanel.scaled(LABEL_GAP))
+        state.bindings.forEach { row -> binding(row, keyColumn, state.capturing, actions) }
         if (ImGui.button("Reset key bindings")) actions.resetBindings()
         ImGui.separator()
         if (ImGui.button("Back", MenuPanel.scaled(BUTTON_WIDTH), 0f)) actions.back()
@@ -33,7 +37,7 @@ object SettingsMenu {
         if (state.capturing != null) ImGui.text("Press the new key or button. Escape cancels.")
         state.notice?.let {
             ImGui.separator()
-            ImGui.text(it)
+            PlainText.draw(it)
         }
     }
 
@@ -52,17 +56,18 @@ object SettingsMenu {
 
     private fun binding(
         row: BindingRow,
+        keyColumn: Float,
         capturing: String?,
         actions: SettingsMenuActions,
     ) {
         ImGui.alignTextToFramePadding()
-        ImGui.text(row.name)
-        ImGui.sameLine(MenuPanel.scaled(KEY_COLUMN))
+        PlainText.draw(row.name)
+        ImGui.sameLine(keyColumn)
         val label = if (capturing == row.action) "..." else row.key
         if (ImGui.button("$label###${row.action}", MenuPanel.scaled(BUTTON_WIDTH), 0f)) actions.rebind(row.action)
         row.conflict?.let {
             ImGui.sameLine()
-            ImGui.text("Also used by $it")
+            PlainText.draw("Also used by $it")
         }
     }
 

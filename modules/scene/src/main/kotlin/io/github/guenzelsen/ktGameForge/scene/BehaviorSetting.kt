@@ -23,6 +23,17 @@ data class BehaviorSetting(
             SettingType.TEXT -> value is String
         }
 
+    /** The value [config] stores for this number setting, or the default. */
+    fun number(config: ComponentFile): Float = (value(config) as Double).toFloat()
+
+    /** The value [config] stores for this on/off setting, or the default. */
+    fun boolean(config: ComponentFile): Boolean = value(config) as Boolean
+
+    /** The value [config] stores for this text setting, or the default. */
+    fun text(config: ComponentFile): String = value(config) as String
+
+    private fun value(config: ComponentFile): Any = config.custom[name] ?: default
+
     companion object {
         /** A number setting. */
         fun number(
@@ -41,6 +52,25 @@ data class BehaviorSetting(
             name: String,
             default: String,
         ) = BehaviorSetting(name, SettingType.TEXT, default)
+
+        /**
+         * The settings that [declare] reads from a new instance of [behavior], which belongs to no object. The code
+         * generated for annotated settings uses it to find their defaults.
+         */
+        fun <T : Behavior> fromDefaults(
+            behavior: String,
+            create: (ComponentFile) -> T,
+            declare: (T) -> List<BehaviorSetting>,
+        ): List<BehaviorSetting> =
+            try {
+                declare(create(ComponentFile(type = ComponentTypes.BEHAVIOR, behavior = behavior)))
+            } catch (error: Exception) {
+                throw IllegalArgumentException(
+                    "Could not read the setting defaults of behavior '$behavior': ${error.message}. Its constructor must work " +
+                        "without an object; use onCreate for anything that needs one",
+                    error,
+                )
+            }
 
         /** [value] as scenes store it: the shortest decimal of the float, so 0.1 does not become 0.10000000149. */
         fun stored(value: Float): Double = value.toString().toDouble()

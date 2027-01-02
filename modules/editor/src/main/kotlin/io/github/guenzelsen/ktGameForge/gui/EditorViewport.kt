@@ -102,7 +102,9 @@ class EditorViewport(
         }
         ImGui.sameLine()
         ImGui.text(session.mode.name)
-        if (ImGui.isWindowFocused() && input.isKeyJustPressed(GLFW_KEY_F) && !ImGui.getIO().wantTextInput) focusSelection()
+        // While a scene runs, F is a key of the game.
+        val shortcuts = session.mode == RunMode.EDIT && ImGui.isWindowFocused() && !ImGui.getIO().wantTextInput
+        if (shortcuts && input.isKeyJustPressed(GLFW_KEY_F)) focusSelection()
         if (ImGui.radioButton("Move", operation == Operation.TRANSLATE)) operation = Operation.TRANSLATE
         EditorControls.tooltip("Move selected objects")
         ImGui.sameLine()

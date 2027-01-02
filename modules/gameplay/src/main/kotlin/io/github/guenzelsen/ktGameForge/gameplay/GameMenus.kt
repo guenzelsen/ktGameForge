@@ -18,7 +18,7 @@ object GameMenus {
             GameScreen.PAUSED -> panel("Paused") { paused(state, actions) }
             GameScreen.LEVEL_COMPLETE ->
                 panel("Level complete") {
-                    ImGui.textWrapped(state.completionText)
+                    PlainText.drawWrapped(state.completionText)
                     notice(state)
                     ImGui.separator()
                     if (defaultButton("Next level")) actions.nextLevel()
@@ -34,7 +34,7 @@ object GameMenus {
                 }
             GameScreen.COMPLETE ->
                 panel("Complete") {
-                    ImGui.textWrapped(state.completionText)
+                    PlainText.drawWrapped(state.completionText)
                     notice(state)
                     ImGui.separator()
                     if (defaultButton("New game")) actions.newGame()
@@ -49,7 +49,7 @@ object GameMenus {
     ) {
         ImGui.textWrapped("Solve the puzzle rooms. Throw and stack crates, climb the ramps and ride the platforms.")
         ImGui.separator()
-        ImGui.textWrapped(state.controls)
+        PlainText.drawWrapped(state.controls)
         notice(state)
         ImGui.separator()
         if (state.hasSave) {
@@ -66,7 +66,7 @@ object GameMenus {
         state: GameMenuState,
         actions: GameMenuActions,
     ) {
-        ImGui.textWrapped(state.controls)
+        PlainText.drawWrapped(state.controls)
         notice(state)
         ImGui.separator()
         if (defaultButton("Resume")) actions.resume()
@@ -82,7 +82,7 @@ object GameMenus {
     private fun notice(state: GameMenuState) {
         state.notice?.let {
             ImGui.separator()
-            ImGui.textWrapped(it)
+            PlainText.drawWrapped(it)
         }
     }
 

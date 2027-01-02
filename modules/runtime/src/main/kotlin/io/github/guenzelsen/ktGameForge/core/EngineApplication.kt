@@ -8,6 +8,7 @@ import io.github.guenzelsen.ktGameForge.audio.OpenAlAudioOutput
 import io.github.guenzelsen.ktGameForge.audio.api.AudioOutput
 import io.github.guenzelsen.ktGameForge.audio.api.SoundRequested
 import io.github.guenzelsen.ktGameForge.controls.CameraController
+import io.github.guenzelsen.ktGameForge.controls.GameActions
 import io.github.guenzelsen.ktGameForge.controls.InputActions
 import io.github.guenzelsen.ktGameForge.controls.PlayerControlSystem
 import io.github.guenzelsen.ktGameForge.controls.PlayerController
@@ -24,6 +25,7 @@ import io.github.guenzelsen.ktGameForge.gameplay.api.GameplayStatus
 import io.github.guenzelsen.ktGameForge.graphics.port.GraphicsPort
 import io.github.guenzelsen.ktGameForge.gui.EditorPreferences
 import io.github.guenzelsen.ktGameForge.gui.GuiSystem
+import io.github.guenzelsen.ktGameForge.input.api.ActionInput
 import io.github.guenzelsen.ktGameForge.input.api.GamepadButton
 import io.github.guenzelsen.ktGameForge.input.api.InputState
 import io.github.guenzelsen.ktGameForge.kernel.FixedStepClock
@@ -59,12 +61,15 @@ class EngineApplication(
     private val preferences = EditorPreferences()
     private val camera = Camera(WINDOW_WIDTH, WINDOW_HEIGHT)
     private val scene = Scene()
+    private val inputActions = InputActions(settings.inputPath, game.inputActions.values)
+
+    // Registered before the simulation, whose systems may already look for it while they are created.
+    private val gameActions = GameActions(game.inputActions, inputActions, input).also { scene.services.register<ActionInput>(it) }
     private val simulation = Simulation(scene, game)
     private val assets = AssetManager(graphics)
     private val audio: AudioOutput = OpenAlAudioOutput(assets::file)
     private val sceneAudio = SceneAudio(scene, audio)
     private val cameraController = CameraController(camera, input)
-    private val inputActions = InputActions(settings.inputPath)
     private val playerController = PlayerController(camera, input, scene, inputActions)
     private val playerControl = PlayerControlSystem(playerController, input).also(simulation::install)
     private val fixedStepClock = FixedStepClock()
@@ -218,6 +223,7 @@ class EngineApplication(
         window.updateTitleWithFPS()
         smoke.beginFrame()
         gui.gamepadNavigation = settings.gameMode && !flow.running
+        gui.keyboardNavigation = !input.isCursorLocked
         gui.update(Time.deltaTime) {
             gui.feedGamepad(input)
             smoke.queueInput()
@@ -255,13 +261,18 @@ class EngineApplication(
             fixedStepClock.reset()
             previousMode = mode
         }
+        val playing = mode == RunMode.PLAY && (!settings.gameMode || flow.running)
+        gameActions.beginFrame(active = playing && input.isCursorLocked)
         if (settings.gameMode && !flow.running) {
             playerControl.enabled = false
         } else if (mode == RunMode.PLAY) {
             cameraController.update(!input.isCursorLocked, Time.deltaTime)
             playerController.handleInteraction(!input.isCursorLocked, !input.isCursorLocked)
             playerControl.enabled = true
-            fixedStepClock.advance(Time.deltaTime.toDouble(), simulation::step)
+            fixedStepClock.advance(Time.deltaTime.toDouble()) { step ->
+                gameActions.beginStep()
+                simulation.step(step)
+            }
         } else if (session.consumeStep()) {
             playerControl.enabled = false
             simulation.step(FixedStepClock.STEP_SECONDS.toFloat())

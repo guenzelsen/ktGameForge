@@ -1,44 +1,41 @@
 package io.github.guenzelsen.ktGameForge.controls
 
+import io.github.guenzelsen.ktGameForge.input.api.GamepadButton
+import io.github.guenzelsen.ktGameForge.input.api.InputActionDeclaration
+import io.github.guenzelsen.ktGameForge.input.api.InputDevice
+import io.github.guenzelsen.ktGameForge.input.api.Key
+import io.github.guenzelsen.ktGameForge.input.api.MouseButton
 import org.lwjgl.glfw.GLFW.*
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
 /**
- * Keyboard and mouse bindings. A binding from the `--input` file at [path] wins over one the player saved, which wins
- * over the default.
+ * Keyboard and mouse bindings of the built-in actions and of [gameActions]. A binding from the `--input` file at [path]
+ * wins over one the player saved, which wins over the default.
  */
 class InputActions(
     path: Path? = null,
+    gameActions: Collection<InputActionDeclaration> = emptyList(),
 ) {
     companion object {
         private const val DEFAULT_INTERACTION_DISTANCE = 4f
 
-        /** Actions bound to a key, in the order menus list them. */
-        val KEY_ACTIONS =
+        private val BUILT_IN =
             listOf(
-                InputActionNames.FORWARD,
-                InputActionNames.BACK,
-                InputActionNames.LEFT,
-                InputActionNames.RIGHT,
-                InputActionNames.JUMP,
-                InputActionNames.INTERACT,
+                InputActionDeclaration.key(InputActionNames.FORWARD, "Move forward", Key.W),
+                InputActionDeclaration.key(InputActionNames.BACK, "Move back", Key.S),
+                InputActionDeclaration.key(InputActionNames.LEFT, "Move left", Key.A),
+                InputActionDeclaration.key(InputActionNames.RIGHT, "Move right", Key.D),
+                InputActionDeclaration.key(InputActionNames.JUMP, "Jump", Key.SPACE),
+                InputActionDeclaration.key(InputActionNames.INTERACT, "Pick up / drop", Key.E),
+                InputActionDeclaration.mouse(InputActionNames.THROW_BUTTON, "Throw", MouseButton.LEFT),
             )
 
-        /** Keys the game uses itself: Escape leaves screens and Tab toggles mouse capture. */
-        val RESERVED_KEYS = setOf(GLFW_KEY_ESCAPE, GLFW_KEY_TAB)
+        private val RESERVED_CODES = Key.RESERVED.map { it.code }
 
-        private val DEFAULTS =
-            mapOf(
-                InputActionNames.FORWARD to GLFW_KEY_W,
-                InputActionNames.BACK to GLFW_KEY_S,
-                InputActionNames.LEFT to GLFW_KEY_A,
-                InputActionNames.RIGHT to GLFW_KEY_D,
-                InputActionNames.JUMP to GLFW_KEY_SPACE,
-                InputActionNames.INTERACT to GLFW_KEY_E,
-                InputActionNames.THROW_BUTTON to GLFW_MOUSE_BUTTON_1,
-            )
+        /** Whether the engine keeps the key [code] for itself. */
+        fun isReserved(code: Int) = code in RESERVED_CODES
 
         private val FUNCTION_KEY_NAMES = (GLFW_KEY_F1..GLFW_KEY_F25).associateWith { "F${it - GLFW_KEY_F1 + 1}" }
 
@@ -75,11 +72,22 @@ class InputActions(
                     GLFW_KEY_RIGHT_ALT to "Right Alt",
                 )
 
+        /** A saved binding holds no device, so a mouse button must not pass as a key when an action changed its device. */
         private fun isValid(
-            action: String,
+            action: InputActionDeclaration,
             code: Int,
-        ) = code in 0..if (action == InputActionNames.THROW_BUTTON) GLFW_MOUSE_BUTTON_LAST else GLFW_KEY_LAST
+        ) = when (action.device) {
+            InputDevice.KEYBOARD -> code in GLFW_KEY_SPACE..GLFW_KEY_LAST && !isReserved(code)
+            InputDevice.MOUSE -> code in 0..GLFW_MOUSE_BUTTON_LAST
+        }
     }
+
+    private val games = gameActions.toList()
+
+    /** Every action a player can rebind, in the order menus list them. */
+    val declarations: List<InputActionDeclaration> = BUILT_IN + games
+
+    private val byId = declarations.associateBy { it.id }
 
     private val fileBindings = mutableMapOf<String, Int>()
     private var savedBindings = emptyMap<String, Int>()
@@ -91,13 +99,14 @@ class InputActions(
     val throwButton get() = key(InputActionNames.THROW_BUTTON)
 
     init {
+        require(byId.size == declarations.size) { "Two input actions have the same ID" }
         if (path != null) {
             val properties = Properties().apply { Files.newBufferedReader(path).use { load(it) } }
-            DEFAULTS.keys.forEach { action ->
-                properties.getProperty(action)?.let {
+            declarations.forEach { action ->
+                properties.getProperty(action.id)?.let {
                     val code = it.toInt()
-                    require(isValid(action, code)) { "Invalid key for $action" }
-                    fileBindings[action] = code
+                    require(isValid(action, code)) { "Invalid key for ${action.id}" }
+                    fileBindings[action.id] = code
                 }
             }
             properties.getProperty(InputActionNames.INTERACTION_DISTANCE)?.let { interactionDistance = it.toFloat() }
@@ -107,7 +116,7 @@ class InputActions(
 
     /** Replaces the player's saved bindings; unknown actions and impossible codes are ignored. */
     fun apply(bindings: Map<String, Int>) {
-        savedBindings = bindings.filter { (action, code) -> action in DEFAULTS && isValid(action, code) }
+        savedBindings = bindings.filter { (action, code) -> byId[action]?.let { isValid(it, code) } == true }
     }
 
     /** Drops the `--input` binding of [action], so a binding chosen in the menu takes effect. */
@@ -116,22 +125,26 @@ class InputActions(
     }
 
     /** Returns the configured GLFW key or mouse button for an action. */
-    fun key(action: String) = fileBindings[action] ?: savedBindings[action] ?: DEFAULTS.getValue(action)
+    fun key(action: String) = fileBindings[action] ?: savedBindings[action] ?: byId.getValue(action).code
 
-    /** The other key actions that share the key of [action]. */
-    fun conflicts(action: String): List<String> = if (action in KEY_ACTIONS) KEY_ACTIONS.filter { it != action && key(it) == key(action) } else emptyList()
+    /** The other actions that share the key or mouse button of [action]. */
+    fun conflicts(action: InputActionDeclaration): List<InputActionDeclaration> = declarations.filter { it != action && it.device == action.device && key(it.id) == key(action.id) }
 
     /** Human-readable binding for gameplay prompts and controls. */
     fun label(action: String): String {
         val code = key(action)
-        if (action == InputActionNames.THROW_BUTTON) return "Mouse ${code + 1}"
+        if (byId.getValue(action).device == InputDevice.MOUSE) return "Mouse ${code + 1}"
         return KEY_NAMES[code] ?: glfwGetKeyName(code, 0)?.uppercase() ?: "Key $code"
     }
 
-    /** Describes current movement and interaction bindings. */
+    /** Describes the current bindings, with the game's own actions on a line below the built-in ones. */
     fun controls(): String =
         listOf(InputActionNames.FORWARD, InputActionNames.LEFT, InputActionNames.BACK, InputActionNames.RIGHT)
             .joinToString("") { label(it) } +
             " move | Mouse look | ${label(InputActionNames.JUMP)} jump | " +
-            "${label(InputActionNames.INTERACT)} pick up/drop | ${label(InputActionNames.THROW_BUTTON)} throw"
+            "${label(InputActionNames.INTERACT)} pick up/drop | ${label(InputActionNames.THROW_BUTTON)} throw" +
+            if (games.isEmpty()) "" else games.joinToString(" | ", prefix = "\n") { "${label(it.id)} ${it.label}" }
+
+    /** Describes the gamepad buttons of the game's own actions, or is empty when they use none. */
+    fun gamepadControls(): String = games.filter { it.gamepad != GamepadButton.NONE }.joinToString { "${it.gamepad.label} ${it.label}" }
 }

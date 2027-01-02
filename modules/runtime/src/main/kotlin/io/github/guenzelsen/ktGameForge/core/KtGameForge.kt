@@ -28,14 +28,19 @@ object KtGameForge {
     private const val UI_SCALE_ARGUMENT = "--ui-scale="
 
     /**
-     * Runs the editor, the game, or the tool that [args] ask for, with the behaviors and systems added in
-     * [configure]. Uses Vulkan, or OpenGL with `--legacy`.
+     * Runs the editor, the game, or the tool that [args] ask for, with what the game's annotations declare
+     * and what [configure] adds. Uses Vulkan, or OpenGL with `--legacy`.
      */
     fun run(
         args: Array<String>,
         configure: GameBuilder.() -> Unit = {},
     ) {
-        val game = GameBuilder().apply(configure).build()
+        val game =
+            GameBuilder()
+                .apply {
+                    GeneratedGameModule.find()?.let(::include)
+                    configure()
+                }.build()
         // Scene files name behaviors, so they must be registered before any mode loads or exports a scene.
         GameplayModule.register()
         game.register()

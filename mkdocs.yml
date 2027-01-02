@@ -55,6 +55,7 @@ nav:
       - Content, scenes and assets: content.md
   - Adding code:
       - Add a behavior: add-behavior.md
+      - Add an input action: add-input.md
       - Add a component or setting: add-component.md
       - Add a system or module: add-system.md
       - Rendering and ports: rendering.md

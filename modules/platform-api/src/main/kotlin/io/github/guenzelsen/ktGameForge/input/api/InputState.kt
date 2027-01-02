@@ -37,7 +37,7 @@ interface InputState {
     /** The code of a mouse button that went down this frame, or null. */
     fun justPressedMouseButton(): Int?
 
-    /** Saves current input as the previous frame state; call once per frame after reading it. */
+    /** Ends the frame, so its presses are no longer new; call once per frame after reading input. */
     fun update()
 
     /** Returns whether [key] is down. */
@@ -46,7 +46,7 @@ interface InputState {
         guiCaptures: Boolean = false,
     ): Boolean
 
-    /** Returns whether [key] went down this frame. */
+    /** Returns whether [key] went down this frame, even if it is already up again. */
     fun isKeyJustPressed(
         key: Int,
         guiCaptures: Boolean = false,
@@ -61,7 +61,7 @@ interface InputState {
         guiCaptures: Boolean = false,
     ): Boolean
 
-    /** Returns whether a mouse [button] went down this frame. */
+    /** Returns whether a mouse [button] went down this frame, even if it is already up again. */
     fun isMouseButtonJustPressed(
         button: Int,
         guiCaptures: Boolean = false,

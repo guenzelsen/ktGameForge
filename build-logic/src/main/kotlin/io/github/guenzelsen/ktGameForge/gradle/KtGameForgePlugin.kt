@@ -1,5 +1,7 @@
 package io.github.guenzelsen.ktGameForge.gradle
 
+import com.google.devtools.ksp.gradle.KspExtension
+import com.google.devtools.ksp.gradle.KspGradleSubplugin
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ApplicationPlugin
@@ -40,7 +42,20 @@ class KtGameForgePlugin : Plugin<Project> {
         registerLaunch(target, "editor", "Opens the game project in the editor.", "--editor", gameProject)
         registerLaunch(target, "play", "Starts the game.", "--game", gameProject)
         AppPackaging.register(target, extension, gameProject)
+        target.pluginManager.withPlugin(KOTLIN_PLUGIN) { registerProcessor(target) }
     }
+
+    /** Runs the engine's KSP processor over the main sources, which turns the game's annotations into a `GameModule`. */
+    private fun registerProcessor(target: Project) {
+        target.pluginManager.apply(KspGradleSubplugin::class.java)
+        target.extensions.getByType(KspExtension::class.java).arg(GAME_NAME_OPTION, gameName(target))
+        // A game gets the processor from the engine it includes; the engine's own build has it as a project.
+        val processor = target.findProject(":$PROCESSOR_MODULE") ?: "$ENGINE_GROUP:$PROCESSOR_MODULE"
+        target.dependencies.add(KSP_CONFIGURATION, processor)
+    }
+
+    /** Starts with the root project's name, because subprojects of different games are often named alike, such as `app`. */
+    private fun gameName(target: Project) = target.rootProject.name + target.path.trimEnd(':').replace(':', '-')
 
     /** `--args` on the command line adds to the mode and project given here. */
     private fun registerLaunch(
@@ -70,6 +85,13 @@ class KtGameForgePlugin : Plugin<Project> {
         )
 
     private companion object {
+        const val KOTLIN_PLUGIN = "org.jetbrains.kotlin.jvm"
+        const val KSP_CONFIGURATION = "ksp"
+        const val ENGINE_GROUP = "io.github.guenzelsen"
+        const val PROCESSOR_MODULE = "game-processor"
+
+        /** Read by the processor, which names the generated class and the saved key bindings after the game. */
+        const val GAME_NAME_OPTION = "ktGameForge.game"
         const val EXTENSION_NAME = "ktGameForge"
         const val TASK_GROUP = "game"
         const val DEFAULT_GAME_DIRECTORY = "game"
