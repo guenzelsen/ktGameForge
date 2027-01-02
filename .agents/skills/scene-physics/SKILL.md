@@ -1,16 +1,38 @@
 ---
 name: scene-physics
-description: Implement or debug scene objects, transforms, collisions, gravity, raycasts, and player interaction in this Kotlin engine. Use for behavior under scene, math, physics, or input; skip rendering-only changes.
+description: Implement or debug scene objects, transforms, components, collisions, gravity, raycasts, the character controller, and player interaction in this Kotlin engine. Use for behavior in modules/scene, math, physics, physics-api, controls, or gameplay; skip rendering-only changes.
 ---
 
 # Scene and Physics
 
-Read the relevant classes in `src/main/kotlin/io/github/guenzelsen/ktGameForge/{scene,math,physics,input}` before changing behavior.
+Read "Startup and frame flow" in `docs/ARCHITECTURE.md` first, including its character controller and physics decision sections. For a new system, follow "Adding a system" there.
 
-- `Scene.gameObjects` holds roots. `GameObject.addChild` links a child's `Transform.parent`; `Transform.getWorldMatrix()` composes local transforms for rendering. Keep hierarchy and cleanup behavior consistent when adding or removing objects.
-- `GameObject.getAABB()` combines mesh bounds across children using position and scale. It currently does not account for rotation. When changing collision or selection, check the intended world bounds, including nested and negative-scale objects; add focused tests for changed math.
-- `EngineApplication` runs `PlayerController.update` and then `Scene.update` inside the fixed step. `Scene.update` runs the kinematic pass, builds a `SpatialIndex`, then moves dynamic bodies lowest first. Preserve that order unless the requested behavior requires a deliberate change.
-- Movement is swept: `PhysicsSystem.moveAxis` uses `AABB.sweep` to stop at the first blocking surface, and `moveWithSlide()`/`moveVertical()` call it per axis. Dynamic bodies push other dynamic bodies, sleep when resting, and `BodyTypes.KINEMATIC` movers carry and push them. `raycast()` is a linear scan that returns the nearest object by collider bounds.
-- Physics reproduction tests live in `PhysicsSystemTest`; drive them through `FixedStepClock` at 30, 60 and 144 Hz.
+## Where things go
 
-Run `./gradlew build` after Kotlin changes. Use `src/test/kotlin` for pure math and collision tests; JUnit 5 is configured.
+- `modules/scene`: `Scene`, `GameObject`, components and their lifecycle. `Scene` holds no simulation logic.
+- `modules/physics`: `PhysicsWorld` (the system), `PhysicsSolver` (sweeps), `CharacterController` (the player's body). Other systems use only `CollisionQueries` and `PlayerBody` from `physics.api`, found through `Scene.services`.
+- `modules/controls`: `PlayerController` only turns input into a `MoveIntent`. `modules/gameplay`: plates, doors, checkpoints, exits.
+
+## Step order
+
+`Simulation.step` runs the phases of `kernel.Phase` in order; within a phase, steps run in registration order. Inside `PHYSICS`, `PhysicsWorld` moves kinematic bodies, then the character, then dynamic bodies from the lowest up so stacks resolve. Keep this order unless the task needs a different one.
+
+Steps are fixed at 1/60 second. Read a press through `Scene.actions`, so that it reaches exactly one step.
+
+## Rules
+
+- `Scene.gameObjects` holds only the roots; `Scene.objects()` also returns descendants. Attach children with `addChild`, which sets the parent transform and rejects cycles.
+- Collisions use `colliderBounds()`, from the `Collider` component. `ownBounds()` and `getAABB()` use the mesh, and `getAABB()` includes children. They all return world-space boxes that enclose the rotated shape, so rotated box colliders are larger than they look. Only ramps collide with their real slope.
+- Move bodies with the swept functions (`moveAxis`, `moveWithSlide`, `moveVertical`), or fast bodies tunnel through walls.
+- Move the player with `PlayerBody.teleport`, which resets its motion.
+- A sleeping body wakes by itself when it gets a velocity, is moved, or loses its support. Any other change that should restart it needs `GameObject.wake()`.
+- Velocity, contacts, sleep and animation time are runtime state: never serialize them, and drop what a system keeps for a scene in `Scene.onCleanup`.
+- Kinematic bodies carry by world translation only, not rotation or scale.
+- There is no rotation from physics, no friction and no restitution.
+- Scene files have no backward compatibility. When a format changes, convert the shipped files in `modules/runtime/src/main/resources` and `samples`.
+
+## Verify
+
+Geometry tests go in `modules/physics` or `modules/math`. Tests that run a scene go in the root `src/test/kotlin`, where `Scene.simulation` (package `testing`) drives the same `Simulation` as the application. Add reproductions of movement bugs to `PhysicsSystemTest`, which runs them through `FixedStepClock` at 30, 60 and 144 Hz.
+
+Run `./gradlew test`. After gameplay changes, also run `./gradlew gameplaySmokeTest` on a desktop. `./gradlew physicsBenchmark` measures step time; compare it with `docs/VERIFICATION.md`.

@@ -1,15 +1,25 @@
 ---
 name: opengl-resources
-description: Add or change shaders, meshes, textures, models, and OpenGL rendering in this Kotlin engine. Use for graphics code or files under modules/runtime/src/main/resources; skip scene-only behavior.
+description: Fix bugs in the frozen OpenGL backend (--legacy) of this Kotlin engine, or keep it compiling and starting after a shared graphics change. Use only for modules/render-opengl and the GLSL files directly under resources/shaders; use vulkan-rendering for new rendering features.
 ---
 
-# OpenGL Resources
+# OpenGL Backend (frozen)
 
-Trace changes through `Window`, `MasterRenderer`, `Mesh`, `ShaderProgram`, `Texture`, and the affected asset before editing.
+OpenGL gets bug fixes only. New rendering features go into Vulkan. When a shared change touches `graphics.port` or `graphics.resource`, give new methods a default so this backend needs no implementation.
 
-- `Window` creates the OpenGL context and capabilities. Construct GL-backed objects only after the window exists, and release owned GPU objects during shutdown. Keep any newly allocated native buffers paired with their cleanup.
-- `loadShader()` reads `/shaders/<name>` from the classpath. Put shader files in `modules/runtime/src/main/resources/shaders`; register uniforms with `ShaderProgram.createUniform()` before setting them. Check vertex attributes against the `Mesh` layout: position 0, UV 1, normal 2.
-- OBJ models are loaded by `ModelLoader` with Assimp; textures use STB image loading. Existing model and texture paths in `Main.kt` are relative to the repository root, so preserve or deliberately update path handling when adding assets.
-- `MasterRenderer` draws the skybox before scene objects and restores depth and cull state afterward. Restore any GL state changed by a new pass so later passes render correctly.
+The code is in `modules/render-opengl` (package `graphics.opengl`). `OpenGlGraphicsAdapter` implements `GraphicsPort`, and `MasterRenderer` draws the scene.
 
-Run `./gradlew build` for code changes and inspect visual output in a desktop OpenGL environment when available. The Gradle file currently declares Windows LWJGL natives only; account for the target platform when testing a launch.
+## Rules
+
+- Create GL objects only after `OpenGlWindow` exists, and release them before it closes. `AssetManager` owns shared meshes, textures and skyboxes; the adapter owns shaders, targets and the shadow map.
+- Pair every GL object and native buffer with its cleanup, also when construction fails partway.
+- `loadShader(name)` reads `/shaders/<name>` from the classpath; the files are in `modules/runtime/src/main/resources/shaders`. The `vulkan/` folder below it belongs to the other backend.
+- Call `ShaderProgram.createUniform` before setting a uniform.
+- `Mesh` attributes are 0 position, 1 UV, 2 normal. The normal map is on texture unit 2. Its tangent frame comes from screen-space derivatives, so there is no tangent attribute.
+- Restore the GL state a pass changes. The skybox, scene, outline and ImGui passes follow each other in one context.
+- Colour textures are sRGB, and decoding is on only while the scene samples them, so ImGui previews show the stored colours. Normal maps are loaded with `srgb = false`.
+- Take lights and the shadow matrix from `graphics.SceneLighting`, which both backends share.
+
+## Verify
+
+Run `./gradlew build`, then on a desktop `./gradlew run --args="--legacy --smoke-test"` and `./gradlew run --args="--legacy --editor-smoke-test"`. After a change to shared code, run the same checks without `--legacy`.

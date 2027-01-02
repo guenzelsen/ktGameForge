@@ -69,7 +69,7 @@ The engine is a set of systems that run in a fixed order and reach each other on
 | `GameplayStatus` | `gameplay.api` | `PuzzleSystem` |
 | `TextStore` | `io` | `FileTextStore` (atomic file replacement); only scene documents use it so far, `ProjectFiles` and previews still touch the file system directly |
 
-Test fakes for these ports (`FakeAudioOutput`, `FakeInputState`, `InMemoryTextStore`) live in `src/test/.../testing`, together with `Scene.simulation`, which drives a scene through the same `Simulation` as the application.
+Test fakes for these ports (`FakeAudioOutput`, `FakeInputState`, `FakeWindow`, `InMemoryTextStore`) live in `modules/test-support`. `Scene.simulation`, in the root project's `src/test/.../testing`, drives a scene through the same `Simulation` as the application.
 
 **Layers.** Each package may import only the units below it; `ArchitectureTest` parses the imports in every module's `src/main` and fails on any dependency that the rules do not allow (the list of known violations is empty and must stay so). A system may import another system's `api`/`port` package, never its implementation; only `core` and `diagnostics` may import adapters.
 

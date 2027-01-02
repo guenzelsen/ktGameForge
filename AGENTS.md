@@ -36,4 +36,4 @@ Add tests under the module's `src/test/kotlin` in a package mirroring production
 
 ## Commit & Pull Request Guidelines
 
-Recent commits use short, descriptive subjects such as `add editor UI system` and `fix recursive aabb calculation`. Keep commits focused and use a verb-led subject. In pull requests, describe the visible behavior and relevant implementation changes, report build or test results, link related issues when applicable, and include screenshots for visual changes.
+Prefix commit subjects with `feat:`, `fix:` or `chore:`, such as `feat: font lookup`. Keep commits focused and use a verb-led subject. In pull requests, describe the visible behavior and relevant implementation changes, report build or test results, link related issues when applicable, and include screenshots for visual changes.
