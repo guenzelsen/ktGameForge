@@ -173,7 +173,7 @@ one name fail the build:
 | Annotation | Marks |
 | --- | --- |
 | `@GameBehavior("name")`, `@Setting` | A [behavior](add-behavior.md) and its settings |
-| `@GameSystem(order = 10)` | A [system](add-system.md) |
+| `@GameSystem` | A [system](add-system.md), with `after` and `before` if its order matters |
 | `@GameInput`, `@Binding` | The game's [input actions](add-input.md) |
 
 Annotations work in one Gradle module of the game. `KtGameForge.run(args) { ... }` still registers things by hand.

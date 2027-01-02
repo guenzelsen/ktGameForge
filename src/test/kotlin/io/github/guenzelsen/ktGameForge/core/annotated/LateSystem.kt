@@ -5,7 +5,7 @@ import io.github.guenzelsen.ktGameForge.kernel.SystemScheduler
 import io.github.guenzelsen.ktGameForge.scene.GameSystem
 import io.github.guenzelsen.ktGameForge.scene.Scene
 
-@GameSystem(order = 20)
+@GameSystem(after = [EarlySystem::class])
 internal class LateSystem(
     val scene: Scene,
 ) : EngineSystem {

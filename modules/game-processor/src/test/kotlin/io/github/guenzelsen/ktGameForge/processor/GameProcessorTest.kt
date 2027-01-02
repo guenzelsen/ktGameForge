@@ -96,9 +96,9 @@ class GameProcessorTest {
             "@GameBehavior(5) class A(config: ComponentFile) : Behavior(config)",
             behaviorWith("@Setting(MISSING) var speed = 1f"),
             behaviorWith("@Setting(5) var speed = 1f"),
-            "@GameSystem class A : EngineSystem { $INSTALL }",
             "@GameSystem(MISSING) class A : EngineSystem { $INSTALL }",
-            """@GameSystem("1") class A : EngineSystem { $INSTALL }""",
+            "@GameSystem(after = [Missing::class]) class A : EngineSystem { $INSTALL }",
+            "@GameSystem(before = [Missing::class]) class A : EngineSystem { $INSTALL }",
             "@GameInput enum class Controls { @Binding(key = Key.F) A }",
             "@GameInput enum class Controls { @Binding(MISSING, key = Key.F) A }",
             """@GameInput enum class Controls { @Binding("A", key = Key.MISSING) A }""",
@@ -135,11 +135,12 @@ class GameProcessorTest {
         val source =
             """
             const val PREFIX = "my"
-            object Names { const val ORDER = -(1 shl 3) }
             typealias Registered = io.github.guenzelsen.ktGameForge.scene.GameBehavior
             @Registered(PREFIX + "-one") class One(config: ComponentFile) : Behavior(config) { @Setting("${'$'}{PREFIX}Speed") var speed = 1f }
             @Named("two") class Two(config: ComponentFile) : Behavior(config) { @Setting var size = 1f }
-            @GameSystem(Names.ORDER) class System : EngineSystem { $INSTALL }
+            @GameSystem class System : EngineSystem { $INSTALL }
+            typealias Renamed = System
+            @GameSystem(before = [Renamed::class]) class Under : EngineSystem { $INSTALL }
             @GameInput enum class Controls { @Binding(PREFIX, mouse = LEFT, gamepad = GamepadButton.Y) A }
             """
         val imports =
@@ -357,13 +358,67 @@ class GameProcessorTest {
         )
 
     @Test
-    fun `systems need their own order and a constructor the module can call`() =
+    fun `systems need a constructor the module can call`() =
         assertRejected(
-            "must extend EngineSystem" to "@GameSystem(1) class A",
-            "only a Scene or no parameters" to "@GameSystem(1) class A(speed: Float) : EngineSystem { $INSTALL }",
-            "order 1 is already used by 'A'" to
-                "@GameSystem(1) class A : EngineSystem { $INSTALL }\n@GameSystem(1) class B(scene: Scene) : EngineSystem { $INSTALL }",
+            "must extend EngineSystem" to "@GameSystem class A",
+            "only a Scene or no parameters" to "@GameSystem class A(speed: Float) : EngineSystem { $INSTALL }",
+            // Only the system itself is wrong, not the rules that name it.
+            "only a Scene or no parameters" to
+                "@GameSystem class A(speed: Float) : EngineSystem { $INSTALL }\n${system("B", "after = [A::class]")}\n${system("C", "before = [A::class]")}",
         )
+
+    @Test
+    fun `systems run by name unless a rule says otherwise`() {
+        assertOrder("ABC", system("C"), system("A"), system("B"))
+        assertOrder("BCA", system("A", "after = [C::class]"), system("B"), system("C"))
+        assertOrder("BCA", system("A"), system("B"), system("C", "before = [A::class]"))
+        assertOrder("CBA", system("A", "after = [B::class]"), system("B", "after = [C::class]"), system("C"))
+        assertOrder("BCA", system("A"), system("B", "before = [A::class, C::class]"), system("C", "after = [B::class], before = [A::class]"))
+    }
+
+    /** Checks that the module creates [systems] in the order of [names], however the source lists them. */
+    private fun assertOrder(
+        names: String,
+        vararg systems: String,
+    ) = listOf(systems.toList(), systems.reversed()).forEach { source ->
+        val run = run(source.joinToString("\n"))
+        assertTrue(run.errors.isEmpty(), run.errors.toString())
+        val created = Regex("""(\w)_\d+\(\)""").findAll(run.module).joinToString("") { it.groupValues[1] }
+        assertEquals(names, created, source.toString())
+    }
+
+    @Test
+    fun `rules between systems must name the game's systems and not form a circle`() =
+        assertRejected(
+            "'Plain' in 'after' is not a @GameSystem" to "class Plain : EngineSystem { $INSTALL }\n${system("A", "after = [Plain::class]")}",
+            "'AnimationSystem' in 'before' is not a @GameSystem" to system("A", "before = [AnimationSystem::class]"),
+            "A -> A" to system("A", "after = [A::class]"),
+            "A -> B -> A" to "${system("A", "after = [B::class]")}\n${system("B", "after = [A::class]")}",
+            "A -> B -> A" to system("A", "after = [B::class], before = [B::class]") + "\n" + system("B"),
+            // D only waits for the circle.
+            "A -> B -> C -> A" to
+                listOf(
+                    system("A", "after = [B::class]"),
+                    system("B", "after = [C::class]"),
+                    system("C", "after = [A::class]"),
+                    system("D", "after = [A::class]"),
+                ).joinToString("\n"),
+        )
+
+    @Test
+    fun `a system that another processor generates can be named in a rule`() {
+        val late =
+            OneFileProcessor(
+                """
+                import io.github.guenzelsen.ktGameForge.kernel.*
+                @GameSystem class Late : EngineSystem { $INSTALL }
+                """,
+            )
+        val run = ProcessorRun(directory, system("A", "after = [Late::class]"), otherProcessors = listOf(late))
+
+        assertTrue(run.errors.isEmpty(), run.errors.toString())
+        assertTrue(Regex("""Late_\d+\(\),\s+A_\d+\(\)""").containsMatchIn(run.module), run.module)
+    }
 
     @Test
     fun `input actions need an enum with a usable binding on every entry`() =
@@ -384,6 +439,11 @@ class GameProcessorTest {
         )
 
     private fun behaviorWith(body: String) = """@GameBehavior("own") class A(config: ComponentFile) : Behavior(config) { $body }"""
+
+    private fun system(
+        name: String,
+        rules: String = "",
+    ) = "@GameSystem($rules) class $name : EngineSystem { $INSTALL }"
 
     private companion object {
         const val INSTALL = "override fun install(scheduler: SystemScheduler) = Unit"

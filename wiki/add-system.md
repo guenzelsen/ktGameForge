@@ -93,13 +93,23 @@ override fun systems(scene: Scene) = listOf(PuzzleSystem(scene), ScoreSystem(sce
 In a game repository, mark the class instead. No module or wiring is needed:
 
 ```kotlin
-@GameSystem(order = 10)
+@GameSystem
 class ScoreSystem(private val scene: Scene) : EngineSystem
 ```
 
-The constructor takes the `Scene` or nothing. Inside a phase, a game's systems run after the built-in ones by
-ascending `order`, and two systems cannot share one. `KtGameForge.run(args) { system(::ScoreSystem) }` also works;
-such systems run last.
+The constructor takes the `Scene` or nothing. Inside a phase, a game's systems run after the built-in ones. When one of
+them needs the result of another in the same phase, say so:
+
+```kotlin
+@GameSystem(after = [ScoreSystem::class], before = [HudSystem::class])
+class ComboSystem : EngineSystem
+```
+
+Use the [phase](../docs/ARCHITECTURE.md#systems-ports-and-layering) first and these only inside one. Both take the game's
+own `@GameSystem` classes; any other class, and rules that form a circle, fail the build. Systems without a rule between
+them run by qualified class name, so **renaming or moving a class can change their order**: declare every order you rely on.
+
+`KtGameForge.run(args) { system(::ScoreSystem) }` also works; such systems run last.
 
 A system reads the game's own [input actions](add-input.md) from `scene.actions`. One that needs raw input or the camera is installed by the application instead, like
 `PlayerControlSystem` in `EngineApplication`.
