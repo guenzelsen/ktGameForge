@@ -4,6 +4,7 @@ Implemented features, newest first.
 
 ## January 2027
 
+- Removed the OpenGL backend and `--legacy`; Vulkan is the only renderer
 - Annotation-based registration: `@GameBehavior`, `@Setting` and `@GameSystem` register a game's code at build time through KSP
 - Input actions for games: an enum with `@GameInput` and `@Binding`, rebindable in the settings menu and read through `scene.actions`
 

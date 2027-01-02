@@ -69,7 +69,6 @@ dependencies {
         "content",
         "gameplay",
         "input",
-        "render-opengl",
         "render-vulkan",
         "editor",
         "test-support",

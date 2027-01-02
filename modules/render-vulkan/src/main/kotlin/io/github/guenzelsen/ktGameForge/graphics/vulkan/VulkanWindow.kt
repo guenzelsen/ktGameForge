@@ -7,7 +7,7 @@ import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFWVulkan
 import org.lwjgl.system.MemoryUtil.NULL
 
-/** Owns a GLFW window without an OpenGL context for a Vulkan presenter. */
+/** Owns a GLFW window without a client API context for a Vulkan presenter. */
 class VulkanWindow(
     private val title: String,
     width: Int,
@@ -34,11 +34,11 @@ class VulkanWindow(
 
     init {
         require(width > 0 && height > 0) { "Vulkan window dimensions must be positive." }
-        check(GLFW.glfwInit()) { "GLFW initialization failed. Launch with --legacy for OpenGL." }
+        check(GLFW.glfwInit()) { "GLFW initialization failed." }
         var createdWindow = NULL
         try {
             check(GLFWVulkan.glfwVulkanSupported()) {
-                "No Vulkan loader is available to GLFW. Install a Vulkan loader and driver, or launch with --legacy for OpenGL."
+                "No Vulkan loader is available to GLFW. Install a Vulkan loader and driver."
             }
             GLFW.glfwDefaultWindowHints()
             GLFW.glfwWindowHint(GLFW.GLFW_CLIENT_API, GLFW.GLFW_NO_API)

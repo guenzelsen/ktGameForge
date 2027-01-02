@@ -28,7 +28,7 @@ class SceneLightingTest {
         scene.add(light(LightKinds.POINT) { transform.scale.set(0f) })
         repeat(SceneLighting.MAX_LIGHTS + 2) { scene.add(light(LightKinds.POINT)) }
 
-        val lighting = SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true)
+        val lighting = SceneLighting.collect(SceneRenderView.of(scene))
 
         assertEquals(SceneLighting.MAX_LIGHTS, lighting.lights.size)
         assertEquals(SceneLighting.NO_SHADOW, lighting.shadowIndex)
@@ -41,28 +41,25 @@ class SceneLightingTest {
         scene.add(light(LightKinds.DIRECTIONAL))
         scene.add(light(LightKinds.DIRECTIONAL))
 
-        assertEquals(1, SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = false).shadowIndex)
+        assertEquals(1, SceneLighting.collect(SceneRenderView.of(scene)).shadowIndex)
         scene.settings = scene.settings.copy(shadows = false)
-        assertEquals(SceneLighting.NO_SHADOW, SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = false).shadowIndex)
+        assertEquals(SceneLighting.NO_SHADOW, SceneLighting.collect(SceneRenderView.of(scene)).shadowIndex)
     }
 
     @Test
-    fun shadowDepthUsesRequestedClipRange() {
+    fun shadowDepthUsesVulkanClipRange() {
         val direction = Vector3f(0f, -1f, 0f)
         val spawn = listOf(0f, 0f, 0f)
         val extent = 10f
         // The light eye sits 2·extent above the centre; the centre is at depth 2·extent of a 4·extent range.
-        val center = Vector4f(0f, 0f, 0f, 1f)
-        val vulkan = SceneLighting.shadowMatrix(direction, extent, spawn, zZeroToOne = true).transform(Vector4f(center))
-        val openGl = SceneLighting.shadowMatrix(direction, extent, spawn, zZeroToOne = false).transform(Vector4f(center))
+        val center = SceneLighting.shadowMatrix(direction, extent, spawn).transform(Vector4f(0f, 0f, 0f, 1f))
 
-        assertTrue(vulkan.z in 0f..1f, "Vulkan depth ${vulkan.z} must be in [0, 1]")
-        assertEquals(vulkan.z * 2f - 1f, openGl.z, 1e-4f)
+        assertEquals(0.5f, center.z, 1e-2f)
     }
 
     @Test
     fun verticalLightUsesAlternateUpVector() {
-        val matrix = SceneLighting.shadowMatrix(Vector3f(0f, -1f, 0f), 5f, listOf(0f, 0f, 0f), zZeroToOne = true)
+        val matrix = SceneLighting.shadowMatrix(Vector3f(0f, -1f, 0f), 5f, listOf(0f, 0f, 0f))
         assertTrue(matrix.isFinite, "Straight-down light must not produce a degenerate look-at")
     }
 
@@ -76,7 +73,7 @@ class SceneLightingTest {
         )
         val color =
             SceneLighting
-                .collect(SceneRenderView.of(scene), zZeroToOne = true)
+                .collect(SceneRenderView.of(scene))
                 .lights
                 .single()
                 .color

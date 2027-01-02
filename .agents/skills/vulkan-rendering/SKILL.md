@@ -1,18 +1,17 @@
 ---
 name: vulkan-rendering
-description: Implement or debug rendering in this Kotlin engine, including Vulkan shaders, pipelines, GPU resources, swapchain, shadows, anti-aliasing, and the ImGui renderer. Use for any new rendering feature and for work in modules/render-vulkan or graphics-api; use opengl-resources only for bugs in the legacy backend.
+description: Implement or debug rendering in this Kotlin engine, including Vulkan shaders, pipelines, GPU resources, swapchain, shadows, anti-aliasing, and the ImGui renderer. Use for any new rendering feature and for work in modules/render-vulkan or graphics-api.
 ---
 
 # Vulkan Rendering
 
-Vulkan is the default backend and the only one that gets new features. OpenGL (`--legacy`) is frozen, so do not port features to it.
+Vulkan is the engine's only backend.
 
 Read the Vulkan paragraphs under "Runtime structure" in `docs/ARCHITECTURE.md` first, plus "Texture filtering, anti-aliasing and transparency" when it applies. The code is in `modules/render-vulkan` (package `graphics.vulkan`).
 
 ## Boundaries
 
 - Renderers draw a `RenderScene` and never import `scene`. To pass new data, extend `graphics.port`, fill it in `scene.SceneRenderView`, and convert it in `VulkanSceneDraws`.
-- Give new `GraphicsPort` or `GraphicsResourceFactory` methods a default, so OpenGL still compiles.
 - Keep scene and project files free of backend handles.
 
 ## Shaders

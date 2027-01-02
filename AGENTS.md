@@ -8,9 +8,9 @@ Package names do not include the module. Keep new classes in the matching packag
 
 Systems reach each other only through interfaces: import another system's `api` (or `graphics.port`/`graphics.resource`) package, never its implementation, and only `core` and `diagnostics` may import adapters. `src/test/.../architecture/ArchitectureTest.kt` enforces the layering on every `./gradlew test`; when you add a package or a dependency, update its `ALLOWED` map deliberately instead of weakening a rule. New simulation behavior is a system (`kernel.EngineSystem`) with steps in a `kernel.Phase`; see "Adding a system" in `docs/ARCHITECTURE.md`.
 
-## Rendering Backends
+## Rendering Backend
 
-Vulkan is the engine's backend. The OpenGL backend (`modules/render-opengl`, `--legacy`) is frozen: add new rendering features to Vulkan only. Keep OpenGL compiling and starting, and fix it only for bugs or when a shared change would break it. Give new graphics port methods a default so OpenGL needs no implementation.
+Vulkan (`modules/render-vulkan`) is the engine's only backend. The rest of the engine uses it through `graphics.port` and `graphics.resource`; keep Vulkan types out of those packages.
 
 ## Architecture Documentation
 
@@ -26,7 +26,7 @@ The IntelliJ IDEA MCP server (`mcp__idea__*` tools) is available for this projec
 
 ## Coding Style & Naming Conventions
 
-Match existing package names under `io.github.guenzelsen.ktGameForge`. Keep OpenGL resource creation and cleanup paired when adding rendering code. ktlint (`org.jlleitschuh.gradle.ktlint`, configured in `.editorconfig`) is applied to every module and checks Kotlin sources and Gradle scripts. **Before finishing any task that touches Kotlin or `.kts` files, you must run `./gradlew ktlintFormat`**, then `./gradlew ktlintCheck` must pass (fix anything it reports that cannot be auto-corrected); review the diff before committing.
+Match existing package names under `io.github.guenzelsen.ktGameForge`. Keep GPU resource creation and cleanup paired when adding rendering code. ktlint (`org.jlleitschuh.gradle.ktlint`, configured in `.editorconfig`) is applied to every module and checks Kotlin sources and Gradle scripts. **Before finishing any task that touches Kotlin or `.kts` files, you must run `./gradlew ktlintFormat`**, then `./gradlew ktlintCheck` must pass (fix anything it reports that cannot be auto-corrected); review the diff before committing.
 
 Avoid magic strings and numbers. Give domain values, asset paths, serialized identifiers, and tuning constants descriptive names; use library constants for API values. Keep one top-level class or object per Kotlin file, with the file named after it. Write short, meaningful KDoc for public functions and types, describing behavior or constraints that the name alone does not explain.
 

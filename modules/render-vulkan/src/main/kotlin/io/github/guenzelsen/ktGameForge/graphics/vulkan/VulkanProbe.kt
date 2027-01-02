@@ -69,7 +69,7 @@ object VulkanProbe {
                 probe(window.handle)
             }
         } catch (error: Throwable) {
-            throw IllegalStateException("Vulkan probe failed: ${error.message} OpenGL remains available with --legacy.", error)
+            throw IllegalStateException("Vulkan probe failed: ${error.message}", error)
         }
     }
 
@@ -487,7 +487,7 @@ object VulkanProbe {
                                                                     camera,
                                                                     camera,
                                                                     Vector3f(cameraX, cameraY, distance),
-                                                                    SceneLighting.collect(previewScene, zZeroToOne = true),
+                                                                    SceneLighting.collect(previewScene),
                                                                     0f,
                                                                     1,
                                                                     collected.draws,

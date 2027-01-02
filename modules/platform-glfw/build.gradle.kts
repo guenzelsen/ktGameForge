@@ -1,4 +1,4 @@
-// GLFW window behavior shared by the OpenGL and Vulkan window adapters.
+// GLFW window behavior for the window adapter.
 dependencies {
     implementation(platform(libs.lwjgl.bom))
     implementation(libs.lwjgl.core)

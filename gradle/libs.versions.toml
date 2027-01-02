@@ -16,7 +16,6 @@ lwjgl-core = { module = "org.lwjgl:lwjgl" }
 lwjgl-assimp = { module = "org.lwjgl:lwjgl-assimp" }
 lwjgl-glfw = { module = "org.lwjgl:lwjgl-glfw" }
 lwjgl-openal = { module = "org.lwjgl:lwjgl-openal" }
-lwjgl-opengl = { module = "org.lwjgl:lwjgl-opengl" }
 lwjgl-shaderc = { module = "org.lwjgl:lwjgl-shaderc" }
 lwjgl-stb = { module = "org.lwjgl:lwjgl-stb" }
 lwjgl-vulkan = { module = "org.lwjgl:lwjgl-vulkan" }

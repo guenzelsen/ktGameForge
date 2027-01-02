@@ -4,7 +4,7 @@ import io.github.guenzelsen.ktGameForge.graphics.port.Renderable
 import io.github.guenzelsen.ktGameForge.graphics.resource.AlphaMode
 import org.joml.Vector3f
 
-/** The draw order both backends share. */
+/** The order in which scene meshes are drawn. */
 object DrawOrder {
     /** True when [renderable] is mixed with the surfaces behind it. */
     fun isBlended(renderable: Renderable): Boolean = renderable.material?.alpha?.mode == AlphaMode.BLEND

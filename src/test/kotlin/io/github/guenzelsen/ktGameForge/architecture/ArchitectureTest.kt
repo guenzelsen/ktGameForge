@@ -87,7 +87,7 @@ class ArchitectureTest {
         const val KOTLIN_EXTENSION = "kt"
         const val ROOT = "root"
         val IMPORT = Regex("""import io\.github\.guenzelsen\.ktGameForge\.(.+)""")
-        val SUBUNITS = setOf("api", "port", "resource", "opengl", "vulkan", "glfw")
+        val SUBUNITS = setOf("api", "port", "resource", "vulkan", "glfw")
         val UNRESTRICTED = setOf("core", "diagnostics")
 
         val ALLOWED: Map<String, List<String>> =
@@ -112,7 +112,6 @@ class ArchitectureTest {
                 "audio.api" to listOf("math"),
                 "audio" to listOf("audio.api", "math"),
                 "graphics" to listOf("graphics.port", "graphics.resource", "math"),
-                "graphics.opengl" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "platform.glfw", "data"),
                 "graphics.vulkan" to listOf("graphics", "graphics.port", "graphics.resource", "math", "platform.api", "platform.glfw", "data"),
                 "gui" to
                     listOf(

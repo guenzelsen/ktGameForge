@@ -19,7 +19,6 @@ val engineModules =
         "physics",
         "input",
         "audio",
-        "render-opengl",
         "render-vulkan",
         "controls",
         "gameplay",

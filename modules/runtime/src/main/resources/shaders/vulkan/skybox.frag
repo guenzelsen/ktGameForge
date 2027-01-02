@@ -1,5 +1,5 @@
 #version 450
-// Faces are _SRGB images written to an sRGB target, so texels pass through unchanged as in OpenGL.
+// Faces are _SRGB images written to an sRGB target, so texels pass through unchanged.
 
 layout(location = 0) in vec3 inDirection;
 layout(location = 0) out vec4 outColor;

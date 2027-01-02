@@ -53,15 +53,8 @@ class SceneLighting private constructor(
         private const val SRGB_EXPONENT = 2.4f
         private val LOCAL_FORWARD = Vector3f(0f, 0f, -1f)
 
-        /**
-         * Collects lights from [scene].
-         *
-         * @param zZeroToOne true for clip spaces with depth in [0, 1] (Vulkan), false for [-1, 1] (OpenGL).
-         */
-        fun collect(
-            scene: RenderScene,
-            zZeroToOne: Boolean,
-        ): SceneLighting {
+        /** Collects lights from [scene]. */
+        fun collect(scene: RenderScene): SceneLighting {
             val lights =
                 scene.lights
                     .mapNotNull { source ->
@@ -80,23 +73,22 @@ class SceneLighting private constructor(
                 if (shadowIndex == NO_SHADOW) {
                     Matrix4f()
                 } else {
-                    shadowMatrix(lights[shadowIndex].direction, scene.settings.shadowExtent, scene.settings.shadowFocus, zZeroToOne)
+                    shadowMatrix(lights[shadowIndex].direction, scene.settings.shadowExtent, scene.settings.shadowFocus)
                 }
             return SceneLighting(lights, shadowIndex, matrix)
         }
 
-        /** Orthographic light-space transform centred below the spawn point, covering ±[extent] units. */
+        /** Orthographic light-space transform centred below the spawn point, covering ±[extent] units with clip depth in 0..1. */
         fun shadowMatrix(
             direction: Vector3f,
             extent: Float,
             spawn: List<Float>,
-            zZeroToOne: Boolean,
         ): Matrix4f {
             val center = Vector3f(spawn[0], 0f, spawn[2])
             val eye = Vector3f(center).sub(Vector3f(direction).mul(extent * SHADOW_EYE_DISTANCE))
             val up = if (abs(direction.y) > VERTICAL_DIRECTION_LIMIT) Vector3f(0f, 0f, 1f) else Vector3f(0f, 1f, 0f)
             return Matrix4f()
-                .setOrtho(-extent, extent, -extent, extent, SHADOW_NEAR, extent * SHADOW_DEPTH_RANGE, zZeroToOne)
+                .setOrtho(-extent, extent, -extent, extent, SHADOW_NEAR, extent * SHADOW_DEPTH_RANGE, true)
                 .mul(Matrix4f().lookAt(eye, center, up))
         }
 

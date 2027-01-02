@@ -17,8 +17,8 @@ import org.lwjgl.vulkan.VkSamplerCreateInfo
 /**
  * Owns the sampled cube image behind a scene skybox.
  *
- * Faces load unflipped in OpenGL order (+X, −X, +Y, −Y, +Z, −Z). The image is `_SRGB`, so sampling decodes the
- * stored bytes and the sRGB scene target encodes them again unchanged, matching OpenGL's raw pass-through.
+ * Faces load unflipped in the order +X, −X, +Y, −Y, +Z, −Z. The image is `_SRGB`, so sampling decodes the
+ * stored bytes and the sRGB scene target encodes them again unchanged.
  */
 internal class VulkanSkybox(
     private val device: VkDevice,

@@ -15,7 +15,6 @@ dependencies {
         "physics",
         "input",
         "audio",
-        "render-opengl",
         "render-vulkan",
         "controls",
         "gameplay",
@@ -28,8 +27,7 @@ dependencies {
     // The Modules
     implementation(libs.lwjgl.core)
     implementation(libs.lwjgl.glfw) // Window management
-    implementation(libs.lwjgl.opengl) // The Graphics API
-    implementation(libs.lwjgl.vulkan) // Experimental Vulkan backend
+    implementation(libs.lwjgl.vulkan) // The Graphics API
     implementation(libs.lwjgl.openal) // Audio output
     implementation(libs.lwjgl.stb)
     implementation(libs.lwjgl.assimp)
@@ -38,7 +36,6 @@ dependencies {
     // Native Binaries
     runtimeOnly(variantOf(libs.lwjgl.core) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.glfw) { classifier(lwjglNatives) })
-    runtimeOnly(variantOf(libs.lwjgl.opengl) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.openal) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.stb) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.assimp) { classifier(lwjglNatives) })

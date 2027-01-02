@@ -7,8 +7,8 @@ import org.joml.Vector3f
 /**
  * Everything one recorded scene pass needs, collected on the CPU before command recording.
  *
- * [shadowDraws] are not frustum culled, matching the OpenGL shadow pass. [outline] meshes are drawn after the
- * scene with the stencil silhouette technique.
+ * [shadowDraws] are not frustum culled, because casters outside the view still throw visible shadows. [outline] meshes
+ * are drawn after the scene with the stencil silhouette technique.
  */
 internal data class VulkanSceneFrame(
     val viewProjection: Matrix4f,

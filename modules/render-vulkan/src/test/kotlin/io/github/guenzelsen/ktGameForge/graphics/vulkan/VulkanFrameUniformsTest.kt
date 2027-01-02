@@ -74,7 +74,7 @@ class VulkanFrameUniformsTest {
                 Matrix4f().scale(2f),
                 Matrix4f(),
                 Vector3f(4f, 5f, 6f),
-                SceneLighting.collect(SceneRenderView.of(scene), zZeroToOne = true),
+                SceneLighting.collect(SceneRenderView.of(scene)),
                 0.003f,
                 1024,
                 emptyList(),

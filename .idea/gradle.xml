@@ -35,7 +35,6 @@
             <option value="$PROJECT_DIR$/modules/physics-api" />
             <option value="$PROJECT_DIR$/modules/platform-api" />
             <option value="$PROJECT_DIR$/modules/platform-glfw" />
-            <option value="$PROJECT_DIR$/modules/render-opengl" />
             <option value="$PROJECT_DIR$/modules/render-vulkan" />
             <option value="$PROJECT_DIR$/modules/runtime" />
             <option value="$PROJECT_DIR$/modules/scene" />

@@ -3,7 +3,7 @@
 ## Requirements
 
 - JDK 25 (the Gradle toolchain uses it)
-- A Vulkan-capable desktop, or use `--legacy` for the OpenGL backend
+- A Vulkan-capable desktop
 - `glslc`, only if you edit Vulkan shaders
 
 ## Build and run
@@ -42,7 +42,6 @@ use `run`:
 | `--editor`, `--game` | Mode (default comes from `engine.properties`) |
 | `--project=<folder>` | Open a project |
 | `--scene=<file>` | Start with a specific scene |
-| `--legacy` | Use OpenGL instead of Vulkan |
 | `--config=<file>` | Override `engine.properties` |
 | `--input=<file>` | Override key bindings |
 | `--window=1280x720`, `--ui-scale=1.5` | Window and UI size |

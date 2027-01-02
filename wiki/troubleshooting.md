@@ -2,7 +2,7 @@
 
 | Problem | What to do |
 | --- | --- |
-| Vulkan does not start | Read the error; try `--legacy` |
+| Vulkan does not start | Read the error; install or update the Vulkan loader and graphics driver |
 | `Unknown behavior '…'` when loading a scene | Mark the class with `@GameBehavior`, or add a built-in one to `GameplayModule.behaviors`. Start the editor from the game repository |
 | `Only one Gradle module of a game can use annotations` | Move the annotated classes into one module, or register the others by hand in `KtGameForge.run` |
 | `OutOfMemoryError: Metaspace` during a build | Set `org.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=1g` in `gradle.properties`, as the template does |

@@ -7,8 +7,4 @@ data class GraphicsCapabilities(
     val shaderReload: Boolean = true,
     val frustumCulling: Boolean = true,
     val fog: Boolean = true,
-) {
-    companion object {
-        val OPENGL = GraphicsCapabilities()
-    }
-}
+)

@@ -1,10 +1,8 @@
 # Rendering and ports
 
-## Backends
+## Backend
 
-**Vulkan is the engine's backend.** OpenGL (`--legacy`) is frozen: it gets bug fixes and must keep
-compiling and starting, but new features go to Vulkan only. Give every new method on a graphics port a
-default, so OpenGL needs no implementation.
+**Vulkan is the engine's only backend.** The rest of the engine reaches it through the graphics ports.
 
 ## Adding a rendering feature
 
@@ -34,8 +32,8 @@ Implement the port and select your adapter in `core.KtGameForge`.
 
 | Port | Existing adapters |
 | --- | --- |
-| `GraphicsPort`, `GraphicsResourceFactory` | Vulkan, OpenGL |
-| `WindowPort` | `VulkanWindow`, `OpenGlWindow` |
+| `GraphicsPort`, `GraphicsResourceFactory` | `VulkanEditorAdapter` |
+| `WindowPort` | `VulkanWindow` |
 | `InputState` | `GlfwInput` |
 | `AudioOutput` | `OpenAlAudioOutput` |
 | `TextStore` | `FileTextStore` |

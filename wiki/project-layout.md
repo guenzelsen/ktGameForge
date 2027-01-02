@@ -27,7 +27,7 @@ All code is under the package `io.github.guenzelsen.ktGameForge`. **Package name
 | Game rules, HUD, menus | `gameplay` (contract: `gameplay-api`) | `gameplay`, `gameplay.api` |
 | Editor panels and gizmos | `editor` | `gui` |
 | Renderer contracts | `graphics-api` | `graphics.port`, `graphics.resource` |
-| Vulkan / OpenGL | `render-vulkan` / `render-opengl` | `graphics.vulkan`, `graphics.opengl` |
+| Vulkan renderer | `render-vulkan` | `graphics.vulkan` |
 | Window, input, audio contracts | `platform-api` | `platform.api`, `input.api`, `audio.api` |
 | Frame loop, wiring the systems | `runtime` | `core`, `diagnostics` |
 | Choosing the adapters at startup | `runtime` | `core` (`KtGameForge`) |

@@ -2,7 +2,7 @@
 
 ## Ports and adapters
 
-The core depends on interfaces (**ports**). Concrete technology (GLFW, Vulkan, OpenGL, OpenAL, files) sits
+The core depends on interfaces (**ports**). Concrete technology (GLFW, Vulkan, OpenAL, files) sits
 behind **adapters** that `core` plugs in.
 
 ```mermaid

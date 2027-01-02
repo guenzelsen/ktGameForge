@@ -35,7 +35,6 @@ internal class VulkanDeviceContext(
     private companion object {
         const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
         const val APPLICATION_NAME = "KtGameForge Vulkan editor"
-        const val OPENGL_HINT = "Launch with --legacy to use OpenGL."
     }
 
     private var instanceValue: VkInstance? = null
@@ -62,11 +61,11 @@ internal class VulkanDeviceContext(
         try {
             MemoryStack.stackPush().use { stack ->
                 check(VK.getInstanceVersionSupported() >= VK10.VK_API_VERSION_1_0) {
-                    "Vulkan 1.0 or newer is required. $OPENGL_HINT"
+                    "Vulkan 1.0 or newer is required."
                 }
                 val required =
                     checkNotNull(GLFWVulkan.glfwGetRequiredInstanceExtensions()) {
-                        "GLFW did not provide Vulkan window-system extensions. $OPENGL_HINT"
+                        "GLFW did not provide Vulkan window-system extensions."
                     }
                 val available = instanceExtensions(stack)
                 val debug = EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME in available
@@ -113,8 +112,7 @@ internal class VulkanDeviceContext(
             }
         } catch (error: Throwable) {
             close()
-            val hint = if (error.message.orEmpty().contains(OPENGL_HINT)) "" else " $OPENGL_HINT"
-            throw IllegalStateException("Vulkan editor startup failed: ${error.message}$hint", error)
+            throw IllegalStateException("Vulkan editor startup failed: ${error.message}", error)
         }
     }
 

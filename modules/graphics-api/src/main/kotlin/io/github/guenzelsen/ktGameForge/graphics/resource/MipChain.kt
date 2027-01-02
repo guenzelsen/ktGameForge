@@ -7,8 +7,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Builds mipmaps on the CPU. OpenGL uses this for all textures; Vulkan only where GPU blits do not work: for
- * transparent colour textures, because a blit cannot weight colour by alpha, and for formats the device cannot blit.
+ * Builds mipmaps on the CPU, for textures where GPU blits do not work: transparent colour textures, because a blit
+ * cannot weight colour by alpha, and formats the device cannot blit.
  *
  * Colour textures are averaged in linear light. Data textures (normal maps) are averaged and renormalized.
  *

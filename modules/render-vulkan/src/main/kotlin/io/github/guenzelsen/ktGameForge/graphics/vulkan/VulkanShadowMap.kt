@@ -10,7 +10,7 @@ import org.lwjgl.vulkan.VkSamplerCreateInfo
 /**
  * Owns one square directional shadow map: a sampled depth image, its framebuffer, and a sampler.
  *
- * Like the OpenGL shadow map, lookups outside the map read the opaque white border and are therefore lit.
+ * Lookups outside the map read the opaque white border and are therefore lit.
  */
 internal class VulkanShadowMap(
     private val device: VkDevice,

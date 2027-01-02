@@ -114,15 +114,15 @@ internal class VulkanScenePipeline(
         /** Shadow map size used until a scene enables shadows. */
         private const val PLACEHOLDER_SHADOW_RESOLUTION = 1
 
-        /** OpenGL clears to sRGB 0.1 grey on a UNORM target; the same bytes on an sRGB target need linear values. */
+        /** The sRGB 0.1 grey background; decoded because this target encodes on write. */
         private val CLEAR_COLOR = SceneLighting.linear(0.1f)
         private const val OUTLINE_STENCIL_REFERENCE = 1
         private const val STENCIL_MASK = 0xff
 
-        /** Outline thickness in clip-space units per viewport pixel, matching the OpenGL renderer. */
+        /** Outline thickness in clip-space units per viewport pixel. */
         private const val OUTLINE_PIXELS = 4f
 
-        /** sRGB outline color of the OpenGL renderer; decoded because this target encodes on write. */
+        /** sRGB outline color; decoded because this target encodes on write. */
         private val OUTLINE_COLOR = floatArrayOf(1f, 0.65f, 0.1f).map(SceneLighting::linear)
         private const val TIMESTAMPS_PER_FRAME = 2
         private const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0

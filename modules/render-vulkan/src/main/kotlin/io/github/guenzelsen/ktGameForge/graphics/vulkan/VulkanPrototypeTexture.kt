@@ -53,7 +53,7 @@ internal class VulkanPrototypeTexture(
 
         private fun format(srgb: Boolean) = if (srgb) VK10.VK_FORMAT_R8G8B8A8_SRGB else VK10.VK_FORMAT_R8G8B8A8_UNORM
 
-        /** A 1×1 opaque white image, bound for untextured meshes as OpenGL binds its white texture. */
+        /** A 1×1 opaque white image, bound for untextured meshes. */
         fun white(
             device: VkDevice,
             physicalDevice: VkPhysicalDevice,

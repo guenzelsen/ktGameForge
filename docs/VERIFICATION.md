@@ -2,14 +2,21 @@
 
 The current state only; older logs are in git history. Implemented features are listed in [CHANGELOG.md](../CHANGELOG.md).
 
-## Latest run (December 29, 2026)
+## OpenGL backend removed (January 2, 2027)
+
+Same machine as below. The Vulkan validation layer was not installed, so these runs did not check for validation messages.
+
+- `./gradlew ktlintFormat build` passes in the engine, and `./gradlew build` in `my-game`.
+- From the installed application: the game, editor and gameplay smoke runs, the sample game with 4x MSAA, a 600-frame editor soak with resizes, and `--vulkan-probe` pass. `play` with `--smoke-test` passes in `my-game`.
+- Game and editor smoke screenshots at 1920×1080 are pixel-identical to those from before the removal.
+
+## Rendering (December 29, 2026)
 
 Linux, AMD Ryzen 7 5800X3D, AMD Radeon RX 9070 XT, RADV/radeonsi (Mesa 26.3.3), JDK 25.
 
 - `./gradlew ktlintCheck test` passes.
-- From the installed application with 4x MSAA: gameplay and editor smoke runs under Vulkan and `--legacy`, a 3,000-frame Vulkan soak with resizes, and `--vulkan-probe` pass with no validation message.
-- Vulkan and OpenGL screenshots of sample level 2 differ by a mean of 0.26 of 255 outside the HUD.
-- Mean GPU scene time at 1280×720: Vulkan 0.121 ms (4x: 0.139 ms), OpenGL 0.114 ms (4x: 0.116 ms).
+- From the installed application with 4x MSAA: gameplay and editor smoke runs, a 3,000-frame soak with resizes, and `--vulkan-probe` pass with no validation message.
+- Mean GPU scene time at 1280×720: 0.121 ms (4x: 0.139 ms).
 
 ## Game repository and packaging (December 31, 2026)
 
@@ -28,26 +35,22 @@ Same machine.
 - `my-game` renders 60 frames with `--smoke-test` in the editor, the game and the packaged app, and so does a copy with a system and six actions. Its system runs in the game and the packaged app.
 - A duplicate behavior name fails the build and names the file, line and other class.
 - A behavior whose constructor needs an object stops the start with a message that names it. A game in a subproject `app` runs and gets its own action IDs.
-- In the engine, `gameplaySmokeTest`, `editorSmokeTest`, `physicsBenchmark` and a `--legacy` smoke run pass.
+- In the engine, `gameplaySmokeTest`, `editorSmokeTest` and `physicsBenchmark` pass.
 
-## Feature matrix
+## Renderer features
 
-OpenGL (`--legacy`) is frozen; new rendering features go into Vulkan only.
-
-| Feature | OpenGL | Vulkan |
-| --- | --- | --- |
-| Window, swapchain, resize | Supported | Supported; soak-tested on Linux |
-| Textured meshes, materials, normal maps | Supported | Supported |
-| Directional and point lights (up to 8), directional shadows | Supported | Supported |
-| Skybox, distance fog | Supported | Supported |
-| Mipmaps | CPU | GPU blits, CPU for textures with transparency |
-| MSAA 2x and 4x | Supported; selection outline stays aliased | Supported, outline included |
-| Alpha mask and blend | Supported | Supported |
-| Selection outline, editor overlays, gizmos, HUD | Supported | Supported |
-| Frustum culling, diagnostics, screenshots | Supported | Supported |
-| Scene shader reload | Supported | Supported |
-
-ImGui translucency and text antialiasing blend in a different color space on the two backends.
+| Feature | Status |
+| --- | --- |
+| Window, swapchain, resize | Supported; soak-tested on Linux |
+| Textured meshes, materials, normal maps | Supported |
+| Directional and point lights (up to 8), directional shadows | Supported |
+| Skybox, distance fog | Supported |
+| Mipmaps | GPU blits, CPU for textures with transparency |
+| MSAA 2x and 4x | Supported, selection outline included |
+| Alpha mask and blend | Supported |
+| Selection outline, editor overlays, gizmos, HUD | Supported |
+| Frustum culling, diagnostics, screenshots | Supported |
+| Scene shader reload | Supported |
 
 ## Not verified
 

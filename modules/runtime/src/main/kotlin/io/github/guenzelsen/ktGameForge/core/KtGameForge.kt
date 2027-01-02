@@ -4,9 +4,6 @@ import io.github.guenzelsen.ktGameForge.assets.ProjectFiles
 import io.github.guenzelsen.ktGameForge.diagnostics.EditorBenchmark
 import io.github.guenzelsen.ktGameForge.diagnostics.PhysicsBenchmark
 import io.github.guenzelsen.ktGameForge.gameplay.GameplayModule
-import io.github.guenzelsen.ktGameForge.graphics.opengl.OpenGlGraphicsAdapter
-import io.github.guenzelsen.ktGameForge.graphics.opengl.OpenGlImGuiBackend
-import io.github.guenzelsen.ktGameForge.graphics.opengl.OpenGlWindow
 import io.github.guenzelsen.ktGameForge.graphics.vulkan.VulkanEditorAdapter
 import io.github.guenzelsen.ktGameForge.graphics.vulkan.VulkanProbe
 import io.github.guenzelsen.ktGameForge.graphics.vulkan.VulkanWindow
@@ -20,7 +17,6 @@ object KtGameForge {
     private const val PHYSICS_BENCHMARK_FLAG = "--physics-benchmark"
     private const val EDITOR_BENCHMARK_FLAG = "--editor-benchmark"
     private const val VULKAN_PROBE_FLAG = "--vulkan-probe"
-    private const val LEGACY_FLAG = "--legacy"
     private const val VULKAN_RESIZE_SMOKE_FLAG = "--vulkan-resize-smoke"
     private const val EXPORT_PROJECT_ARGUMENT = "--export-project="
     private const val PROJECT_ARGUMENT = "--project="
@@ -29,7 +25,7 @@ object KtGameForge {
 
     /**
      * Runs the editor, the game, or the tool that [args] ask for, with what the game's annotations declare
-     * and what [configure] adds. Uses Vulkan, or OpenGL with `--legacy`.
+     * and what [configure] adds.
      */
     fun run(
         args: Array<String>,
@@ -70,43 +66,22 @@ object KtGameForge {
                 require(width > 0 && height > 0) { "Window dimensions must be positive" }
                 width to height
             } ?: (WINDOW_WIDTH to WINDOW_HEIGHT)
-        // Vulkan is the default for editor and game; --legacy selects the OpenGL backend instead.
-        val vulkan = if (LEGACY_FLAG !in args) openVulkan(windowSize, VULKAN_RESIZE_SMOKE_FLAG in args) else null
-        if (vulkan != null) {
-            val (window, vulkanBackend) = vulkan
-            window.use {
-                vulkanBackend.use { backend ->
-                    val uiScale =
-                        args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
-                            ?: window.contentScale
-                    GuiSystem(backend, editor = !settings.gameMode, uiScale = uiScale).use { gui ->
-                        GlfwInput(window.handle).use { input ->
-                            EngineApplication(settings, args, window, gui, input, backend, game).run()
-                        }
-                    }
-                }
-            }
-            return
-        }
-        OpenGlWindow(WINDOW_TITLE, windowSize.first, windowSize.second).use { window ->
-            val uiScale =
-                args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
-                    ?: window.contentScale
-            GuiSystem(OpenGlImGuiBackend(window.handle), !settings.gameMode, uiScale).use { gui ->
-                GlfwInput(window.handle).use { input ->
-                    OpenGlGraphicsAdapter().use { graphics ->
-                        EngineApplication(settings, args, window, gui, input, graphics, game).run()
+        val (window, backend) = openVulkan(windowSize, VULKAN_RESIZE_SMOKE_FLAG in args)
+        window.use {
+            backend.use {
+                val uiScale =
+                    args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
+                        ?: window.contentScale
+                GuiSystem(backend, editor = !settings.gameMode, uiScale = uiScale).use { gui ->
+                    GlfwInput(window.handle).use { input ->
+                        EngineApplication(settings, args, window, gui, input, backend, game).run()
                     }
                 }
             }
         }
     }
 
-    /**
-     * Opens the Vulkan window and the backend shared by the editor and game.
-     *
-     * Startup errors propagate; OpenGL is only used when `--legacy` is passed.
-     */
+    /** Opens the Vulkan window and the backend shared by the editor and game. Startup errors propagate. */
     private fun openVulkan(
         windowSize: Pair<Int, Int>,
         exerciseResize: Boolean,

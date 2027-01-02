@@ -221,7 +221,7 @@ class VulkanEditorAdapter(
         val viewProjection = Matrix4f(projection).mul(view)
         val skyViewProjection = Matrix4f(projection).mul(Matrix4f().set3x3(view))
         val collected = VulkanSceneDraws.collect(scene, viewProjection, culling, camera.position)
-        val lighting = SceneLighting.collect(scene, zZeroToOne = true)
+        val lighting = SceneLighting.collect(scene)
         val skybox = scene.skybox?.let { it as? VulkanSkybox ?: error("Skybox belongs to another graphics backend.") }
         val sceneFrame =
             VulkanSceneFrame(
@@ -248,7 +248,7 @@ class VulkanEditorAdapter(
             }
         }
         frame = sceneFrame
-        // Statistics match OpenGL: shadow casters, skybox, and scene meshes are all submitted draws.
+        // Shadow casters, skybox, and scene meshes all count as submitted draws.
         val shadowDraws = if (sceneFrame.castsShadows) collected.shadowDraws else emptyList()
         drawCount = collected.draws.size + shadowDraws.size + (if (skybox != null) 1 else 0)
         triangleCount = (collected.draws + shadowDraws).sumOf { it.mesh.vertexCount / TRIANGLE_VERTICES } +
