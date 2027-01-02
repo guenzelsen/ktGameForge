@@ -545,6 +545,11 @@ class VulkanEditorAdapter(
 
     private fun present() {
         if (closed) return
+        // Taken even when nothing can be presented: a later frame may come after the scene's meshes were released.
+        val sceneFrame = frame ?: emptyFrame()
+        frame = null
+        viewportBound = false
+        guiFrameOpen = false
         val width = intArrayOf(0)
         val height = intArrayOf(0)
         GLFW.glfwGetFramebufferSize(window.handle, width, height)
@@ -555,10 +560,6 @@ class VulkanEditorAdapter(
         val currentFrames = checkNotNull(frames)
         val presentation = checkNotNull(swapchain)
         val screenshot = pendingScreenshot
-        val sceneFrame = frame ?: emptyFrame()
-        frame = null
-        viewportBound = false
-        guiFrameOpen = false
         val canCaptureWindow = presentation.supportsCapture && VulkanFormats.isCapturable(presentation.format)
         val capture =
             if (screenshot != null && canCaptureWindow) {

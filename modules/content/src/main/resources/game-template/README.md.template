@@ -1,0 +1,12 @@
+# @TITLE@
+
+A game on kt-game-forge. Needs JDK 25 and the engine checkout named in `gradle.properties`.
+
+```sh
+./gradlew editor      # edit the levels
+./gradlew play        # play the game
+./gradlew packageApp  # build build/jpackage/@NAME@, which runs without a JDK
+```
+
+On Windows, use `gradlew.bat`. Code is in `src/main/kotlin`, levels and assets are in `game/`. Annotated behaviors,
+systems and input actions are found by the build; the engine's wiki describes them.

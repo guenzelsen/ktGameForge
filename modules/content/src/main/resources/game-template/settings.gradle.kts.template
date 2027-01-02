@@ -1,0 +1,21 @@
+// The engine checkout, by default next to this repository. Set engineDirectory in gradle.properties to move it.
+pluginManagement {
+    val engineDirectory = providers.gradleProperty("engineDirectory").getOrElse("../kotlin-graphic-engine")
+    // The engine's Gradle plugin: JVM flags and the editor, play and packageApp tasks.
+    includeBuild("$engineDirectory/build-logic")
+}
+
+val engineDirectory = providers.gradleProperty("engineDirectory").getOrElse("../kotlin-graphic-engine")
+
+// The name of the game: its jar, its packaged app and its launcher.
+rootProject.name = "@NAME@"
+
+// Nothing is published; Gradle builds the engine from source.
+includeBuild(engineDirectory)
+
+// The engine's version catalog keeps the Kotlin version of both builds the same.
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("engine") { from(files("$engineDirectory/gradle/libs.versions.toml")) }
+    }
+}

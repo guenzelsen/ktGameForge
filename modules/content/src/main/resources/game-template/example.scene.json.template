@@ -1,0 +1,136 @@
+{
+  "version": 4,
+  "objects": [
+    {
+      "id": "e3b127c1-688b-430e-8e6c-28f1ceab8bce",
+      "name": "Floor",
+      "position": [
+        0,
+        -0.5,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        16,
+        1,
+        16
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.32,
+              0.38,
+              0.45
+            ]
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {}
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "8fe018e6-dd11-4975-9fa8-fc0240bf4792",
+      "name": "Spinning cube",
+      "position": [
+        0,
+        1,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "meshRenderer",
+          "settings": {
+            "color": [
+              0.9,
+              0.5,
+              0.2
+            ]
+          }
+        },
+        {
+          "type": "collider",
+          "settings": {}
+        },
+        {
+          "type": "rigidBody",
+          "settings": {
+            "body": "static",
+            "gravity": false
+          }
+        },
+        {
+          "type": "behavior",
+          "settings": {
+            "behavior": "spinner",
+            "travel": 3.0,
+            "custom": {
+              "speed": 45.0
+            }
+          }
+        }
+      ],
+      "geometry": {
+        "type": "cube"
+      }
+    },
+    {
+      "id": "f546252a-8d4c-451a-a232-815145aaf5b7",
+      "name": "Sun",
+      "position": [
+        0,
+        6,
+        0
+      ],
+      "rotation": [
+        -55,
+        30,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "children": [],
+      "components": [
+        {
+          "type": "light",
+          "settings": {
+            "lightKind": "directional",
+            "intensity": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

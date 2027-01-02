@@ -102,11 +102,20 @@ class EngineApplication(
     private lateinit var frontend: Frontend
     private lateinit var director: GameDirector
     private var previousMode = RunMode.EDIT
+    private var readyAnnounced = false
 
-    /** Loads the scene, runs frames, and releases scene owned resources. */
-    fun run() {
+    /**
+     * Loads the scene, runs frames, and releases scene owned resources.
+     *
+     * @throws ProjectStartException if the project or its scene cannot be loaded.
+     */
+    fun run(): SessionEnd {
         try {
-            initialize()
+            try {
+                initialize()
+            } catch (error: Exception) {
+                throw ProjectStartException(error)
+            }
             Time.init()
             while (true) {
                 if (window.shouldClose()) {
@@ -114,6 +123,7 @@ class EngineApplication(
                     window.cancelClose()
                 }
                 runFrame()
+                announceReadyEditor()
             }
             if (settings.gameMode) director.close(levelCompleted())
             smoke.report()
@@ -126,10 +136,19 @@ class EngineApplication(
             assets.close()
         }
         smoke.verify()
+        return if ((frontend as? EditorFrontend)?.overviewRequested == true) SessionEnd.OVERVIEW else SessionEnd.QUIT
+    }
+
+    /** Tells a project overview that started this process that its window can go. */
+    private fun announceReadyEditor() {
+        if (readyAnnounced || smoke.enabled || settings.gameMode) return
+        println(GameProcess.EDITOR_READY)
+        readyAnnounced = true
     }
 
     private fun initialize() {
         smoke.validate(settings.gameMode)
+        gui.dockSpace = !settings.gameMode
         scene.events.subscribe<SoundRequested> { audio.play(it.sound) }
         if (smoke.enabled) {
             gui.disableIniPersistence()
@@ -141,7 +160,6 @@ class EngineApplication(
         window.onResize { width, height -> camera.updateProjection(width, height) }
         val project = settings.projectPath?.let(ProjectFiles::open)
         assets.project = project
-        if (!smoke.enabled && !settings.gameMode) project?.let { preferences.openedProject(it.root) }
         // The game plays the project's levels in order unless one scene was asked for.
         val levels = project?.takeIf { settings.gameMode && settings.scenePath == null }?.levels.orEmpty()
         val scenePath = settings.scenePath ?: project?.startupScene
@@ -179,10 +197,17 @@ class EngineApplication(
                 )
             }
         frontend.start()
+        if (!smoke.enabled && !settings.gameMode) project?.let(::listProject)
         director = createDirector(project, levels)
         if (settings.gameMode && flow.running) input.setCursorMode(true)
         smoke.start(frontend.session, assets, (frontend as? EditorFrontend)?.viewport, simulation, ::resetPlayer)
         previousMode = frontend.session.mode
+    }
+
+    /** Puts the project at the top of the overview. The editor also works when that cannot be saved. */
+    private fun listProject(project: Project) {
+        runCatching { preferences.openedProject(project.root) }
+            .onFailure { frontend.showSettingsNotice("The project list could not be saved: ${it.message}") }
     }
 
     private fun createDirector(

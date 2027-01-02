@@ -13,10 +13,14 @@ import io.github.guenzelsen.ktGameForge.input.api.InputState
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Manages the ImGui frame and input capture. */
+/**
+ * Manages the ImGui frame and input capture.
+ *
+ * @property dockSpace whether the editor's dock space fills the window, from the next frame on.
+ */
 class GuiSystem(
     private val backend: GuiBackend,
-    private val editor: Boolean = true,
+    var dockSpace: Boolean = true,
     val uiScale: Float = 1f,
 ) : AutoCloseable {
     private companion object {
@@ -36,6 +40,7 @@ class GuiSystem(
 
     private var layoutInitialized = false
     private var selectDefaultTabs = false
+    private var loadedLayout: Path? = null
 
     init {
         require(uiScale in MIN_UI_SCALE..MAX_UI_SCALE) { "UI scale must be between $MIN_UI_SCALE and $MAX_UI_SCALE" }
@@ -68,6 +73,9 @@ class GuiSystem(
         style.setColor(ImGuiCol.HeaderHovered, 0.27f, 0.40f, 0.49f, 1f)
         style.setColor(ImGuiCol.TabActive, 0.20f, 0.35f, 0.44f, 1f)
         style.setColor(ImGuiCol.CheckMark, 0.45f, 0.77f, 0.88f, 1f)
+        style.setColor(ImGuiCol.PopupBg, 0.13f, 0.15f, 0.18f, 1f)
+        style.setColor(ImGuiCol.TitleBgActive, 0.20f, 0.31f, 0.39f, 1f)
+        style.setColor(ImGuiCol.ModalWindowDimBg, 0f, 0f, 0f, 0.55f)
         style.scaleAllSizes(uiScale)
 
         backend.initialize()
@@ -133,7 +141,7 @@ class GuiSystem(
         ImGui.newFrame()
         imgui.extension.imguizmo.ImGuizmo
             .beginFrame()
-        if (!editor) return
+        if (!dockSpace) return
         val dock = ImGui.dockSpaceOverViewport()
         if (!layoutInitialized) {
             val remaining = imgui.type.ImInt()
@@ -188,14 +196,26 @@ class GuiSystem(
         ImGui.destroyContext()
     }
 
-    /** Loads a user-specific layout without rebuilding the default dock tree. */
+    /** Loads a user-specific layout without rebuilding the default dock tree, and saves later changes to it. */
     fun useLayout(path: Path) {
         Files.createDirectories(path.parent)
-        ImGui.getIO().setIniFilename(path.toString())
+        ImGui.getIO().iniFilename = path.toString()
+        // After a visit to the project overview the layout is still in memory, except for the selected tabs.
+        if (loadedLayout == path) {
+            selectDefaultTabs = true
+            return
+        }
+        loadedLayout = path
         if (Files.exists(path)) {
             ImGui.loadIniSettingsFromDisk(path.toString())
             layoutInitialized = true
         }
+    }
+
+    /** Saves the layout in use and stops saving, until [useLayout] is called again. */
+    fun detachLayout() {
+        if (loadedLayout != null) ImGui.getIO().iniFilename?.let(ImGui::saveIniSettingsToDisk)
+        disableIniPersistence()
     }
 
     /** Disables saved UI layout for deterministic smoke runs. */

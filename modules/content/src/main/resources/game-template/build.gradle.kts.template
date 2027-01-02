@@ -1,0 +1,20 @@
+plugins {
+    alias(engine.plugins.kotlin.jvm)
+    id("io.github.guenzelsen.kt-game-forge")
+}
+
+kotlin {
+    jvmToolchain(25)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("io.github.guenzelsen:runtime")
+}
+
+application {
+    mainClass.set("MainKt")
+}

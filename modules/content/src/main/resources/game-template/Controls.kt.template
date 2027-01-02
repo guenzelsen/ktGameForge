@@ -1,0 +1,11 @@
+import io.github.guenzelsen.ktGameForge.input.api.Binding
+import io.github.guenzelsen.ktGameForge.input.api.GameInput
+import io.github.guenzelsen.ktGameForge.input.api.GamepadButton
+import io.github.guenzelsen.ktGameForge.input.api.Key
+
+/** The game's own input actions. Players can rebind the keys in the settings menu. */
+@GameInput
+enum class Controls {
+    @Binding("Boost", key = Key.F, gamepad = GamepadButton.Y)
+    BOOST,
+}

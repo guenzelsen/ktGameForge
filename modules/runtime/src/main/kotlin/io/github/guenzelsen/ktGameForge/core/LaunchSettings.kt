@@ -1,5 +1,6 @@
 package io.github.guenzelsen.ktGameForge.core
 
+import io.github.guenzelsen.ktGameForge.diagnostics.SmokeHarness
 import io.github.guenzelsen.ktGameForge.persistence.UserSettings
 import java.nio.file.Files
 import java.nio.file.Path
@@ -38,6 +39,23 @@ class LaunchSettings(
         private const val GAME_MODE = "game"
         private const val STARTUP_SCENE_PROPERTY = "startupScene"
         private const val DEFAULT_STARTUP_SCENE = "scenes/pressure-plate.scene.json"
+
+        /** The arguments that start [launch], keeping everything in [args] that does not choose a mode or document. */
+        fun argumentsFor(
+            args: Array<String>,
+            launch: ProjectLaunch,
+        ): Array<String> {
+            val kept =
+                args.filterNot {
+                    it == GAME_ARGUMENT || it == EDITOR_ARGUMENT || it.startsWith(PROJECT_ARGUMENT) || it.startsWith(SCENE_ARGUMENT)
+                }
+            val mode = if (launch.play) GAME_ARGUMENT else EDITOR_ARGUMENT
+            return buildList {
+                addAll(kept)
+                add(mode)
+                add("${this@Companion.PROJECT_ARGUMENT}${launch.project}")
+            }.toTypedArray()
+        }
     }
 
     private val properties =
@@ -66,6 +84,9 @@ class LaunchSettings(
             .let { it ?: packagedProject }
             ?.let { Path.of(it).toAbsolutePath().normalize() }
     val startupScene: String = properties.getProperty(STARTUP_SCENE_PROPERTY, DEFAULT_STARTUP_SCENE)
+
+    /** Whether the program starts with the project overview, because nothing says what to edit, play or check. */
+    val showsOverview = !gameMode && projectPath == null && scenePath == null && !SmokeHarness.requested(args)
     val inputPath = args.firstOrNull { it.startsWith(INPUT_ARGUMENT) }?.substringAfter('=')?.let(Path::of)
 
     private val fullscreen = flag(args, FULLSCREEN_ARGUMENT, WINDOWED_ARGUMENT)

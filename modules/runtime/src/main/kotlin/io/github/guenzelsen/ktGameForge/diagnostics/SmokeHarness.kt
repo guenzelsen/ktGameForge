@@ -29,10 +29,14 @@ class SmokeHarness(
         private const val DEFAULT_FRAME_SAMPLES = 50
         private const val MILLISECONDS_PER_SECOND = 1000f
         private const val NANOSECONDS_PER_MILLISECOND = 1_000_000.0
+        private val SMOKE_FLAGS = setOf(SMOKE_TEST_FLAG, EDITOR_SMOKE_TEST_FLAG, GAMEPLAY_SMOKE_TEST_FLAG)
+
+        /** Whether [args] ask for any check, including a soak test that lacks its smoke flag. */
+        fun requested(args: Array<String>): Boolean = args.any { it in SMOKE_FLAGS || it == SOAK_TEST_FLAG }
     }
 
     /** True when any smoke flag was passed. */
-    val enabled = args.any { it in setOf(SMOKE_TEST_FLAG, EDITOR_SMOKE_TEST_FLAG, GAMEPLAY_SMOKE_TEST_FLAG) }
+    val enabled = args.any { it in SMOKE_FLAGS }
 
     private val screenshotPath = args.firstOrNull { it.startsWith(SCREENSHOT_FLAG) }?.substringAfter('=')?.let(Path::of)
     private val frameSamples =

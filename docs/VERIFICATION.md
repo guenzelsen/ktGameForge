@@ -2,6 +2,17 @@
 
 The current state only; older logs are in git history. Implemented features are listed in [CHANGELOG.md](../CHANGELOG.md).
 
+## Project overview (January 2, 2027)
+
+Same machine as below, driven with synthetic input on a nested X server.
+
+- `./gradlew ktlintCheck test` and the smoke, editor and gameplay smoke runs pass.
+- Scanning lists `my-game` and the sample. Opening and playing both works, as do repeated changes between overview, editor and game in one window.
+- A new game with Kotlin code builds and opens its editor, and the overview closes, also when started with `./gradlew run`.
+- Both example levels open in the editor, and the cube spins in Play in the one with Kotlin code.
+- A compile error, an unknown behavior, a missing folder and an unsupported `project.json` are shown in the overview. Stop ends a running game.
+- Not run on Windows or macOS.
+
 ## OpenGL backend removed (January 2, 2027)
 
 Same machine as below. The Vulkan validation layer was not installed, so these runs did not check for validation messages.

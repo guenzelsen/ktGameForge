@@ -4,6 +4,7 @@ Implemented features, newest first.
 
 ## January 2027
 
+- Project overview at editor start: create, add, scan, open and play projects, also games with their own code; new projects start empty or with a small example level
 - `@GameSystem` takes `after` and `before` with other systems instead of an `order` number; systems without a rule run by class name
 - Removed the OpenGL backend and `--legacy`; Vulkan is the only renderer
 - Annotation-based registration: `@GameBehavior`, `@Setting` and `@GameSystem` register a game's code at build time through KSP

@@ -28,9 +28,11 @@ my-game/
 ## 1. Create the project
 
 1. Start the editor with `./gradlew run`.
-2. Choose **File → New project...**, enter a new folder and press **Create project**.
+2. Press **New project**, enter a name and the folder to create it in, and press **Create and open**.
+   **Start with** chooses between an empty level and a small example level.
 
-The editor creates the folders and opens the empty level `scenes/main.scene.json`. To open the project later:
+The editor creates the folders and opens the level `scenes/main.scene.json`. The project overview lists the
+project from then on. To skip the overview:
 
 ```sh
 ./gradlew run --args="--editor --project=/path/to/my-game"
@@ -110,15 +112,12 @@ projects/
     game/                   project.json, assets/, scenes/
 ```
 
-The `my-game` repository is the template. To start a new game, copy it without `.git`, `build`, `.gradle`,
-`.kotlin` and `.idea`, then:
+To start one, press **New project** in the project overview and tick **With Kotlin code**. The small example level then
+comes with a behavior (`Spinner.kt`) and an input action (`Controls.kt`). `rootProject.name` in
+`settings.gradle.kts` names the jar and the packaged app. If you move the game or the engine, change
+`engineDirectory` in `gradle.properties`.
 
-1. Set `rootProject.name` in `settings.gradle.kts`. It names the jar and the packaged app.
-2. In `game/project.json`, set `title` and replace `id` with a new UUID (`uuidgen`). Saved progress is stored by
-   this ID.
-3. If the engine is not in `../kotlin-graphic-engine`, set `engineDirectory=<path>` in `gradle.properties`.
-
-The two build files without a copy of the template:
+The two build files by hand:
 
 ```kotlin
 // settings.gradle.kts
@@ -178,7 +177,8 @@ one name fail the build:
 
 Annotations work in one Gradle module of the game. `KtGameForge.run(args) { ... }` still registers things by hand.
 
-Run these in the game repository. Start the editor there, because scene loading rejects unknown behavior names.
+The project overview runs the first two for you. Otherwise run them in the game repository: the engine's own editor
+rejects behavior names it does not know.
 
 | Command | What it does |
 | --- | --- |

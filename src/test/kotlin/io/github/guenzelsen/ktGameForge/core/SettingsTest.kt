@@ -119,6 +119,27 @@ class SettingsTest {
         assertEquals(other, editor.projectPath)
     }
 
+    @Test
+    fun `the overview appears only when nothing says what to run`() {
+        assertTrue(launch().showsOverview)
+        assertTrue(launch("--editor", "--window=800x600").showsOverview)
+        listOf("--game", "--project=$directory", "--scene=level.json", "--smoke-test", "--editor-smoke-test", "--soak-test").forEach {
+            assertFalse(launch(it).showsOverview, it)
+        }
+        assertFalse(LaunchSettings(emptyArray(), packagedProject = directory.toString()).showsOverview)
+    }
+
+    @Test
+    fun `a project chosen in the overview replaces only mode and document`() {
+        val original = arrayOf("--editor", "--project=old", "--scene=old.json", "--msaa=2")
+
+        val played = LaunchSettings.argumentsFor(original, ProjectLaunch(directory, play = true))
+        assertEquals(listOf("--msaa=2", "--game", "--project=$directory"), played.toList())
+        val edited = launch(*LaunchSettings.argumentsFor(original, ProjectLaunch(directory, play = false)))
+        assertFalse(edited.gameMode)
+        assertEquals(directory, edited.projectPath)
+    }
+
     /** A device that supports up to 4x and records the requested sample count. */
     private class FakeAntiAliasing : AntiAliasing {
         override val supportedSampleCounts = listOf(1, 2, 4)

@@ -43,6 +43,9 @@ class EditorFrontend(
         }
     override val isGame = false
 
+    /** Whether the editor closes to show the project overview. */
+    val overviewRequested: Boolean get() = ui.overviewRequested
+
     override fun start() = Unit
 
     override fun allowClose() = !ui.requestClose()

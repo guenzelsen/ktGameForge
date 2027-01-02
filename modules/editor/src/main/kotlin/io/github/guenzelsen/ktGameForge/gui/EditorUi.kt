@@ -107,7 +107,7 @@ class EditorUi(
     private var pendingProject: Boolean? = null
     private var pendingClose = false
     private var closeConfirmed = false
-    private var recoveryOffer = (initialPath ?: preferences?.untitledScenePath)?.takeIf(SceneRecovery::available)
+    private val recovery = RecoveryOffers(preferences?.untitledScenePath, initialPath)
     private var lastRecoveryRevision = session.revision
     private var lastRecoveryTime = System.nanoTime()
     private val hierarchySearch = ImString(256)
@@ -117,10 +117,28 @@ class EditorUi(
     private var showProjectSettings = false
     private val projectSettings = ProjectSettingsPanel()
 
+    /** Whether the editor closes to show the project overview, instead of ending the program. */
+    var overviewRequested = false
+        private set
+
+    /** Whether the open question about unsaved work belongs to a return to the project overview. */
+    private var overviewPending = false
+
+    private fun leaveForOverview() {
+        overviewPending = dirty
+        if (!dirty) exit(toOverview = true) else pendingClose = true
+    }
+
+    private fun exit(toOverview: Boolean) {
+        overviewRequested = toOverview
+        onExit()
+    }
+
     /** Intercepts a window close while editable work is unsaved. */
     fun requestClose(): Boolean {
         if (session.mode != RunMode.EDIT) session.stop()
         if (closeConfirmed || !dirty) return false
+        overviewPending = false
         pendingClose = true
         return true
     }
@@ -306,7 +324,7 @@ class EditorUi(
             ImGui.separator()
             if (ImGui.menuItem("New project...")) showProjectPath = true
             if (ImGui.menuItem("Open project...")) showProjectPath = true
-            preferences?.data?.recentProjects?.takeIf { it.isNotEmpty() }?.let { recent ->
+            preferences?.recentProjects?.takeIf { it.isNotEmpty() }?.let { recent ->
                 if (ImGui.beginMenu("Recent projects")) {
                     recent.forEach { project ->
                         if (ImGui.menuItem(project)) {
@@ -319,6 +337,8 @@ class EditorUi(
             }
             if (assets.project != null && ImGui.menuItem("Project settings...")) showProjectSettings = true
             if (assets.project != null && ImGui.menuItem("Validate / Export...")) showExport = true
+            ImGui.separator()
+            if (ImGui.menuItem("Project overview")) leaveForOverview()
             ImGui.endMenu()
         }
         if (ImGui.beginMenu("Edit")) {
@@ -340,8 +360,8 @@ class EditorUi(
             ImGui.endMenu()
         }
         ImGui.separator()
-        ImGui.text(
-            "${assets.project?.root?.fileName ?: "Bundled assets"} / ${currentPath?.fileName ?: "Untitled scene"}${if (dirty) " *" else ""}",
+        ImGui.textUnformatted(
+            "${assets.project?.title ?: "Bundled assets"} / ${currentPath?.fileName ?: "Untitled scene"}${if (dirty) " *" else ""}",
         )
         ImGui.endMainMenuBar()
     }
@@ -353,7 +373,7 @@ class EditorUi(
                     showProjectPath ||
                     pendingProject != null ||
                     pendingClose ||
-                    recoveryOffer != null ||
+                    recovery.current != null ||
                     pendingNew ||
                     showOpen ||
                     showSaveAs
@@ -421,7 +441,7 @@ class EditorUi(
                 if (!dirty) {
                     pendingClose = false
                     closeConfirmed = true
-                    onExit()
+                    exit(overviewPending)
                 }
             }
             ImGui.sameLine()
@@ -429,27 +449,12 @@ class EditorUi(
                 discardRecovery()
                 pendingClose = false
                 closeConfirmed = true
-                onExit()
+                exit(overviewPending)
             }
             ImGui.sameLine()
             if (ImGui.button("Cancel Close")) pendingClose = false
         }
-        recoveryOffer?.let { path ->
-            ImGui.textWrapped("Recovery snapshot found for $path")
-            if (ImGui.button("Recover work")) {
-                try {
-                    session.recover(SceneRecovery.read(path))
-                    onSceneReplaced()
-                    recoveryOffer = null
-                } catch (
-                    error: Exception,
-                ) {
-                    errorMessage = error.message
-                }
-            }
-            ImGui.sameLine()
-            if (ImGui.button("Ignore recovery")) recoveryOffer = null
-        }
+        recovery.current?.let(::drawRecoveryOffer)
         if (pendingNew) {
             ImGui.text("Save unsaved changes before creating a new scene?")
             if (ImGui.button("Save and New")) {
@@ -627,13 +632,14 @@ class EditorUi(
         discard: Boolean = false,
     ) {
         try {
-            val previousPath = currentPath ?: preferences?.untitledScenePath
+            val previousPath = recovery.autosavePath(currentPath)
             val project = documents.project(Path.of(projectPathInput.get()).toAbsolutePath().normalize(), create)
-            if (discard) previousPath?.let(SceneRecovery::clear)
-            recoveryOffer = currentPath?.takeIf(SceneRecovery::available)
-            preferences?.openedProject(project.root)
-            notice("Opened project ${project.root.fileName}", NoticeKind.SUCCESS)
+            if (discard) previousPath?.let(::deleteRecovery)
+            recovery.sceneOpened(currentPath)
             showProjectPath = false
+            notice("Opened project ${project.root.fileName}", NoticeKind.SUCCESS)
+            runCatching { preferences?.openedProject(project.root) }
+                .onFailure { warn("Opened the project, but the project list could not be saved: ${it.message}") }
         } catch (error: Exception) {
             errorMessage = error.message ?: "Could not open project"
         }
@@ -852,22 +858,52 @@ class EditorUi(
         session.create(ScenePersistence.createPrimitive(name, geometry, assets))
     }
 
-    private fun discardRecovery() {
-        (currentPath ?: preferences?.untitledScenePath)?.let(SceneRecovery::clear)
+    private fun drawRecoveryOffer(path: Path) {
+        val untitled = recovery.isUntitled(path)
+        ImGui.textUnformatted(if (untitled) "Unsaved work on an untitled scene was found" else "Unsaved work was found for $path")
+        if (ImGui.button("Recover work")) {
+            try {
+                if (untitled) {
+                    documents.recoverUntitled(SceneRecovery.read(path))
+                } else {
+                    session.recover(SceneRecovery.read(path))
+                    onSceneReplaced()
+                }
+                recovery.close(path)
+            } catch (error: Exception) {
+                errorMessage = error.message ?: "Could not recover the work"
+            }
+        }
+        ImGui.sameLine()
+        if (EditorControls.button("Ignore recovery", "Keep it until newer edits of that scene are autosaved")) recovery.close(path)
+        ImGui.sameLine()
+        if (EditorControls.button("Delete recovery", "Delete the autosaved work for good")) {
+            if (deleteRecovery(path)) recovery.close(path)
+        }
     }
+
+    private fun discardRecovery() {
+        recovery.autosavePath(currentPath)?.let(::deleteRecovery)
+    }
+
+    /** Returns whether the autosaved work on [scene] is gone; a failure is shown. */
+    private fun deleteRecovery(scene: Path): Boolean =
+        runCatching { SceneRecovery.clear(scene) }
+            .onFailure { errorMessage = "The autosaved work could not be deleted: ${it.message}" }
+            .isSuccess
 
     private fun newScene() {
         documents.newScene()
-        recoveryOffer = null
+        recovery.sceneOpened(null)
         notice("Created a new scene", NoticeKind.SUCCESS)
     }
 
     private fun open(discard: Boolean = false) {
         try {
-            val previousPath = currentPath ?: preferences?.untitledScenePath
+            val previousPath = recovery.autosavePath(currentPath)
             documents.openScene(Path.of(pathInput.get()))
-            if (discard) previousPath?.let(SceneRecovery::clear)
-            recoveryOffer = currentPath?.takeIf(SceneRecovery::available)
+            if (discard) previousPath?.let(::deleteRecovery)
+            recovery.sceneOpened(currentPath)
             notice("Opened scene ${currentPath?.fileName}", NoticeKind.SUCCESS)
             showOpen = false
             pendingOpen = false
@@ -882,7 +918,7 @@ class EditorUi(
                 showSaveAs = true
                 return
             }
-            recoveryOffer = null
+            currentPath?.let(recovery::close)
             notice("Saved scene ${currentPath?.fileName}", NoticeKind.SUCCESS)
         } catch (error: Exception) {
             errorMessage = error.message ?: "Could not save scene"
@@ -891,9 +927,10 @@ class EditorUi(
 
     private fun saveAs() {
         try {
+            val previousPath = recovery.autosavePath(currentPath)
             documents.saveAs(Path.of(pathInput.get()))
-            preferences?.untitledScenePath?.let(SceneRecovery::clear)
-            recoveryOffer = null
+            previousPath?.let(::deleteRecovery)
+            recovery.sceneOpened(currentPath)
             notice("Saved scene ${currentPath?.fileName}", NoticeKind.SUCCESS)
             showSaveAs = false
         } catch (error: Exception) {
@@ -925,7 +962,7 @@ class EditorUi(
     }
 
     private fun autosaveRecovery() {
-        val path = currentPath ?: preferences?.untitledScenePath ?: return
+        val path = recovery.autosavePath(currentPath) ?: return
         if (!dirty || session.mode != RunMode.EDIT || session.revision == lastRecoveryRevision) return
         val now = System.nanoTime()
         if (now - lastRecoveryTime < 3_000_000_000L) return

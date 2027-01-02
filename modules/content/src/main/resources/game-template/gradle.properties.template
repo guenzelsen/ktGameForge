@@ -1,0 +1,6 @@
+kotlin.code.style=official
+# One Gradle daemon builds the engine and its games; with KSP and Kotlin it outgrows the default 384 MB of metaspace.
+org.gradle.jvmargs=-Xmx1g -XX:MaxMetaspaceSize=1g
+
+# The engine checkout, relative to this folder.
+engineDirectory=@ENGINE@

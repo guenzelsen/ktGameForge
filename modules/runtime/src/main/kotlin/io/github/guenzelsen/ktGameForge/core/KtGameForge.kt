@@ -1,6 +1,7 @@
 package io.github.guenzelsen.ktGameForge.core
 
 import io.github.guenzelsen.ktGameForge.assets.ProjectFiles
+import io.github.guenzelsen.ktGameForge.controls.InputActions
 import io.github.guenzelsen.ktGameForge.diagnostics.EditorBenchmark
 import io.github.guenzelsen.ktGameForge.diagnostics.PhysicsBenchmark
 import io.github.guenzelsen.ktGameForge.gameplay.GameplayModule
@@ -10,6 +11,7 @@ import io.github.guenzelsen.ktGameForge.graphics.vulkan.VulkanWindow
 import io.github.guenzelsen.ktGameForge.gui.GuiSystem
 import io.github.guenzelsen.ktGameForge.input.GlfwInput
 import io.github.guenzelsen.ktGameForge.persistence.ProjectExports
+import io.github.guenzelsen.ktGameForge.scene.GameModule
 import java.nio.file.Path
 
 /** The entry point of the engine and of every game built on it. */
@@ -57,6 +59,8 @@ object KtGameForge {
         }
 
         val settings = LaunchSettings(args)
+        // A wrong bindings file should be reported now, not when a project is opened from the overview.
+        val _ = InputActions(settings.inputPath, game.inputActions.values)
         val windowSize =
             args.firstOrNull { it.startsWith(WINDOW_ARGUMENT) }?.substringAfter('=')?.let { size ->
                 val dimensions = size.lowercase().split('x')
@@ -72,11 +76,57 @@ object KtGameForge {
                 val uiScale =
                     args.firstOrNull { it.startsWith(UI_SCALE_ARGUMENT) }?.substringAfter('=')?.toFloat()
                         ?: window.contentScale
-                GuiSystem(backend, editor = !settings.gameMode, uiScale = uiScale).use { gui ->
+                GuiSystem(backend, dockSpace = !settings.gameMode, uiScale = uiScale).use { gui ->
                     GlfwInput(window.handle).use { input ->
-                        EngineApplication(settings, args, window, gui, input, backend, game).run()
+                        runSessions(args, settings, window, gui, input, backend, game)
                     }
                 }
+            }
+        }
+    }
+
+    /** Alternates between the project overview and the chosen project, or runs only what [args] ask for. */
+    private fun runSessions(
+        args: Array<String>,
+        settings: LaunchSettings,
+        window: VulkanWindow,
+        gui: GuiSystem,
+        input: GlfwInput,
+        backend: VulkanEditorAdapter,
+        game: GameModule,
+    ) {
+        fun runSession(
+            sessionSettings: LaunchSettings,
+            sessionArgs: Array<String>,
+        ): SessionEnd {
+            val application =
+                try {
+                    EngineApplication(sessionSettings, sessionArgs, window, gui, input, backend, game)
+                } catch (error: Exception) {
+                    // The constructor creates the systems of the game, which may fail.
+                    throw ProjectStartException(error)
+                }
+            return application.run()
+        }
+        if (!settings.showsOverview) {
+            val end =
+                try {
+                    runSession(settings, args)
+                } catch (error: ProjectStartException) {
+                    throw error.cause
+                }
+            if (end == SessionEnd.QUIT) return
+        }
+        var problem: String? = null
+        while (true) {
+            val launch = ProjectOverview(window, gui, input, backend, problem = problem).run() ?: return
+            problem = null
+            val sessionArgs = LaunchSettings.argumentsFor(args, launch)
+            try {
+                val end = runSession(LaunchSettings(sessionArgs), sessionArgs)
+                if (end == SessionEnd.QUIT && !launch.play) return
+            } catch (error: ProjectStartException) {
+                problem = "Could not open ${launch.project}: ${error.message}"
             }
         }
     }

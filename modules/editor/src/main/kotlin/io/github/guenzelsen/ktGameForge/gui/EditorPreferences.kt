@@ -11,11 +11,19 @@ import java.nio.file.Path
 class EditorPreferences(
     private val directory: Path = Path.of(System.getProperty("user.home"), ".kt-game-forge"),
 ) {
-    /** Camera pose and recent project list saved outside scene files. */
+    private companion object {
+        const val RECENT_PROJECTS = 10
+    }
+
+    /**
+     * Camera pose and project list saved outside scene files.
+     *
+     * @property projects absolute project folders, the most recently opened first.
+     */
     data class Data(
         val cameraPosition: List<Float> = listOf(0f, 5f, 12f),
         val cameraRotation: List<Float> = listOf(15f, 0f, 0f),
-        val recentProjects: List<String> = emptyList(),
+        val projects: List<String> = emptyList(),
     )
 
     private val gson = Gson()
@@ -28,26 +36,46 @@ class EditorPreferences(
     /** The player's settings. */
     val settingsPath: Path get() = directory.resolve("settings.json")
     val untitledScenePath: Path get() = directory.resolve("untitled.scene.json")
-    var data: Data = runCatching { gson.fromJson(Files.readString(document), Data::class.java) }.getOrNull() ?: Data()
+
+    /** Where the output of games started from the project overview goes. */
+    val logsDirectory: Path get() = directory.resolve("logs")
+    var data: Data = read() ?: Data()
         private set
 
-    /** Saves camera and recent-project changes. */
+    /** The projects offered for quick switching. */
+    val recentProjects: List<String> get() = data.projects.take(RECENT_PROJECTS)
+
+    /** Saves the editor camera. */
     fun save(
         cameraPosition: Vector3f,
         cameraRotation: Vector3f,
-    ) {
-        data =
-            data.copy(
-                cameraPosition = listOf(cameraPosition.x, cameraPosition.y, cameraPosition.z),
-                cameraRotation = listOf(cameraRotation.x, cameraRotation.y, cameraRotation.z),
-            )
-        Files.createDirectories(directory)
-        AtomicFiles.write(document, gson.toJson(data))
+    ) = update {
+        it.copy(
+            cameraPosition = listOf(cameraPosition.x, cameraPosition.y, cameraPosition.z),
+            cameraRotation = listOf(cameraRotation.x, cameraRotation.y, cameraRotation.z),
+        )
     }
 
-    /** Records a project opening, keeping a short list for the picker. */
+    /** Puts an opened project at the top of the list. */
     fun openedProject(path: Path) {
-        val normalized = path.toAbsolutePath().normalize().toString()
-        data = data.copy(recentProjects = (listOf(normalized) + data.recentProjects.filter { it != normalized }).take(10))
+        val project = entry(path)
+        update { it.copy(projects = listOf(project) + (it.projects - project)) }
+    }
+
+    /** Adds projects that are not listed yet to the end of the list. */
+    fun addProjects(paths: List<Path>) = update { it.copy(projects = (it.projects + paths.map(::entry)).distinct()) }
+
+    /** Takes a project off the list; its files stay. */
+    fun removeProject(path: Path) = update { it.copy(projects = it.projects - entry(path)) }
+
+    private fun entry(path: Path) = path.toAbsolutePath().normalize().toString()
+
+    private fun read(): Data? = runCatching { gson.fromJson(Files.readString(document), Data::class.java) }.getOrNull()
+
+    /** Changes the file's current state, since another running editor may have written it in the meantime. */
+    private fun update(change: (Data) -> Data) {
+        data = change(read() ?: data)
+        Files.createDirectories(directory)
+        AtomicFiles.write(document, gson.toJson(data))
     }
 }

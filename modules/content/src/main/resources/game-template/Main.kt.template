@@ -1,0 +1,4 @@
+import io.github.guenzelsen.ktGameForge.core.KtGameForge
+
+/** The engine finds the annotated behaviors, systems and input actions of this game by itself. */
+fun main(args: Array<String>) = KtGameForge.run(args)

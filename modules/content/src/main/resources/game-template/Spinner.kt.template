@@ -1,0 +1,31 @@
+import io.github.guenzelsen.ktGameForge.scene.Behavior
+import io.github.guenzelsen.ktGameForge.scene.ComponentFile
+import io.github.guenzelsen.ktGameForge.scene.GameBehavior
+import io.github.guenzelsen.ktGameForge.scene.GameObject
+import io.github.guenzelsen.ktGameForge.scene.Scene
+import io.github.guenzelsen.ktGameForge.scene.Setting
+
+/** Turns its object around the vertical axis, faster while the player holds [Controls.BOOST]. */
+@GameBehavior("spinner")
+class Spinner(
+    config: ComponentFile,
+) : Behavior(config) {
+    /** Degrees per second. */
+    @Setting
+    var speed = 90f
+
+    override fun onUpdate(
+        owner: GameObject,
+        scene: Scene,
+        dt: Float,
+    ) {
+        val factor = if (scene.actions.isDown(Controls.BOOST)) BOOST_FACTOR else 1f
+        val rotation = owner.transform.rotation
+        rotation.y = (rotation.y + speed * factor * dt) % FULL_TURN_DEGREES
+    }
+
+    private companion object {
+        const val BOOST_FACTOR = 3f
+        const val FULL_TURN_DEGREES = 360f
+    }
+}

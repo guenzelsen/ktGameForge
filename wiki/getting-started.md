@@ -12,7 +12,7 @@ Run Gradle from the repository root. On Windows use `gradlew.bat`.
 
 ```sh
 ./gradlew build      # compile, test, lint, package
-./gradlew run        # start the editor with the bundled scene
+./gradlew run        # start the editor with the project overview
 ```
 
 | Task | What it does |
@@ -45,6 +45,19 @@ use `run`:
 | `--config=<file>` | Override `engine.properties` |
 | `--input=<file>` | Override key bindings |
 | `--window=1280x720`, `--ui-scale=1.5` | Window and UI size |
+
+## Project overview
+
+Without `--project` or `--scene` the editor starts with the list of your projects.
+
+- **New project** creates a project, with or without [your own code](make-a-game.md#your-own-code), and starts with an
+  empty level or a small example.
+- **Add existing** lists a project folder or game repository, and **Scan folder** every project below a folder.
+- **Open** or a double-click edits the selected project, and **Play** starts it as a game. Projects marked **Kotlin**
+  are built first and open in their own window.
+- **Remove from list** keeps the files.
+
+**File → Project overview** returns to the list.
 
 ## Editor basics
 

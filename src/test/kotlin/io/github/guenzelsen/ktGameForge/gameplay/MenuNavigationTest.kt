@@ -53,7 +53,7 @@ class MenuNavigationTest {
     }
 
     private val backend = HeadlessBackend()
-    private val gui = GuiSystem(backend, editor = false)
+    private val gui = GuiSystem(backend, dockSpace = false)
     private val input = FakeInputState().also { it.gamepadSlot = 0 }
     private var newGames = 0
     private var quits = 0

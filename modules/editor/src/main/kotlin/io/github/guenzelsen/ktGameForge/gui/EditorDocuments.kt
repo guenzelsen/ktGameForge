@@ -4,8 +4,10 @@ import io.github.guenzelsen.ktGameForge.assets.AssetManager
 import io.github.guenzelsen.ktGameForge.assets.Project
 import io.github.guenzelsen.ktGameForge.assets.ProjectFiles
 import io.github.guenzelsen.ktGameForge.document.SceneFiles
+import io.github.guenzelsen.ktGameForge.kernel.RunMode
 import io.github.guenzelsen.ktGameForge.persistence.ScenePersistence
 import io.github.guenzelsen.ktGameForge.scene.Scene
+import io.github.guenzelsen.ktGameForge.scene.SceneFile
 import io.github.guenzelsen.ktGameForge.scene.SceneSettings
 import java.nio.file.Path
 
@@ -29,6 +31,20 @@ class EditorDocuments(
         scene.skyboxRefs = null
         currentPath = null
         session.reset()
+    }
+
+    /**
+     * Opens autosaved work of an untitled scene as an untitled scene with unsaved edits, so that saving it cannot
+     * overwrite the scene that is open now.
+     */
+    fun recoverUntitled(file: SceneFile) {
+        require(session.mode == RunMode.EDIT) { "Stop playing before recovering work" }
+        require(!session.dirty) { "Save the open scene before recovering the untitled one" }
+        // Fails before anything is replaced if the file needs assets of another project.
+        ScenePersistence.apply(scene, file, assets)
+        newScene()
+        session.recover(file)
+        onSceneReplaced()
     }
 
     /** Loads a scene after validation and asset preparation. */
